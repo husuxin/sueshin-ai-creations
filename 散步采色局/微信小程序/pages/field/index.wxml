@@ -1,0 +1,16 @@
+<view class="studio">
+  <view class="bar"><text>CHROMA WALK</text><text>城市散步色票</text></view>
+  <view class="paper"><canvas type="2d" id="postcard" class="postcard" bindtouchend="capturePoint" /></view>
+  <text class="guide">从照片里挑三种颜色，给这次散步起个名字。</text>
+  <view class="actions"><button bindtap="pickPhoto" disabled="{{!ready}}">选自己的照片</button><button bindtap="useSample" disabled="{{!ready}}">用风景样张</button></view>
+  <text class="label">选色位，再点照片</text>
+  <view class="swatches">
+    <button wx:for="{{slots}}" wx:key="*this" class="swatch {{slot == index ? 'selected' : ''}}" data-slot="{{index}}" bindtap="selectSlot">
+      <view class="paint" style="background:{{colors[index]}}"></view><text>0{{index+1}} · {{colors[index]}}</text>
+    </button>
+  </view>
+  <text class="label">明信片名字</text>
+  <input value="{{title}}" maxlength="22" bindinput="nameCard" placeholder="一张散步色票"/>
+  <button class="save" disabled="{{!loaded || busy}}" bindtap="saveCard">{{busy ? '正在生成…' : '保存明信片到相册'}}</button>
+  <view class="status" role="status">{{status}}</view>
+</view>

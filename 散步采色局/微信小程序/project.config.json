@@ -1,0 +1,9 @@
+{
+  "description": "散步采色局离线明信片",
+  "projectname": "chroma-walk",
+  "compileType": "miniprogram",
+  "miniprogramRoot": "./",
+  "appid": "touristappid",
+  "setting": { "es6": true, "minified": false, "urlCheck": true },
+  "condition": {}
+}

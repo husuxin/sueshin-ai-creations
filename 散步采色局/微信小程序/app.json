@@ -1,0 +1,10 @@
+{
+  "pages": ["pages/field/index"],
+  "window": {
+    "navigationBarTitleText": "散步采色局",
+    "navigationBarTextStyle": "black",
+    "navigationBarBackgroundColor": "#ebe1c2",
+    "backgroundColor": "#ebe1c2"
+  },
+  "sitemapLocation": "sitemap.json"
+}
