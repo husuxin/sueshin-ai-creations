@@ -93,8 +93,19 @@ const inside = (list, x, z) => Math.max(...list.map(([x0, z0, x1, z1]) => Math.m
 // What is under the meadow, going down: topsoil, earth, clay, stone.
 const EARTH = ['#3a2b20', '#80603f', '#b89060', '#6e5a48'].map((hex) => { const c = new THREE.Color(hex); return `vec3(${c.r.toFixed(4)}, ${c.g.toFixed(4)}, ${c.b.toFixed(4)})`; });
 
-export async function createWorld({ air, scene, say, turn, high = true }) {
+export async function createWorld({ air, scene, say, turn, high = true, dusk = false, night = false }) {
   const U = air.uniforms, group = new THREE.Group(), R = rng(4242), any = (list) => list[Math.floor(R() * list.length)];
+  if (dusk || night) {
+    U.uHaze.value.set('#687b9c'); U.uHazeSun.value.set('#c4a8aa');
+    U.uSunCol.value.set('#c4acb7'); U.uSkyCol.value.set('#788eb6').multiplyScalar(.68);
+    U.uAirK.value = .0085;
+    if(night) {
+      U.uHaze.value.set('#3b536f'); U.uHazeSun.value.set('#8d99a9');
+      U.uSunCol.value.set('#99afcc').multiplyScalar(.58);
+      U.uSkyCol.value.set('#8394af').multiplyScalar(.52);
+    }
+    U.uG1.value.set('#49785d'); U.uG2.value.set('#849f72'); U.uG3.value.set('#afae79');
+  }
   const paint = createPaint(air), dabs = createDabs(paint.leaf, paint.leafDepth), solids = createSolids(paint.solid, paint.solidDepth);
   const colliders = [], crowns = [], tmp = new THREE.Color(), nrm = V(0, 1, 0);
   let seed = 10, kindMap = null, heightData = null;
@@ -316,8 +327,8 @@ export async function createWorld({ air, scene, say, turn, high = true }) {
   say('Painting the sky');
   await turn();
   const sky = new THREE.Mesh(new THREE.SphereGeometry(3000, 48, 24), new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, depthTest: false,
-    uniforms: { uNow: U.uNow, uSun: U.uSun, uZenith: { value: C('#456f94') }, uHorizon: { value: C('#efc4a1') }, uCloud: { value: C('#fffaf0').multiplyScalar(1.45) }, uCloudMid: { value: C('#f6e4ee') }, uCloudShade: { value: C('#9b99b0') } },
+    side: THREE.BackSide, depthWrite: false, depthTest: true,
+    uniforms: { uNow: U.uNow, uSun: U.uSun, uZenith: { value: C(night ? '#192c50' : dusk ? '#344363' : '#456f94') }, uHorizon: { value: C(night ? '#71869b' : dusk ? '#c69eaa' : '#efc4a1') }, uCloud: { value: C(night ? '#93a4ba' : dusk ? '#dfc2c5' : '#fffaf0').multiplyScalar(dusk||night ? 1 : 1.45) }, uCloudMid: { value: C(night ? '#576582' : dusk ? '#ac99b3' : '#f6e4ee') }, uCloudShade: { value: C(night ? '#333858' : dusk ? '#625e80' : '#9b99b0') } },
     vertexShader: /* glsl */ `varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */ `
       varying vec3 vDir; uniform float uNow; uniform vec3 uSun; uniform vec3 uZenith; uniform vec3 uHorizon; uniform vec3 uCloud; uniform vec3 uCloudMid; uniform vec3 uCloudShade;
@@ -334,8 +345,14 @@ export async function createWorld({ air, scene, say, turn, high = true }) {
         vec3 d = normalize(vDir);
         float up = clamp(d.y, 0.0, 1.0), toSun = max(dot(d, uSun), 0.0);
         vec3 col = mix(uHorizon, uZenith, pow(up, 0.55));
-        col = mix(col, vec3(1.0, 0.93, 0.8), pow(toSun, 6.0) * 0.5);
-        col += vec3(1.0, 0.9, 0.7) * (pow(toSun, 900.0) * 30.0 + pow(toSun, 60.0) * 0.5);
+        ${night ? `
+        col += vec3(.34,.43,.59) * pow(toSun,38.) * .4 + vec3(1.2,1.32,1.46)*smoothstep(.99978,.99989,toSun);
+        vec2 starUv = vec2(atan(d.z,d.x)*62.,asin(d.y)*62.);
+        vec2 cell=floor(starUv), centre=vec2(h2(cell),h2(cell+8.));
+        float star=1.-smoothstep(.018,.08,length(fract(starUv)-centre));
+        col+=vec3(.54,.71,.93)*star*step(.84,h2(cell+12.))*smoothstep(.065,.26,d.y);
+        ` : `col = mix(col, vec3(1.0, 0.93, 0.8), pow(toSun, 6.0) * 0.5);
+        col += vec3(1.0, 0.9, 0.7) * (pow(toSun, 900.0) * 30.0 + pow(toSun, 60.0) * 0.5);`}
         // clouds, painted in three tones: lit where they face the sun, rose in their bodies, blue underneath
         float c = cloud(d);
         if (c > 0.0) {
@@ -351,7 +368,7 @@ export async function createWorld({ air, scene, say, turn, high = true }) {
       }`,
   }));
   sky.frustumCulled = false;
-  sky.renderOrder = -10;
+  sky.renderOrder = 100; // Shade clouds only where opaque land and buildings leave sky visible.
   group.add(sky);
 
   // ========================================================================================================= the ground
@@ -359,7 +376,8 @@ export async function createWorld({ air, scene, say, turn, high = true }) {
   await turn();
   // (the land near by has a point for each cell of the picture of its height, and is set where the picture says as it
   // is drawn: so what is dug out of it, or heaped on it, is seen at once and costs nothing more)
-  const landNear = new THREE.PlaneGeometry(MAP.size - DCELL, MAP.size - DCELL, DN - 1, DN - 1).rotateX(-Math.PI / 2);
+  const terrainSegments=high?383:255;
+  const landNear = new THREE.PlaneGeometry(MAP.size - DCELL, MAP.size - DCELL, terrainSegments, terrainSegments).rotateX(-Math.PI / 2);
   landNear.deleteAttribute('uv');
   const landMat = (near) => {
     const m = shadowed(air, {
@@ -461,16 +479,23 @@ export async function createWorld({ air, scene, say, turn, high = true }) {
   gl_FragColor = vec4(air(lit(cCol, cSun * (vFace > 0.5 ? 0.8 : 1.0), 1.0) + cCol * lamps(vWorld), vWorld), 1.0);`,
   });
   // grass in two rings, and the flowers
-  group.add(
-    createGrass(air, { count: high ? 300000 : 36000, tile: 30, segs: 4, fade: [10, 15, 6, -100], size: [0.016, 0.42, 0.012], seed: 11 }),
-    createGrass(air, { count: high ? 420000 : 46000, tile: 104, segs: 2, fade: [34, 52, 14, 9], size: [0.03, 0.46, 0.022], seed: 23 }),
-    createFlowers(air, { count: high ? 110000 : 16000, tile: 84, fade: [32, 42, 8, -100], seed: 37 }),
+  const vegetation=new THREE.Group();
+  vegetation.add(
+    createGrass(air, { count: high ? 95000 : 39000, tile: 30, segs: 4, fade: [10, 15, 6, -100], size: [0.016, 0.42, 0.012], seed: 11 }),
+    createGrass(air, { count: high ? 125000 : 48000, tile: 104, segs: 2, fade: [34, 52, 14, 9], size: [0.03, 0.46, 0.022], seed: 23 }),
+    createFlowers(air, { count: high ? 36000 : 16000, tile: 84, fade: [32, 42, 8, -100], seed: 37 }),
   );
 
+  group.add(vegetation);
+  const batches=[];
+  vegetation.traverse(object=>{if(object.isMesh)batches.push([object.geometry,object.geometry.instanceCount]);});
+  function setVegetation(fraction) {
+    for(const [geometry,total] of batches) geometry.instanceCount=Math.round(total*fraction);
+  }
   // ============================================================================================================= water
   {
     const water = new THREE.Mesh(new THREE.CircleGeometry(190, 96).rotateX(-Math.PI / 2).translate(0, WATER, 0), new THREE.ShaderMaterial({
-      uniforms: { ...Object.fromEntries(Object.keys(U).map((k) => [k, U[k]])), uDeep: { value: C('#2a78a4') }, uShallow: { value: C('#6fd0c4') }, uSkyLow: { value: C('#efc4a1') }, uSkyHigh: { value: C('#3f86ea') } },
+      uniforms: { ...Object.fromEntries(Object.keys(U).map((k) => [k, U[k]])), uDeep: { value: C('#2a78a4') }, uShallow: { value: C(night ? '#507887' : dusk ? '#719899' : '#6fd0c4') }, uSkyLow: { value: C(night ? '#74839e' : dusk ? '#be9ca8' : '#efc4a1') }, uSkyHigh: { value: C(night ? '#283c5d' : dusk ? '#545f8c' : '#3f86ea') } },
       vertexShader: /* glsl */ `varying vec3 vWorld; void main() { vWorld = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: AIR + GROUND + /* glsl */ `
         varying vec3 vWorld; uniform vec3 uDeep; uniform vec3 uShallow; uniform vec3 uSkyLow; uniform vec3 uSkyHigh;
@@ -556,7 +581,7 @@ export async function createWorld({ air, scene, say, turn, high = true }) {
     dabs.part = part;
     nrm.copy(c).sub(mid).normalize();
     dabs.add(c.x, c.y - r * 0.08, c.z, { w: r * 0.86, h: r * 0.8 * squash, turn: R() * TAU, seed: R(), kind: 2, colour: ramp(pal, 0.12 + 0.1 * R()), normal: nrm.clone(), inner: 0.35, sway });
-    const n = Math.round(dens * r * r * (high ? 1 : 0.34));
+    const n = Math.round(dens * r * r * (high ? 0.76 : 0.34));
     for (let i = 0; i < n * 1.3; i++) {
       const edge = i >= n, u = R() * 2 - 1, a = R() * TAU, s = Math.sqrt(1 - u * u), k = edge ? 0.95 + 0.32 * R() : 0.4 + 0.6 * Math.cbrt(R());
       const px = c.x + Math.cos(a) * s * r * k, py = c.y + u * r * squash * k, pz = c.z + Math.sin(a) * s * r * k;
@@ -813,11 +838,11 @@ export async function createWorld({ air, scene, say, turn, high = true }) {
 
   // ============================================================================================================ the light
   // (the lamp is only there to throw shadows: see air.js)
-  const lamp = new THREE.DirectionalLight('#ffffff', Math.PI);
+  const lamp = new THREE.DirectionalLight(night?'#becde2':'#ffffff', Math.PI);
   lamp.position.copy(SUN).multiplyScalar(160).add(V(HOME[0], 0, HOME[1]));
   lamp.target.position.set(HOME[0], 0, HOME[1]);
   lamp.castShadow = true;
-  lamp.shadow.mapSize.setScalar(high ? 4096 : 1024);
+  lamp.shadow.mapSize.setScalar(high ? 2048 : 1024);
   Object.assign(lamp.shadow.camera, { left: -84, right: 84, top: 84, bottom: -84, near: 20, far: 340 });
   lamp.shadow.camera.updateProjectionMatrix();
   lamp.shadow.bias = -0.0006;
@@ -827,7 +852,7 @@ export async function createWorld({ air, scene, say, turn, high = true }) {
 
   const [sx, sz] = WAY[0];
   Object.assign(world_, {
-    ground, colliders, home: HOME, edge: EDGE, water: WATER, trees, paint,
+    setVegetation, ground, colliders, home: HOME, edge: EDGE, water: WATER, trees, paint,
     /** The ground as it is walked on: frozen water bears a walker. */
     walk(x, z, y) { let g = ground(x, z); if (caps.length) { const t = capTop(x, z, y); if (t !== null && t > g && (y === undefined || t <= y + 0.75)) g = t; } if (g < WATER && state[(Math.floor((z - MAP.z0) / (MAP.size / STATE)) * STATE + Math.floor((x - MAP.x0) / (MAP.size / STATE))) * 4 + 1] > 110) g = WATER + 0.02; if (!dugAny || dugAt(x, z) > -0.2) for (const f of floors) if (x > f.x0 && x < f.x1 && z > f.z0 && z < f.z1 && f.y > g) g = f.y; return g; },
     /** The parts trees are grown in. */

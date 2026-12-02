@@ -10,7 +10,7 @@ const QUAD = /* glsl */ `out vec2 vUv; void main() { vUv = uv; gl_Position = vec
 
 export function createPage(renderer, high = true) {
   const size = renderer.getDrawingBufferSize(new THREE.Vector2());
-  const scene = new THREE.WebGLRenderTarget(size.x, size.y, { samples: high ? 4 : 0, type: THREE.HalfFloatType, depthBuffer: true, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
+  const scene = new THREE.WebGLRenderTarget(size.x, size.y, { samples: high ? Math.min(2, renderer.capabilities.maxSamples) : 0, type: THREE.HalfFloatType, depthBuffer: true, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
   scene.depthTexture = new THREE.DepthTexture(size.x, size.y, THREE.UnsignedIntType);
   const print = new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false,
@@ -193,13 +193,13 @@ export function createPage(renderer, high = true) {
         if (uSunUv.z > 0.0) {
           vec2 asp = vec2(uSize.x / uSize.y, 1.0), to = uSunUv.xy - vUv;
           float acc = 0.0, j = hash(gl_FragCoord.xy);
-          for (int i = 0; i < 24; i++) {
-            vec2 uv = vUv + to * ((float(i) + j) / 24.0);
+          for (int i = 0; i < ${high ? 24 : 10}; i++) {
+            vec2 uv = vUv + to * ((float(i) + j) / ${high ? '24.0' : '10.0'});
             if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) continue;
             // (open sky, near the sun: light comes from there)
             acc += step(0.9999999, textureLod(tDepth, uv, 0.0).r) * exp(-length((uv - uSunUv.xy) * asp) * 3.2);
           }
-          c += uSunCol * (acc / 24.0) * uSunUv.z * 0.5;
+          c += uSunCol * (acc / ${high ? '24.0' : '10.0'}) * uSunUv.z * 0.5;
         }
         // --- glow ---
         vec3 glow = vec3(0.0);

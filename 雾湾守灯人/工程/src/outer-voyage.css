@@ -1,0 +1,8 @@
+#outer-chart{margin-top:9px;border-top:1px solid #cba8704d;font:12px/1.4 var(--sans);pointer-events:auto}
+#outer-chart summary{cursor:pointer;padding:7px 0 1px;color:#f1d69e;letter-spacing:.06em}
+#outer-chart nav{display:grid;gap:3px;margin-top:6px}
+#outer-chart button{border:1px solid #b5c1b84d;background:#15363d;color:#e5efdf;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 8px;border-radius:3px;font-size:12px;text-align:left}
+#outer-chart button[aria-current="location"]{border-color:#e6bc78;background:#2a4241}
+#outer-chart button:disabled{cursor:default;color:#b4bdb4;opacity:.66}
+#outer-chart button span{font-size:10px;white-space:nowrap;color:#f0d5a2}
+@media(max-height:530px){#outer-chart{margin-top:4px}#outer-chart summary{padding-top:4px}#outer-chart button{padding:3px 5px}}

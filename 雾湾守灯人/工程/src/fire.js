@@ -81,6 +81,7 @@ export function createFire({ world, air, fx, flames }) {
     reset() { heat.fill(0); reach.fill(0); green.fill(0); fuel.set(full); active.clear(); glare = 0; },
     ignite(x, z, r, far = 1) { let any = false; each(x, z, r, (k, d) => { if (light(k, 0.55 - 0.45 * (d / r), far)) any = true; }); if (any) S.touch(); return any; },
     /** Puts out what is burning within r of a place. Says how much there was. */
+    soak(x,z,r) { this.quench(x,z,r); each(x,z,r,k=>{green[k]=Math.max(green[k],U.uNow.value+10);}); },
     quench(x, z, r) { let n = 0; each(x, z, r, (k) => { if (heat[k] > 0) { heat[k] = 0; data[k * 4 + 2] = 0; active.delete(k); n++; } }); if (n) S.touch(); return n; },
     /** The grass comes back within r of a place: by `amount` of the way. */
     regrow(x, z, r, amount) { each(x, z, r, (k, d) => { if (heat[k] > 0) return; const a = amount * (1 - (d / r) ** 2); data[k * 4] = Math.max(0, data[k * 4] - a * 255); fuel[k] = full[k] * (1 - data[k * 4] / 255) * (1 + 0.6 * data[k * 4 + 3] / 255); green[k] = U.uNow.value + 4; }); S.touch(); },

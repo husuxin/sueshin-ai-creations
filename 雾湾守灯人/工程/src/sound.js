@@ -859,6 +859,27 @@ export function createSound({ offline = 0 } = {}) {
     // the halves begin to slide, with masonry breaking under it.
     // The meadow put back as it was: a soft rush of light, and leaves settling.
     // The Colossus: a stand-in made of what is already recorded here, until he has sounds of his own.
+    if (['waterPour','coastStrike','stoneRise'].includes(what)) {
+      const zap=what==='coastStrike', water=what==='waterPour', duration=zap?.27:water?.6:.46;
+      const amp=G(.001), filter=F(water?'bandpass':'lowpass',water?1300:zap?6500:380,water?1.2:.8);
+      env(amp.gain,at,[[0,.001],[zap?.008:.045,zap?.22:.13],[duration,.001]],true);
+      chain(noise('white',at,at+duration),filter,amp,mix);
+      if(!water) {
+        const note=O(zap?'triangle':'sine',zap?230:92);
+        note.frequency.exponentialRampToValueAtTime(zap?62:45,at+duration);
+        chain(note,amp);note.start(at);note.stop(at+duration);
+      }
+      return;
+    }
+    if (what === 'mistChime') {
+      const base = [329.63,392,440][o.step];
+      for (const [index, ratio] of (o.complete ? [1,1.5,2] : [1,1.5]).entries()) {
+        const when = at + index*.085, osc = O('sine', base*ratio), gain = G(.0001);
+        env(gain.gain, when, [[0,.0001],[.025,.085/(index+1)],[.9,.0001]], true);
+        chain(osc, gain, mix); osc.start(when); osc.stop(when+.92);
+      }
+      return;
+    }
     if (what === 'giant') {
       if (o.what === 'rise') play('glint', { at, gain: 0.5, rate: 0.5 });
       else if (o.what === 'swing') play('slash', { at, gain: 0.6, rate: 0.45 });
@@ -1212,7 +1233,7 @@ export function createSound({ offline = 0 } = {}) {
       if (cast?.pour === 'frost') hushed(3, 5);
       if (cast) {
         // a different spell taken up: a small swish, and no more
-        if (keyWas && cast.key !== keyWas) seal(['fire', 'frost', 'wind', 'growth', 'explosion', 'singularity', 'tornado', 'time'].indexOf(cast.key) % 6, t(), 0.3, true);
+        if (keyWas && cast.key !== keyWas) seal(['fire', 'frost', 'wind', 'growth', 'explosion', 'singularity', 'tornado', 'time', 'cleave', 'water', 'lightning', 'stone'].indexOf(cast.key) % 6, t(), 0.3, true);
         keyWas = cast.key;
         if (cast.key === 'fire' && cast.holding) flameFeed(cast.charge); else if (flame) { flame.end(0.12); flame = null; }
         if (cast.key === 'wind' && cast.holding) drawnFeed(cast.charge); else if (drawn) { drawn.end(0.12); drawn = null; }

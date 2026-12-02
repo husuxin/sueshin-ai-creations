@@ -3,12 +3,30 @@
 // The one in hand is larger and lit, its rim fills as the spell is gathered, and its name is written under the row.
 // Under each picture is a plain medallion drawn here, a dark disc with a gold rim and the spell's emblem in line
 // work: it is what is seen if a picture is missing.
+import {coastalMedallion} from './coastal-medallions.js';
+const SPELL_USE = {
+  water: '按住引水，灭火并润湿地面',
+  lightning: '点按引雷，湿地可传导电弧',
+  stone: '对地施法，沿升起的岩阶向上走',
+  fire: '蓄力松开，投出火球',
+  frost: '按住施法，灭火或冻结水面',
+  wind: '蓄力松开，推出一道阵风',
+  growth: '按住施法，让焦土重生',
+  explosion: '持续蓄力，直至引爆',
+  singularity: '按住吸引，松开释放',
+  tornado: '按住召唤，转动视角引导龙卷',
+  time: '轻点停时，长按倒流',
+  cleave: '轻点瞄准，再按住划线后松开',
+};
 const NS = 'http://www.w3.org/2000/svg';
 const P = (r, a) => `${(r * Math.cos(a)).toFixed(2)} ${(r * Math.sin(a)).toFixed(2)}`;
 const TAU = Math.PI * 2;
 
 // The emblems, in a square of 24 with its middle at 0, 0. Each is a list of paths; `fill` ones are filled in.
 const EMBLEMS = {
+  water: [{ d:'M0 -10 C-1 -6 -7 0 -7 4 A7 7 0 0 0 7 4 C7 0 2 -6 0 -10 Z M-4 4 Q-4 7 -1 8' }],
+  lightning: [{ d:'M1 -10 L-7 2 L-1 2 L-4 10 L8 -4 L2 -3 L6 -10 Z',fill:true }],
+  stone: [{ d:'M-10 7 L-6 -2 L-2 -6 L2 -4 L4 -8 L9 0 L10 7 Z M-6 -2 L-2 0 L0 7 M4 -8 L4 1 L9 0' }],
   // a flame, and the heart of it
   fire: [
     { d: 'M0.4 -9.6 C4.6 -5.8 7.4 -2.6 7.4 2 A7.4 7.4 0 0 1 -7.4 2 C-7.4 -0.6 -6 -2.6 -4.4 -4.4 C-3.6 -2.6 -2.6 -1.6 -1.6 -1.2 C-0.2 -3.6 0.8 -6.4 0.4 -9.6 Z' },
@@ -53,9 +71,20 @@ export function spellBar(box, spells, art = 'ui/') {
   if (!box) return { select() {}, charge() {} };
   box.innerHTML = '';
   const row = document.createElement('div'); row.className = 'row'; box.appendChild(row);
-  const name = document.createElement('div'); name.className = 'name'; box.appendChild(name);
+  const name = document.createElement('div');
+  name.className = 'name';
+  name.setAttribute('aria-live', 'polite');
+  const title = document.createElement('strong');
+  const use = document.createElement('span');
+  name.append(title, use);
+  box.appendChild(name);
   const items = spells.map((s, i) => {
-    const it = document.createElement('div');
+    const shortcut=s.shortcut ?? String(i+1);
+    const it = document.createElement('button');
+    it.type = 'button';
+    it.setAttribute('aria-label', shortcut + ' · ' + s.name + '。' + (SPELL_USE[s.key] ?? ''));
+    it.title = shortcut + ' · ' + s.name;
+    it.setAttribute('aria-pressed', 'false');
     it.className = 'spell'; it.style.setProperty('--c', s.colour);
     const svg = el('svg', { viewBox: '-20 -20 40 40' }, null);
     el('circle', { r: 18.6, class: 'disc' }, svg);
@@ -72,9 +101,10 @@ export function spellBar(box, spells, art = 'ui/') {
     img.alt = ''; img.draggable = false; img.decoding = 'async';
     img.addEventListener('load', () => it.classList.add('painted'));
     img.addEventListener('error', () => img.remove());
-    img.src = `${art}${i + 1}.webp`;
+    if (i<9) img.src = `${art}${i + 1}.webp`;
+    else img.src = coastalMedallion(s.key);
     it.appendChild(img);
-    const key = document.createElement('i'); key.textContent = i + 1; it.appendChild(key);
+    const key = document.createElement('i'); key.textContent = shortcut; it.appendChild(key);
     row.appendChild(it);
     return it;
   });
@@ -82,10 +112,13 @@ export function spellBar(box, spells, art = 'ui/') {
   return {
     select(i) {
       if (i === now) return;
-      if (items[now]) { items[now].classList.remove('on'); items[now].style.removeProperty('--g'); }
+      if (items[now]) { items[now].classList.remove('on'); items[now].setAttribute('aria-pressed','false'); items[now].style.removeProperty('--g'); }
       now = i; told = 0;
       items[i]?.classList.add('on');
-      name.textContent = spells[i]?.name ?? ''; name.style.setProperty('--c', spells[i]?.colour ?? '#fff');
+      items[i]?.setAttribute('aria-pressed', 'true');
+      title.textContent = spells[i]?.name ?? '';
+      use.textContent = SPELL_USE[spells[i]?.key] ?? '';
+      box.style.setProperty('--element', spells[i]?.colour ?? '#fff');
       // (the name is written afresh each time, so that it is seen to change)
       name.classList.remove('in'); void name.offsetWidth; name.classList.add('in');
     },

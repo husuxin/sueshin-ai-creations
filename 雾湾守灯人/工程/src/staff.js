@@ -4,6 +4,7 @@
 // head, dips with each step, and is never quite still.
 import * as THREE from 'three';
 import { SIGIL } from './sigil.js';
+import { createStaffDial } from './staff-dial.js';
 import { CELLS } from './air.js';
 import { knead, roll } from './shape.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -73,6 +74,21 @@ function build({ air, atlas }) {
   // and a shoot off it, that reaches for the crystal from below
   const SHOOT = [V(0.014, 0.01, 0.004), V(-0.008, 0.05, 0.012), V(-0.022, 0.09, 0.01), V(-0.016, 0.122, 0.004)];
   add(coil(roll(SHOOT, (t) => 0.0095 - 0.007 * t, { around: 8, every: 0.008 }), SHOOT), WOOD, 0);
+  // A keeper's lantern lens sits in a riveted brass case, with three bowed guards
+  // sheltering the light above it. All of this hardware shares the shaft draw call.
+  const brass = '#cb9355', patina = '#51857b';
+  add(new THREE.CylinderGeometry(0.042, 0.036, 0.02, 36).rotateX(Math.PI / 2).translate(0, 0.033, 0.021), patina, 2);
+  add(new THREE.TorusGeometry(0.039, 0.003, 7, 36).translate(0, 0.033, 0.033), brass, 2);
+  for (let i = 0; i < 3; i++) {
+    const angle = i * TAU / 3 + Math.PI / 2;
+    const rail = [[0.025, 0.065], [0.036, 0.095], [0.065, 0.15], [0.07, 0.21], [0.05, 0.246]];
+    const curve = rail.map(([r, y]) => V(HEART.x + r * Math.cos(angle), y, r * Math.sin(angle)));
+    add(roll(curve, t => 0.0038 - 0.0017 * t, { around: 6, every: 0.012 }), brass, 2);
+    const end = curve[curve.length - 1];
+    add(new THREE.SphereGeometry(0.0046, 8, 6).translate(end.x, end.y, end.z), patina, 2);
+    const screw = angle + Math.PI;
+    add(new THREE.SphereGeometry(0.0031, 7, 5).translate(0.041 * Math.cos(screw), 0.033 + 0.041 * Math.sin(screw), 0.034), '#e3c184', 2);
+  }
   // a collar of gold under the head, either side of the runes; and a ferrule where the curl ends
   for (const [y, r, w] of [[-0.148, 0.0235, 0.0045], [-0.137, 0.0228, 0.002], [-0.083, 0.0232, 0.002], [-0.072, 0.024, 0.0045]]) add(new THREE.TorusGeometry(r, w, 8, 22).rotateX(Math.PI / 2).translate(0, y, 0), GOLD, 2);
   add(new THREE.TorusGeometry(0.0062, 0.0022, 6, 14).rotateY(Math.PI / 2).rotateZ(-0.9).translate(-0.05, 0.137, 0.003), GOLD, 2);
@@ -131,7 +147,9 @@ function build({ air, atlas }) {
         } else if (vKind < 2.5) {
           // gold: darker in the lines engraved round it, and it shines
           float a = atan(vRest.z, vRest.x);
-          alb *= 0.72 + 0.4 * smoothstep(-0.3, 0.5, sin(a * 18.0));
+          float patina = smoothstep(0.50, 0.84, 0.5 + 0.30*sin(vRest.y*137.0+a*3.0) + 0.2*cos(a*7.0-vRest.y*191.0));
+          alb = mix(alb, vec3(0.035,0.11,0.095), 0.45*patina);
+          alb *= 0.78 + 0.35 * smoothstep(-0.3, 0.5, sin(a * 18.0));
           spec = 1.0;
         } else if (vKind > 3.5) {
           // a leaf: lighter where it is turned to the sky
@@ -244,6 +262,8 @@ function build({ air, atlas }) {
 /** The staff as whoever holds it sees it: drawn by itself after the world, close to the eye. */
 export function createStaff({ air, atlas }) {
   const { U, own, rig, gem, chips, charm, halo, motes, wood, quad } = build({ air, atlas });
+  const dial = createStaffDial();
+  rig.add(dial.mesh);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, 0.01, 20);
   scene.add(rig);
   // The circle a spell draws in the air before the staff as it is gathered: rings, a three-cornered figure, runes
@@ -264,17 +284,24 @@ export function createStaff({ air, atlas }) {
   ring.renderOrder = 3;
   scene.add(ring);
   for (const o of [halo, gem, wood, ring, ...motes.map((x) => x.m), ...chips.map((x) => x.m)]) o.frustumCulled = false;
-  const want = new THREE.Color('#58d8ff'), cast = { power: 1, circle: 0, kick: 0 }, swing = new THREE.Vector2(), hang = new THREE.Quaternion(), sway = new THREE.Quaternion(), tilt = new THREE.Euler();
+  const want = new THREE.Color('#58d8ff'), cast = { power: 1, circle: 0, kick: 0, key: 'fire' }, swing = new THREE.Vector2(), hang = new THREE.Quaternion(), sway = new THREE.Quaternion(), tilt = new THREE.Euler();
+  let release = 0, priorCircle = 0, turn = 0, restX = 0.25;
 
   const REST = V(0.25, -0.17, -0.6), lag = new THREE.Vector2(), sunV = new THREE.Vector3(), q = new THREE.Quaternion();
   return {
     scene, camera,
     /** The spell in the staff: its colour, how strongly it is held, how far gathered (0 to 1), and the kick of one thrown. */
-    cast(colour, power, circle, kick, dt, sides = 3) {
+    cast(colour, power, circle, kick, dt, sides = 3, key = 'fire') {
+      if (key !== cast.key) release = 0;
+      else if (circle === 0 && priorCircle > 0) release = Math.min(1, 0.4 + priorCircle);
+      else release = Math.max(0, release - dt * 2.65);
+      priorCircle = circle;
+      cast.key = key;
       ring.material.uniforms.uSides.value = sides;
       own.uGlow.value.lerp(want.copy(colour), Math.min(1, dt * 9));
       cast.power += (power - cast.power) * Math.min(1, dt * 10); cast.circle += (circle - cast.circle) * Math.min(1, dt * 10); cast.kick = kick;
       own.uPower.value = cast.power;
+      dial.update(key, own.uGlow.value, cast.circle);
     },
     /** Where the crystal is in the world, as the eye sees it (into `out`). */
     tip(eye, out) {
@@ -283,6 +310,10 @@ export function createStaff({ air, atlas }) {
     },
     resize(aspect) {
       camera.aspect = aspect; camera.updateProjectionMatrix();
+      // Pull the grip inward on a portrait display, keeping the lens and crosshair apart.
+      const width = Math.min(1, aspect / 1.15), size = Math.sqrt(width);
+      rig.scale.setScalar(size);
+      restX = REST.x * width + 0.075 * (size - width);
       // (it is drawn into the nearest sliver of depth there is, so that it is in front of the whole world without the world's depth being lost)
       const e = camera.projectionMatrix.elements;
       for (let c = 0; c < 4; c++) e[c * 4 + 2] = 0.01 * e[c * 4 + 2] - 0.99 * e[c * 4 + 3];
@@ -296,10 +327,20 @@ export function createStaff({ air, atlas }) {
       lag.clampLength(0, 0.2);
       // (a spell thrown kicks it back; one being gathered lifts it a little)
       const kx = cast.kick, lift = cast.circle * 0.03;
-      rig.position.set(REST.x + lag.x * 0.25 + Math.cos(walker.stride * 1.7) * 0.012 * s, REST.y + lag.y * 0.2 + Math.sin(walker.stride * 3.4) * 0.011 * s + Math.sin(t * 1.1) * 0.003 - 0.05 * walker.landed - 0.02 * (walker.grounded ? 0 : 1) + lift, REST.z + kx * 0.07);
+      rig.position.set(restX + lag.x * 0.25 + Math.cos(walker.stride * 1.7) * 0.012 * s, REST.y + lag.y * 0.2 + Math.sin(walker.stride * 3.4) * 0.011 * s + Math.sin(t * 1.1) * 0.003 - 0.05 * walker.landed - 0.02 * (walker.grounded ? 0 : 1) + lift, REST.z + kx * 0.07);
       rig.rotation.set(-0.36 + lag.y * 0.5 + Math.sin(t * 0.9) * 0.008 + kx * 0.3 - cast.circle * 0.12, -0.3 + lag.x * 0.6, 0.4 + lag.x * 0.4 + Math.cos(walker.stride * 1.7) * 0.02 * s);
-      gem.rotation.y = t * 0.7; gem.position.y = HEART.y + Math.sin(t * 1.4) * 0.006;
-      for (const o of chips) { const a = t * o.sp + o.ph; o.m.position.set(HEART.x + Math.cos(a) * o.r, gem.position.y + o.y + Math.sin(a * 1.7) * 0.008, Math.sin(a) * o.r); o.m.rotation.set(a * 1.3, a * 0.9, 0.4); }
+      const streaming = cast.key === 'wind' || cast.key === 'tornado';
+      const crystalline = cast.key === 'frost' || cast.key === 'cleave';
+      turn += dt * (0.75 + cast.circle * (streaming ? 6.0 : 2.3));
+      gem.rotation.y = turn; gem.position.y = HEART.y + Math.sin(t * 1.4) * 0.006;
+      gem.scale.set(1 + release * 0.35, 1 + cast.circle * (crystalline ? 0.30 : 0.12), 1 + release * 0.35);
+      for (const o of chips) {
+        const a = turn * o.sp + o.ph, r = o.r * (1 + release * 0.65 + cast.circle * 0.30);
+        const height = streaming ? Math.sin(a * 2) * 0.016 : o.y + Math.sin(a * 1.7) * 0.008;
+        o.m.position.set(HEART.x + Math.cos(a) * r, gem.position.y + height, Math.sin(a) * r);
+        o.m.rotation.set(streaming ? 1.25 : a * 1.3, a, crystalline ? 0.15 : 0.4);
+        o.m.scale.y = 1 + cast.circle * (crystalline ? 1.6 : 0.6);
+      }
       // the charm hangs straight down whatever way the staff is held, and swings after a turn of the head or a step
       swing.x += ((lag.x * 2.2 + Math.cos(walker.stride * 1.7) * 0.12 * s) - swing.x) * Math.min(1, dt * 5); swing.y += ((lag.y * 2.2 + Math.sin(t * 1.3) * 0.03) - swing.y) * Math.min(1, dt * 5);
       charm.quaternion.copy(hang.copy(rig.quaternion).invert()).multiply(sway.setFromEuler(tilt.set(swing.y, 0, swing.x)));
@@ -310,9 +351,14 @@ export function createStaff({ air, atlas }) {
       own.uShade.value += (sun - own.uShade.value) * Math.min(1, dt * 6);
       rig.updateMatrixWorld(true);
       own.uHeart.value.copy(gem.position).applyMatrix4(rig.matrixWorld);
-      ring.position.copy(own.uHeart.value); ring.position.z += 0.02;
-      ring.scale.setScalar(0.035 + 0.075 * cast.circle);
-      ring.material.uniforms.uCircle.value = Math.min(1, cast.circle * 2);
+      ring.position.copy(own.uHeart.value);
+      // On release the seal travels from the lens toward the sight line and dissolves.
+      const outward = priorCircle === 0 && release > 0 ? 1 - release : 0;
+      ring.position.x *= 1 - outward * 0.40;
+      ring.position.z += 0.02 - outward * 0.24;
+      ring.scale.setScalar((0.035 + 0.075 * cast.circle + outward * 0.14) * rig.scale.x);
+      ring.material.uniforms.uCircle.value = Math.min(1, cast.circle * 1.6 + release * 0.65);
+      ring.visible = ring.material.uniforms.uCircle.value > 0.01;
       halo.material.uniforms.uSize.value = 0.13 * (0.8 + 0.25 * cast.power);
     },
   };

@@ -21,6 +21,12 @@ import { spellBar } from './hud.js';
 import { RULES } from './duel.js';
 import { createHarbour } from './harbour.js';
 import { bindVoyage } from './voyage-ui.js';
+import {createNightWatch} from './night-watch.js';
+import {createOuterVoyage} from './outer-voyage.js';
+import {frameQuality} from './frame-quality.js';
+import { createSpellSchool } from './spell-school.js';
+import { createMistTrial } from './mist-trial.js';
+import { readLookSpeed, steadyLook } from './camera-comfort.js';
 import { createCleave } from './cleave.js';
 
 const loading = document.getElementById('loading');
@@ -38,12 +44,17 @@ addEventListener('error', failed);
 addEventListener('unhandledrejection', failed);
 
 const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let lookSpeed = readLookSpeed();
+addEventListener('mist-look-change', () => { lookSpeed = readLookSpeed(); });
 const high = sessionStorage.getItem('mist-quality') === 'high';
 renderer.setPixelRatio(Math.min(devicePixelRatio, high ? 1.45 : 0.84));
 renderer.setSize(innerWidth, innerHeight);
 renderer.autoClear = false;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.autoUpdate = false;
+let shadowDue = 0;
 document.getElementById('view').appendChild(renderer.domElement);
 // Listened for from the start, not once loaded: the page may go fullscreen while the world is still being made.
 const fitting = [];
@@ -58,7 +69,7 @@ addEventListener('resize', fitView);
 
 const scene = new THREE.Scene();
 const air = createAir();
-const world = await createWorld({ air, renderer, scene, say, turn, high });
+const world = await createWorld({ air, renderer, scene, say, turn, high, dusk: window.harbourMode==='trial', night: window.harbourMode==='battle' });
 const camera = new THREE.PerspectiveCamera(world.fov, innerWidth / innerHeight, 0.12, world.far);
 fitting.push(() => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); });
 say('Taking up the staff');
@@ -95,9 +106,11 @@ fitting.push(() => time.resize(innerHeight * renderer.getPixelRatio()));
 // (the Cleave draws its stroke in the scene and runs its own instant; its sounds go to the sound, which is made further down)
 const cutTip = document.getElementById('cut-tip');
 const cleave = createCleave({ air, world, ruin, fx, scene, camera, heard: (what, o) => sound?.cue(what, o) });
-const spells = createSpells({ world, air, fx, fire, staff, beam, ruin, blast, hole, twister, time, cleave, giant:null, camera, walker, dom: renderer.domElement, onSelect: i => spellsBar.select(i) });
+let trial = null, school = null, outer = null, battle = null;
+const spells = createSpells({ scene, world, air, fx, fire, staff, beam, ruin, blast, hole, twister, time, cleave, giant:null, camera, walker, dom: renderer.domElement, spellTarget: (hit, direction) => (trial?.intersect(hit, direction) || outer?.intersect?.(hit,direction) || battle?.intersect?.(hit,direction) || voyage?.intersect(hit,direction)), projectileContact: p => battle?.projectileContact(p), onSelect: i => spellsBar.select(i) });
 spellsBar.select(spells?.selected ?? 0);
 fitting.push(() => post.resize());
+const quality=frameQuality({renderer,high,world,resize:fitView});
 
 let sound;
 try { sound = createSound(); } catch (e) { console.warn('audio unavailable', e); }
@@ -106,7 +119,7 @@ if(sound){
   for (const event of ['pointerdown','keydown']) addEventListener(event, () => sound.wake());
   addEventListener('keydown', e => { if(e.code === 'KeyM' && !e.repeat) sound.quiet = !sound.quiet; });
 }
-if (sound && spells) spells.hear = (what, o) => sound.cue(what, o);
+spells.hear = (what, o) => { sound?.cue(what, o); school?.hear?.(what,o); battle?.hear?.(what,o); };
 
 let voyage;
 let padCast = false;
@@ -168,7 +181,9 @@ function tick(dt) {
   // (and the Cleave stops it for its instant)
   const pace = blast.pace * hole.pace * time.pace * (cleave?.pace ?? 1), back = time.back;
   // (a singularity opens the eye wider)
-  const fovNow = world.fov + hole.fov + (cleave?.fov ?? 0) + 9 * Math.sin(Math.PI * Math.min(1, hop.t / RULES.dash.takes));
+  const motion = reduceMotion.matches ? 0 : .36;
+  const targetFov = world.fov + motion * (hole.fov + (cleave?.fov ?? 0) + 6 * Math.sin(Math.PI * Math.min(1, hop.t / RULES.dash.takes)));
+  const fovNow = THREE.MathUtils.damp(camera.fov, targetFov, 8, dt);
   if (Math.abs(camera.fov - fovNow) > 0.01) { camera.fov = fovNow; camera.updateProjectionMatrix(); }
   air.uniforms.uNow.value += dt * pace - dt * back;
   const inp = input.read(dt);
@@ -181,13 +196,14 @@ function tick(dt) {
   if (cleave?.locked && inp.strafe) cleave.cancel();
   if (cleave?.steer(inp.look.x, inp.look.y)) { inp.look.x = 0; inp.look.y = 0; inp.move.x = 0; inp.move.y = 0; inp.jump = inp.jumpHeld = false; inp.sprint = false; inp.dash = false; inp.spell = 0; }
   if (cutTip) cutTip.hidden = cleave?.phase !== 'aim';
+  steadyLook(inp.look, dt, lookSpeed);
   walker.update(dt * (cleave?.pace ?? 1), inp);
   gustOn(dt * (cleave?.pace ?? 1), inp);
   walker.look(camera);
   // (and shakes the eye)
-  if (blast.shake + hole.shake + twister.shake + (cleave?.shake ?? 0) > 0.002) { const s = blast.shake + hole.shake + twister.shake * 0.5 + (cleave?.shake ?? 0) * 0.8; shaking += dt; camera.rotateX(Math.sin(shaking * 61) * Math.sin(shaking * 37 + 1) * 0.03 * s); camera.rotateY(Math.sin(shaking * 53 + 2) * Math.sin(shaking * 29) * 0.03 * s); camera.rotateZ(Math.sin(shaking * 47 + 4) * 0.018 * s); }
+  if (blast.shake + hole.shake + twister.shake + (cleave?.shake ?? 0) > 0.002) { const s = motion * (blast.shake + hole.shake + twister.shake * 0.5 + (cleave?.shake ?? 0) * 0.8); shaking += dt; camera.rotateX(Math.sin(shaking * 61) * Math.sin(shaking * 37 + 1) * 0.03 * s); camera.rotateY(Math.sin(shaking * 53 + 2) * Math.sin(shaking * 29) * 0.03 * s); camera.rotateZ(Math.sin(shaking * 47 + 4) * 0.018 * s); }
   // (and the Cleave's blows)
-  if (cleave && (cleave.jolt.x || cleave.jolt.y || cleave.jolt.z)) { camera.rotateX(cleave.jolt.x); camera.rotateY(cleave.jolt.y); camera.rotateZ(cleave.jolt.z); }
+  if (cleave && (cleave.jolt.x || cleave.jolt.y || cleave.jolt.z)) { camera.rotateX(motion * cleave.jolt.x); camera.rotateY(motion * cleave.jolt.y); camera.rotateZ(motion * cleave.jolt.z); }
   camera.updateMatrixWorld(true);
   world.update(dt, walker.feet, camera, walker.speed);
   staff?.update(dt, walker, camera, world.sunAt?.(camera.position) ?? 1);
@@ -218,6 +234,11 @@ function tick(dt) {
   if (cleave) post.cleave(cleave.post);
   // (in stopped time the eye has all the time it wants to get used to a glare: the blaze over the whole view and the closing of the eye for fire ease off)
   post.heat = Math.min(1, fire.glare * 0.85 + (spells?.glare ?? 0) * 0.6) * (1 - 0.6 * time.on);
+  shadowDue -= dt;
+  if(shadowDue<=0) {
+    renderer.shadowMap.needsUpdate=true;
+    shadowDue=1/24;
+  }
   post.render(scene, camera, staff, SUN);
 }
 
@@ -226,21 +247,25 @@ await turn();
 if (high) await post.compile(scene, camera, staff);
 let last = performance.now();
 function run() {
-  last = performance.now();
+  last = performance.now(); quality.reset();
   // (every frame also looks at the window's size itself, in case a resize was ever missed)
   const going = begun && !paused && !document.hidden;
   // (stopped with a menu over it, sound goes on: the menu has sounds of its own, and the world is turned down under it)
   if (sound) { if (going) sound.wake(); else sound.sleep(); }
-  renderer.setAnimationLoop(going ? () => { if (innerWidth !== fitW || innerHeight !== fitH) fitView(); const now = performance.now(); tick((now - last) / 1000); last = now; } : null);
+  renderer.setAnimationLoop(going ? () => { if (innerWidth !== fitW || innerHeight !== fitH) fitView(); const now = performance.now(), dt=(now-last)/1000; quality.frame(dt); tick(dt); last = now; } : null);
 }
 fitView();
 run();
 
 const harbour = createHarbour({ scene, world, fx, fire });
+trial = window.harbourMode === 'trial' ? createMistTrial({ scene, world, fx, walker, camera, spells, harbour, sound }) : null;
+if(window.harbourMode==='battle') battle=createNightWatch({scene,world,walker,camera,spells,fx,harbour,sound,time,resetMeadow});
+if(window.harbourMode==='outer') outer=createOuterVoyage({scene,world,fx,walker,camera,spells,harbour,sound});
+if(window.harbourMode==='school') school=createSpellSchool({spells,walker,camera,harbour,world,time,sound,resetMeadow});
 walker.kit = RULES.move;
-voyage = bindVoyage({ harbour, spells, walker, camera, world, input, sound, canvas: renderer.domElement,
+voyage = bindVoyage({ trial, school, outer, battle, harbour, spells, walker, camera, world, input, sound, canvas: renderer.domElement,
   resetMeadow, mode: window.harbourMode,
-  pause(v) { paused = v; run(); }
+  pause(v) { paused = v; input.mouse.x = input.mouse.y = 0; run(); }
 });
 begun = ready = true;
 window.harbourLoad?.('雾湾已就绪',1);

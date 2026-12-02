@@ -13,6 +13,7 @@
 //           frozen instant, and everything it crossed comes apart along it.
 // Every spell is a light, and where a poured one works it draws its seal on the ground.
 import * as THREE from 'three';
+import {createCoastalElements,jetLift} from './coastal-elements.js';
 
 /** The Colossus is not finished: he is in the game only when the address says ?colossus. */
 export const COLOSSUS = false;
@@ -26,21 +27,26 @@ export const SPELLS = [
   { key: 'tornado', name: '龙卷', colour: '#8fe0e4', pour: false, sides: 9 },
   { key: 'time', name: '回溯', colour: '#ffd98a', pour: false, sides: 12 },
   { key: 'cleave', name: '斩切', colour: '#fff1c9', pour: false, sides: 2 },
+  { key:'water', name:'水涌', shortcut:'X', colour:'#56d5ea', pour:true, sides:6 },
+  { key:'lightning', name:'引雷', shortcut:'C', colour:'#c4acff', pour:false, sides:5 },
+  { key:'stone', name:'岩阶', shortcut:'V', colour:'#edbc80', pour:false, sides:4 },
   { key: 'colossus', name: 'Colossus', colour: '#ffd27a', pour: false, sides: 10, sandbox: true },
 ].filter((s) => s.key !== 'colossus' || COLOSSUS);
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 
-export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, hole, twister, time, cleave, giant, camera, walker, dom, onSelect }) {
+export function createSpells({ scene, world, air, fx, fire, staff, beam, ruin, blast, hole, twister, time, cleave, giant, camera, walker, dom, onSelect, spellTarget, projectileContact }) {
+  const coast = createCoastalElements({scene,world,fire,fx});
+  let instantUsed=false, instantQueued=false, waterRunning=false;
   const U = air.uniforms, rnd = fx.rnd, cols = SPELLS.map((s) => new THREE.Color(s.colour));
   const dir = V(0, 0, -1), tip = V(0, 0, 0), tmp = V(0, 0, 0), flat = V(0, 0, 0);
   const bolts = [], gusts = [], flash = { x: 0, y: -999, z: 0, power: 0, r: 1, c: [1, 1, 1] }, shock = { x: 0, z: 0, r: 1, power: 0 };
   let selected = 0, down = false, hold = 0, sealPower = 0, cooldown = 0, kick = 0, beamPower = 0, beamKind = 'frost', channel = false, tether = false, leash = false;
   const beamTo = V(0, 0, -1);
-  const select = (i) => { if (time && time.phase !== 'idle' && ((i % SPELLS.length) + SPELLS.length) % SPELLS.length !== selected) time.end(); if (channel) { channel = false; blast.cancel(); } if (tether) { tether = false; hole.release(); } if (leash) { leash = false; twister.release(); } cleave?.cancel(); if (giant?.busy && giant.phase !== 'after') giant.clear(); selected = ((i % SPELLS.length) + SPELLS.length) % SPELLS.length; hold = 0; onSelect?.(selected); };
+  const select = (i) => { if (time && time.phase !== 'idle' && ((i % SPELLS.length) + SPELLS.length) % SPELLS.length !== selected) time.end(); if (channel) { channel = false; blast.cancel(); } if (tether) { tether = false; hole.release(); } if (leash) { leash = false; twister.release(); } cleave?.cancel(); if (giant?.busy && giant.phase !== 'after') giant.clear(); selected = ((i % SPELLS.length) + SPELLS.length) % SPELLS.length; hold = 0; instantUsed=down; instantQueued=false; waterRunning=false; onSelect?.(selected); };
   if (dom) {
     dom.addEventListener('mousedown', (e) => { if (e.button === 0 && document.pointerLockElement === dom) down = true; });
     addEventListener('mouseup', (e) => { if (e.button === 0) down = false; });
-    addEventListener('keydown', (e) => { const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0'].indexOf(e.code); if (n >= 0 && n < SPELLS.length) select(n); });
+    addEventListener('keydown', (e) => { if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]')||e.target?.tagName==='SELECT')return; const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'KeyX', 'KeyC', 'KeyV'].indexOf(e.code); if (n >= 0 && n < SPELLS.length) select(n); });
     dom.addEventListener('wheel', (e) => select(selected + Math.sign(e.deltaY)));
   }
   let lit = false;
@@ -48,7 +54,7 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
   // whether one is being poured, where it lands, how wide it has spread there, whether that is water. And `heard` is
   // told of what happens at an instant (a thing thrown, a thing landing, a tree shaken).
   let heard = null;
-  const cast = { key: 'fire', holding: false, charge: 0, pour: null, target: null, spread: 0, water: false };
+  const cast = { lastElement:coast.last, key: 'fire', holding: false, charge: 0, pour: null, target: null, spread: 0, water: false };
   const lamp = (i, x, y, z, r, c, power) => { if (power > 0.004) lit = true; U.uLamp.value[i].set(x, y, z, r); U.uLampCol.value[i].set(c[0] * power, c[1] * power, c[2] * power); };
 
   // --- fire ---
@@ -103,10 +109,10 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
   const api = {
     get selected() { return selected; }, select,
     get cast() { return cast; }, set hear(fn) { heard = fn; },
-    press() { down = true; }, release() { down = false; },
+    press() { if (!down && ['lightning','stone'].includes(SPELLS[selected].key)) instantQueued=true; down = true; }, release() { down = false; instantUsed=false; },
     get busy() { return bolts.length + gusts.length; },
     /** Whatever is being cast or is in the air comes to nothing (the world is being put back). */
-    reset() { bolts.length = 0; gusts.length = 0; if (channel) { channel = false; blast.cancel(); } if (tether) { tether = false; hole.release(); } if (leash) { leash = false; twister.release(); } cleave?.clear(); giant?.clear(); down = false; hold = 0; cooldown = 0.4; flash.power = 0; shock.power = 0; },
+    reset() { coast.reset(); instantQueued=instantUsed=waterRunning=false; bolts.length = 0; gusts.length = 0; if (channel) { channel = false; blast.cancel(); } if (tether) { tether = false; hole.release(); } if (leash) { leash = false; twister.release(); } cleave?.clear(); giant?.clear(); down = false; hold = 0; cooldown = 0.4; flash.power = 0; shock.power = 0; },
     /** How bright the last burst still is to the eye, 0 to 1. */
     get glare() { return flash.power * flash.power * Math.max(0, 1 - Math.hypot(flash.x - camera.position.x, flash.z - camera.position.z) / 50); },
     blast, hole, twister, cleave, giant,
@@ -118,12 +124,39 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
       // (a block of the ruin may stand nearer than the ground or a tree)
       const block = ruin ? ruin.ray(camera.position, dir, hit.dist) : null;
       if (block !== null) { hit.point.copy(camera.position).addScaledVector(dir, block); hit.dist = block; hit.ground = hit.water = hit.none = false; hit.tree = null; }
+      cast.onObjective = spellTarget?.(hit, dir) === true;
       cooldown = Math.max(0, cooldown - dt);
       let power = 1, circle = 0, seal = 0, target = null;
       if (down && cooldown <= 0) hold += dt;
       const charge = Math.min(1, Math.max(0, (hold - 0.25) / 1.1));
 
-      if (spell.key === 'time') {
+      coast.tick(dt);
+      if (!down) instantUsed=false;
+      if (spell.key==='water') {
+        if (down) {
+          power=1.7; circle=.75;
+          if(!hit.none && hit.dist<=reach) {
+            target=hit.point; seal=.7; U.uSeal.value.z=2.25;
+            coast.wet(target,!waterRunning); coast.spray(tip,target,dt);
+            if(!waterRunning) heard?.('waterPour',{});
+          }
+        }
+        waterRunning=!!target;
+      } else if (spell.key==='lightning' || spell.key==='stone') {
+        if ((instantQueued || (down&&!instantUsed)) && cooldown<=0) {
+          instantUsed=true;
+          if (!hit.none && hit.dist<=reach) {
+            if(spell.key==='lightning') {
+              coast.strike(hit.point,tip); heard?.('coastStrike',{});
+              cooldown=.36; kick=.62;
+            } else if(hit.ground || hit.water) {
+              coast.raise(hit.point,walker.yaw); heard?.('stoneRise',{});
+              cooldown=.55; kick=.33;
+            }
+          }
+        }
+        instantQueued=false; hold=0;
+      } else if (spell.key === 'time') {
         // Time: pressed it stops, held it is wound back, pressed again it is let go (time.js)
         time?.hold(down, realDt, walker.feet, tip);
         // (a bolt or a gust that was on its way when time was wound back is unmade)
@@ -310,7 +343,7 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
         carried = b;
         const floor = Math.max(world.ground(b.p.x, b.p.z), world.water);
         const inTree = world.trees.some((t, k) => k && t.burnt < 0.9 && t.clumps.some(([x, y, z, r]) => Math.hypot(x - b.p.x, y - b.p.y, z - b.p.z) < r * 0.75));
-        if (b.p.y <= floor + 0.1 || inTree || b.life > 4 || ruin?.touches(b.p, 0.25 + 0.2 * b.big)) { if (b.p.y < floor) b.p.y = floor; burst(b.p, b.big); bolts.splice(i, 1); carried = null; }
+        if (b.p.y <= floor + 0.1 || inTree || projectileContact?.(b.p) || b.life > 4 || ruin?.touches(b.p, 0.25 + 0.2 * b.big)) { if (b.p.y < floor) b.p.y = floor; burst(b.p, b.big); bolts.splice(i, 1); carried = null; }
       }
       let blowing = null;
       for (let i = gusts.length - 1; i >= 0; i--) {
@@ -367,14 +400,15 @@ export function createSpells({ world, air, fx, fire, staff, beam, ruin, blast, h
       sealPower += ((seal > 0 ? seal : 0) - sealPower) * Math.min(1, dt * (seal > 0 ? 8 : 5));
       if (target) { U.uSeal.value.x = target.x; U.uSeal.value.y = target.z; }
       U.uSeal.value.w = sealPower; if (branded) U.uSealCol.value.set(3.4, 0.75, 0.1); else if (spell.key === 'tornado' && twister.fire > 0.3) U.uSealCol.value.set(5, 1.4, 0.3); else if (spell.key === 'growth') U.uSealCol.value.set(0.85, 1.35, 0.4); else if (spell.key === 'explosion') U.uSealCol.value.set(7, 1.6, 0.3); else U.uSealCol.value.set(col.r * 2.4, col.g * 2.4, col.b * 2.4);
-      staff.cast(col, power, circle, kick, dt, spell.sides);
+      staff.cast(col, power, circle, kick, dt, spell.sides, spell.key);
       // the stream from the staff, for a spell that is poured
       // (a whirlwind is on a lead only once it stands: until then nothing goes from the staff, it all happens over there)
       const pouring = (spell.pour && down) || tether || (leash && twister.down);
       beamPower += ((pouring ? 1 : 0) - beamPower) * Math.min(1, dt * (pouring ? 10 : 7));
       if (pouring) { beamKind = spell.key; if (tether) beamTo.copy(hole.centre); else if (leash) beamTo.copy(twister.base).setY(twister.base.y + 5); else if (target) beamTo.copy(target); else beamTo.copy(tip).addScaledVector(dir, Math.min(hit.dist, reach)); }
       const span = tip.distanceTo(beamTo);
-      if (beamKind === 'tornado') beam.set(tip, beamTo, 0, 0.012, 0.35, [0.25, 0.7, 0.75], [0.9, 1, 1], beamPower * 0.4);
+      if (beamKind === 'water') beam.set(tip,beamTo,jetLift(span),.032,.17,[.02,.36,.7],[.58,1,1],beamPower*1.25);
+      else if (beamKind === 'tornado') beam.set(tip, beamTo, 0, 0.012, 0.35, [0.25, 0.7, 0.75], [0.9, 1, 1], beamPower * 0.4);
       else if (beamKind === 'singularity') beam.set(tip, beamTo, 0, 0.012, 0.28, [0.3, 0.12, 1], [1, 0.8, 1], beamPower * 1.1);
       else if (beamKind === 'frost') beam.set(tip, beamTo, 0, 0.02, 0.5, [0.16, 0.5, 1], [0.75, 0.95, 1], beamPower * 1.3);
       else beam.set(tip, beamTo, (7 * (span / 15) ** 2) / 8, 0.02, 0.36, [0.25, 0.85, 0.15], [1, 0.9, 0.4], beamPower * 1.1);
