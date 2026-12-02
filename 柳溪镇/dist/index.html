@@ -1,0 +1,8 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#233e34"><title>柳溪镇 · 多智能体观察室</title><link rel="stylesheet" href="style.css"><script src="town.js" defer></script></head><body>
+<header><div class="brand"><span class="mark" aria-hidden="true">♜</span> 柳溪镇 <small>WILLOWBROOK</small></div><button id="about">关于小镇</button></header>
+<main><div class="intro"><div><div class="eyebrow">WILLOWBROOK OBSERVATORY</div><h1>小镇观察室</h1><p>跟随六位居民，看看今天的消息会传到谁那里。</p></div><div class="clock"><span class="sun" aria-hidden="true">☀</span><div><small id="day"></small><strong id="time"></strong></div></div></div>
+<div class="layout"><div class="left"><section class="mapcard"><div class="bar"><h2><span class="live"></span>小镇全景</h2><div class="controls"><button id="play"></button><button id="speed" title="调整模拟速度">1×</button></div></div><div id="map"><img src="town.png" class="terrain" alt="柳溪镇像素地图，溪水从南边穿过，三间店铺沿北岸排列"><div id="labels"></div><div id="sprites"></div></div><div class="mapfoot"><span>点击地图上的居民查看动态</span><span>6 位居民</span></div></section>
+<section class="journal"><div class="bar"><h2>小镇见闻</h2><button id="rumor" class="send">＋ 投放消息</button></div><div id="feed"></div></section></div>
+<aside><section class="residents"><div class="bar"><h2>居民手册</h2><small>选择观察对象</small></div><div id="people"></div></section><section class="detail" id="detail"></section></aside></div></main>
+<dialog id="modal"><form method="dialog"><button class="close" aria-label="关闭">×</button></form><div id="dialogbody"></div></dialog>
+</body></html>

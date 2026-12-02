@@ -1,0 +1,5 @@
+Leafy Grass，Charlotte Baglioni / Poly Haven，CC0。
+https://polyhaven.com/a/leafy_grass
+https://polyhaven.com/license
+
+源纹理为 2 × 2 米自然草地照片采样。本地颜色、OpenGL 法线及 ARM（环境遮蔽、粗糙度、金属性）由 1K JPEG 等比缩小，便于离线嵌入。模型按校园绿化情况调整颜色。

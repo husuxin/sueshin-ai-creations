@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#171519"><title>末场之后 · 海镜剧院</title><style>/*STYLE*/</style></head>
+<body data-screen="title">
+<main id="game" aria-label="末场之后，机械解谜游戏">
+<canvas id="world" aria-label="三维机械戏箱。拖动空白处环顾，使用机关标记操作。"></canvas><div class="shade"></div>
+<header><div class="house"><span class="house-mark" aria-hidden="true">✦</span><span>海 镜 剧 院<small>THÉÂTRE DU MIROIR</small></span></div><div class="top-tools"><button id="sound" aria-pressed="true">声音 · 开</button><button id="help" class="during">操作</button></div></header>
+<section id="opening" class="paperless"><div class="act"><i></i>第一幕 · 机械戏箱</div><h1>末场<br><em>之后</em></h1><div class="en-title">AFTER THE FINAL CURTAIN</div><p id="intro">散场很久了。道具师桌上那座小剧场，<br>还欠着今夜的最后一束光。</p><button id="start" class="gold">进入后台 <b>⟶</b></button><button id="fresh" hidden>重新开场</button></section>
+<div id="marks" aria-label="可操作的机关"></div>
+<section id="play-hud" class="during"><div id="scene-name" class="act"></div><h2 id="place"></h2></section>
+<div id="message" role="status" aria-live="polite"></div>
+<footer class="during"><nav aria-label="观察位置"><button data-view="front" aria-pressed="true">戏箱正面</button><button data-view="side">锁销侧窗</button><button data-view="room">抬头看戏台</button></nav><button id="hint">一点提示</button></footer>
+<div id="title-foot">海镜剧院藏品<span></span>提线舞台模型</div>
+<div id="veil"></div>
+<dialog id="sheet"><div class="act" id="sheet-kicker">舞台手记</div><h2 id="sheet-title"></h2><p id="sheet-text"></p><div id="sheet-buttons"></div></dialog>
+<div id="error" hidden>剧场需要 WebGL。请用支持硬件加速的 Chrome、Edge 或 Safari 打开此文件。</div>
+</main>
+<script>/*THREE*/</script><script>/*SCENERY*/</script><script>/*SCENE*/</script><script>/*MECHANICS*/</script><script>/*PLAY*/</script>
+</body></html>
