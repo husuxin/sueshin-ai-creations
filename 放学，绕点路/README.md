@@ -4,11 +4,17 @@
 
 从高二放学后的岔路，到大学暑假的海盐岛，跟古苏信和六位女生一起走过重逢、友情和恋爱。最后一天可以去等日出，也可以和七个朋友做一只海星煎蛋，赶在快门响起前挤进合照。
 
-[打开离线游戏](开始游戏.html) · [下载完整离线包（242.6 MiB）](https://github.com/husuxin/sueshin-ai-creations/releases/download/detour-island-dawn-20261203/detour-offline.zip)
+[打开离线游戏](开始游戏.html) · [下载完整离线包（243.0 MiB）](https://github.com/husuxin/sueshin-ai-creations/releases/download/detour-opening-voice-20261203/detour-offline.zip)
 
 ## 开始游玩
 
 下载完整离线包并解压，双击「开始游戏.html」从高二开读，或双击「大一暑假海盐岛.html」直接选定恋人或朋友的前情。游戏使用本地图片、普通话合成配音与配乐，进度保存在当前浏览器。
+
+## 开场配音试听
+
+从「开始故事」进入校门重逢。沿泥印或蓝伞进入教室，再选一次怎样介绍易黛，两处分支都有新配音。古苏信和六位女生共 34 句对白按场景重新合成，从下午班会「回家路线征集中」起接回原版录音。
+
+[听同一问一答的旧版和新版（约 19 秒，旧版在前）](正式版/制作/重逢对白新旧试听.mp3)
 
 ## 怎么走分支
 
