@@ -1,4 +1,4 @@
-"""校门和教室的表演版，以原作 story.js 为对白来源。
+"""旧版校门与教室配音的制作记录。当前发布版七位角色均使用同目录的全篇配音.py。
 
 用法：python 校门配音.py CustomVoice目录 VoiceDesign目录 输出目录 [台词编号 ...]
 制作使用 mlx-audio 0.6.9、NumPy、lameenc、Node.js，以及 mlx-community 发布的

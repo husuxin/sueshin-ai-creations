@@ -1,17 +1,16 @@
-"""Render the release's dialogue on-device, or audit every supplied MP3. Uses the same Kokoro casting as the prologue."""
+"""Render missing release recordings using the selected cast, or audit the chapter MP3s."""
 import argparse
-import concurrent.futures
 import hashlib
 import json
 import os
 import re
+import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-from cast_audio import CAST, acting, spoken, synthesizer, trim_and_level, encode, inspect
-
 def lines():
     rows = {}
     def add_line(who, face, text):
@@ -36,48 +35,37 @@ def lines():
                 add_line(guest["who"], answer["face"], answer["line"])
     return rows
 
-def init():
-    global voice
-    voice=synthesizer()
 
-def process(job):
-    key,who,face,text=job
-    target=ROOT/'audio'/(key+'.mp3')
-    if not target.exists():
-        content=spoken(text)
-        # Give Gu a short beat before the laundry joke lands on 耐洗.
-        content=content.replace("你的体面还挺耐洗。", "你的体面。还挺耐洗。")
-        # Chunk longer quotes on natural punctuation to preserve final syllables.
-        phrases=re.findall(r'[^。！？；]+[。！？；]*|[。！？；]+',content) or [content]
-        import numpy as np
-        segments=[]
-        for phrase in phrases:
-            if not re.search(r'[\w\u3400-\u9fff]',phrase): continue
-            result=voice.generate(phrase,CAST[who][0],acting(who,text,face,''))
-            segments.append(trim_and_level(result.samples,result.sample_rate))
-        if not segments: raise ValueError(text)
-        encode(target,np.concatenate(segments),voice.sample_rate)
-    return len(inspect(target))/24000
-
-if __name__=='__main__':
-    parser=argparse.ArgumentParser()
-    parser.add_argument('--watch',action='store_true')
-    parser.add_argument('--workers',type=int,default=3)
-    parser.add_argument('--audit',action='store_true')
-    args=parser.parse_args()
-    (ROOT/'audio').mkdir(exist_ok=True)
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--watch", action="store_true")
+    parser.add_argument("--workers", type=int, default=3, help="控制每批并行合成的对白数")
+    parser.add_argument("--audit", action="store_true")
+    parser.add_argument("--model", default=os.environ.get("DETOUR_VOICE_MODEL"))
+    args = parser.parse_args()
     if args.audit:
-        jobs=lines(); total=0
-        for key in jobs: total+=len(inspect(ROOT/'audio'/(key+'.mp3')))/24000
-        print('verified',len(jobs),'seconds',round(total,2));sys.exit(0)
-    os.environ.setdefault('VOICE_WORKER_THREADS','1')
-    with concurrent.futures.ProcessPoolExecutor(max_workers=args.workers,initializer=init) as pool:
-        while True:
-            jobs=lines()
-            missing=[j for k,j in jobs.items() if not (ROOT/'audio'/(k+'.mp3')).exists()]
-            if missing:
-                print('pending',len(missing),'of',len(jobs),flush=True)
-                for i,(job,sec) in enumerate(zip(missing,pool.map(process,missing)),1):
-                    if i%25==0 or i==len(missing): print('rendered',i,'/',len(missing),round(sec,1),flush=True)
-            if not args.watch or (ROOT/'制作'/'锁稿.json').exists() and all((ROOT/'audio'/(k+'.mp3')).exists() for k in lines()):break
-            time.sleep(4)
+        from cast_audio import inspect
+        jobs = lines()
+        seconds = sum(len(inspect(ROOT / "audio" / (key + ".mp3"))) / 24000 for key in jobs)
+        print("verified", len(jobs), "seconds", round(seconds, 2))
+        sys.exit(0)
+    while True:
+        jobs = lines()
+        missing = {"正式版/audio/" + key + ".mp3": {"role": who, "text": text, "face": face}
+                   for key, who, face, text in jobs.values() if not (ROOT / "audio" / (key + ".mp3")).exists()}
+        if missing:
+            if not args.model:
+                parser.error("补配缺失文件需要 --model 指向 Qwen3-TTS-12Hz-1.7B-Base-4bit。")
+            with tempfile.TemporaryDirectory() as tmp:
+                manifest = Path(tmp) / "lines.json"
+                manifest.write_text(json.dumps(missing, ensure_ascii=False), encoding="utf-8")
+                raw = Path(tmp) / "raw"
+                subprocess.run([sys.executable, str(ROOT / "制作" / "全篇配音.py"), args.model,
+                                str(raw), *missing, "--manifest", str(manifest),
+                                "--batch", str(max(1, args.workers) * 4)], check=True)
+                subprocess.run([sys.executable, str(ROOT / "制作" / "对白表演.py"), str(raw),
+                                str(ROOT.parent), *missing, "--manifest", str(manifest)], check=True)
+        if not args.watch or (ROOT / "制作" / "锁稿.json").is_file() and all(
+                (ROOT / "audio" / (key + ".mp3")).exists() for key in lines()):
+            break
+        time.sleep(4)

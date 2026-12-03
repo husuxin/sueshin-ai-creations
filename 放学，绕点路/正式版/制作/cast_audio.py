@@ -5,7 +5,6 @@ from pathlib import Path
 import lameenc
 import miniaudio
 import numpy as np
-import sherpa_onnx as sherpa
 
 MODEL = Path(os.environ.get("DETOUR_KOKORO_MODEL", str(Path(__file__).resolve().parent / "kokoro-int8-multi-lang-v1_1")))
 
@@ -34,6 +33,7 @@ def acting(role,line,face,motion):
     return round(value,3)
 
 def synthesizer():
+    import sherpa_onnx as sherpa
     path=lambda f: str(MODEL/f)
     kokoro=sherpa.OfflineTtsKokoroModelConfig(model=path('model.int8.onnx'), voices=path('voices.bin'), tokens=path('tokens.txt'),lexicon=','.join(map(path,['lexicon-us-en.txt','lexicon-zh.txt'])),data_dir=path('espeak-ng-data'),dict_dir=path('dict'),lang='zh')
     m=sherpa.OfflineTtsModelConfig(kokoro=kokoro,num_threads=int(os.environ.get('VOICE_WORKER_THREADS',2)),provider='cpu')
