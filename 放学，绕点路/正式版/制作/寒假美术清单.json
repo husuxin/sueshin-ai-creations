@@ -1,0 +1,167 @@
+[
+  {
+    "id": "scene-zeng",
+    "refs": [
+      "assets/portraits/zeng-off-a.webp",
+      "assets/portraits/gu-off-a.webp"
+    ],
+    "prompt": "Original 16:9 horizontal event CG, one full-bleed finished story illustration for Chinese visual novel 放学，绕点路, no text drawn. Match supplied reference portraits facial identity and contemporary Chinese faces, keep glasses when shown. Dress in winter street clothes: quiet shoulder-length black hair, fog-blue wool coat, ivory bobble-knit scarf, a small film camera; dark indigo duffle coat, striped ochre-grey knitted scarf; tousled black hair and thin dark glasses. Scene: An old Chinese film portrait studio, January afternoon. Through a huge street-facing glass vitrine, Zeng studies how to place a red paper marker and a camera to catch an almost disappearing street reflection. Gu stands at the opposite edge of the shop window reflected at another angle. The camera's focus is on her eyes and the layered reflections, warm red-brown wood with cool cyan street highlights. Fine indigo linework, warm painted gouache, delicate light and paper. Lived-in inland Chinese river town. Age-appropriate slice of life for high-school classmates. No collage, border, logo, floating interface or watermark."
+  },
+  {
+    "id": "scene-yi",
+    "refs": [
+      "assets/portraits/yi-off-a.webp",
+      "assets/portraits/gu-off-a.webp"
+    ],
+    "prompt": "Original 16:9 horizontal event CG, one full-bleed finished story illustration for Chinese visual novel 放学，绕点路, no text drawn. Match supplied reference portraits facial identity and contemporary Chinese faces, keep glasses when shown. Dress in winter street clothes: high dark ponytail, red elastic, warm paprika-red puffer jacket over dark teal knit, charcoal fingerless skate gloves; dark indigo duffle coat, striped ochre-grey knitted scarf; tousled black hair and thin dark glasses. Scene: A quiet OPEN AIR roller-skating rink made of DRY, hard concrete, winter sunshine, metal bearings and FOUR-WHEEL QUAD ROLLER SKATES, never ice skates. Dynamic low angle close to the wheel of a quad skate in the foreground. Yi has one gloved hand on the painted barrier and demonstrates a tentative little rolling turn. Gu laces his skate by the bench. Worn teal handrails, brick wall, long shadows. Fine indigo linework, warm painted gouache, delicate light and paper. Lived-in inland Chinese river town. Age-appropriate slice of life for high-school classmates. No collage, border, logo, floating interface or watermark."
+  },
+  {
+    "id": "scene-peng",
+    "refs": [
+      "assets/portraits/peng-off-a.webp",
+      "assets/portraits/gu-off-a.webp"
+    ],
+    "prompt": "Original 16:9 horizontal event CG, one full-bleed finished story illustration for Chinese visual novel 放学，绕点路, no text drawn. Match supplied reference portraits facial identity and contemporary Chinese faces, keep glasses when shown. Dress in winter street clothes: short chestnut bob, tiny star clip, ochre quilted jacket over teal sweater and mismatched mittens; dark indigo duffle coat, striped ochre-grey knitted scarf; tousled black hair and thin dark glasses. Scene: A neighborhood old arcade at cold blue hour. A two-player cabinet has its access panel open; Peng examines a loose connector on the SECOND red ball-top joystick while Gu holds a pocket torch sideways. Low side-angle, amber CRT glow reflecting in the girl's eyes. Bits of tape and a biscuit tin on the shelf. No legible arcade name. Fine indigo linework, warm painted gouache, delicate light and paper. Lived-in inland Chinese river town. Age-appropriate slice of life for high-school classmates. No collage, border, logo, floating interface or watermark."
+  },
+  {
+    "id": "scene-kang",
+    "refs": [
+      "assets/portraits/kang-off-a.webp",
+      "assets/portraits/gu-off-a.webp"
+    ],
+    "prompt": "Original 16:9 horizontal event CG, one full-bleed finished story illustration for Chinese visual novel 放学，绕点路, no text drawn. Match supplied reference portraits facial identity and contemporary Chinese faces, keep glasses when shown. Dress in winter street clothes: straight black bob with bangs, thin round glasses, plum toggle coat and pale sage turtleneck; dark indigo duffle coat, striped ochre-grey knitted scarf; tousled black hair and thin dark glasses. Scene: A regional natural-history museum in winter; snow is seen ONLY outside the window, a shell-ammonite fossil REPLICA at an activity table. Kang presses paper to the spiral and holds graphite on its side while Gu steadies the far edge. Frame eye level with the activity table, snow light filtered through the panes, intricate fossil texture. Fine indigo linework, warm painted gouache, delicate light and paper. Lived-in inland Chinese river town. Age-appropriate slice of life for high-school classmates. No collage, border, logo, floating interface or watermark."
+  },
+  {
+    "id": "scene-xin",
+    "refs": [
+      "assets/portraits/xin-off-a.webp",
+      "assets/portraits/gu-off-a.webp"
+    ],
+    "prompt": "Original 16:9 horizontal event CG, one full-bleed finished story illustration for Chinese visual novel 放学，绕点路, no text drawn. Match supplied reference portraits facial identity and contemporary Chinese faces, keep glasses when shown. Dress in winter street clothes: dark low braid, russet overcoat and deep navy scarf, a digital wristwatch; dark indigo duffle coat, striped ochre-grey knitted scarf; tousled black hair and thin dark glasses. Scene: Blue winter sunrise on a small enclosed Chinese river commuter ferry. The frame is dominated by a wide cabin window with little beads of water at its bottom edge. Xin by the window in thoughtful profile has a thermos and a plain ferry ticket; Gu beside her watches the far shore coming into view. Soft grey bench, orange glow reflecting off river ripples. Fine indigo linework, warm painted gouache, delicate light and paper. Lived-in inland Chinese river town. Age-appropriate slice of life for high-school classmates. No collage, border, logo, floating interface or watermark."
+  },
+  {
+    "id": "scene-yan",
+    "refs": [
+      "assets/portraits/yan-off-a.webp",
+      "assets/portraits/gu-off-a.webp"
+    ],
+    "prompt": "Original 16:9 horizontal event CG, one full-bleed finished story illustration for Chinese visual novel 放学，绕点路, no text drawn. Match supplied reference portraits facial identity and contemporary Chinese faces, keep glasses when shown. Dress in winter street clothes: asymmetric jaw-length ink-violet hair, two silver hair clips, short pine-green corduroy jacket with a cream shearling collar; dark indigo duffle coat, striped ochre-grey knitted scarf; tousled black hair and thin dark glasses. Scene: A neighborhood cinema projection booth in January, dusty diagonal shafts of amber projector light. Yan holding a small reel leader up to the beam to check it, half-grinning, Gu by the reel rewinder lining up the film; they keep clear of moving gears. Faded green walls, mid-century Chinese cinema interior, no screens with writing. Fine indigo linework, warm painted gouache, delicate light and paper. Lived-in inland Chinese river town. Age-appropriate slice of life for high-school classmates. No collage, border, logo, floating interface or watermark."
+  },
+  {
+    "id": "scene-group",
+    "refs": [
+      "assets/portraits/gu-off-a.webp"
+    ],
+    "prompt": "Original 16:9 horizontal event CG, one full-bleed finished story illustration for Chinese visual novel 放学，绕点路, no text drawn. Match supplied reference portraits facial identity and contemporary Chinese faces, keep glasses when shown. Dress in winter street clothes: dark indigo duffle coat, striped ochre-grey knitted scarf; tousled black hair and thin dark glasses. Scene: A small old municipal post office window with an outdoor ledge set up for winter postcard printing. Wide alley with faded duck-egg paint, weathered orange wood, a shallow inkpad, blank postcards, two off-register rubber stamping plates, faint old bicycle tracks on winter slush. Gu with indigo duffle coat and scarf leaning on the ledge checking a stamp, friends' colored mittens reaching in from the edges. Catch a real shared moment. Hand and prop drawn clearly. Fine indigo linework, warm painted gouache, delicate light and paper. Lived-in inland Chinese river town. Age-appropriate slice of life for high-school classmates. No collage, border, logo, floating interface or watermark."
+  },
+  {
+    "id": "cast-gu",
+    "refs": [
+      "assets/portraits/gu-off-a.webp"
+    ],
+    "prompt": "Character performance sprite sheet for premium Chinese high-school visual novel. The supplied portrait is the SINGLE exact facial identity and art style reference. Retain facial structure, hairstyle, eye color, ethnicity, glasses/hair clips when depicted. Completely change the costume to dark indigo duffle coat, striped ochre-grey knitted scarf; tousled black hair and thin dark glasses. Output EXACTLY THREE equal-width columns by TWO equal-height rows, 3:2 wide canvas. SIX bust portraits of this same character wearing the identical winter outfit, six precisely aligned square cells with NO gutters or lines. Each cell contains the full head plus shoulders and upper chest comfortably inside margins, character facing viewer, colored textured pale mint backdrop. Top row left to right: attentive neutral; shy small smile with slight blush; focused inquisitive look. Bottom row: discomfort or disappointment; caught by surprise; eyes joyful broad laugh. High detail consistent natural Chinese anime gouache, gentle skin detail. No collage borders, writing or accessories obscuring the face."
+  },
+  {
+    "id": "cast-zeng",
+    "refs": [
+      "assets/portraits/zeng-off-a.webp"
+    ],
+    "prompt": "Character performance sprite sheet for premium Chinese high-school visual novel. The supplied portrait is the SINGLE exact facial identity and art style reference. Retain facial structure, hairstyle, eye color, ethnicity, glasses/hair clips when depicted. Completely change the costume to quiet shoulder-length black hair, fog-blue wool coat, ivory bobble-knit scarf, a small film camera. Output EXACTLY THREE equal-width columns by TWO equal-height rows, 3:2 wide canvas. SIX bust portraits of this same character wearing the identical winter outfit, six precisely aligned square cells with NO gutters or lines. Each cell contains the full head plus shoulders and upper chest comfortably inside margins, character facing viewer, colored textured pale mint backdrop. Top row left to right: attentive neutral; shy small smile with slight blush; focused inquisitive look. Bottom row: discomfort or disappointment; caught by surprise; eyes joyful broad laugh. High detail consistent natural Chinese anime gouache, gentle skin detail. No collage borders, writing or accessories obscuring the face."
+  },
+  {
+    "id": "cast-yi",
+    "refs": [
+      "assets/portraits/yi-off-a.webp"
+    ],
+    "prompt": "Character performance sprite sheet for premium Chinese high-school visual novel. The supplied portrait is the SINGLE exact facial identity and art style reference. Retain facial structure, hairstyle, eye color, ethnicity, glasses/hair clips when depicted. Completely change the costume to high dark ponytail, red elastic, warm paprika-red puffer jacket over dark teal knit, charcoal fingerless skate gloves. Output EXACTLY THREE equal-width columns by TWO equal-height rows, 3:2 wide canvas. SIX bust portraits of this same character wearing the identical winter outfit, six precisely aligned square cells with NO gutters or lines. Each cell contains the full head plus shoulders and upper chest comfortably inside margins, character facing viewer, colored textured pale mint backdrop. Top row left to right: attentive neutral; shy small smile with slight blush; focused inquisitive look. Bottom row: discomfort or disappointment; caught by surprise; eyes joyful broad laugh. High detail consistent natural Chinese anime gouache, gentle skin detail. No collage borders, writing or accessories obscuring the face."
+  },
+  {
+    "id": "cast-peng",
+    "refs": [
+      "assets/portraits/peng-off-a.webp"
+    ],
+    "prompt": "Character performance sprite sheet for premium Chinese high-school visual novel. The supplied portrait is the SINGLE exact facial identity and art style reference. Retain facial structure, hairstyle, eye color, ethnicity, glasses/hair clips when depicted. Completely change the costume to short chestnut bob, tiny star clip, ochre quilted jacket over teal sweater and mismatched mittens. Output EXACTLY THREE equal-width columns by TWO equal-height rows, 3:2 wide canvas. SIX bust portraits of this same character wearing the identical winter outfit, six precisely aligned square cells with NO gutters or lines. Each cell contains the full head plus shoulders and upper chest comfortably inside margins, character facing viewer, colored textured pale mint backdrop. Top row left to right: attentive neutral; shy small smile with slight blush; focused inquisitive look. Bottom row: discomfort or disappointment; caught by surprise; eyes joyful broad laugh. High detail consistent natural Chinese anime gouache, gentle skin detail. No collage borders, writing or accessories obscuring the face."
+  },
+  {
+    "id": "cast-kang",
+    "refs": [
+      "assets/portraits/kang-off-a.webp"
+    ],
+    "prompt": "Character performance sprite sheet for premium Chinese high-school visual novel. The supplied portrait is the SINGLE exact facial identity and art style reference. Retain facial structure, hairstyle, eye color, ethnicity, glasses/hair clips when depicted. Completely change the costume to straight black bob with bangs, thin round glasses, plum toggle coat and pale sage turtleneck. Output EXACTLY THREE equal-width columns by TWO equal-height rows, 3:2 wide canvas. SIX bust portraits of this same character wearing the identical winter outfit, six precisely aligned square cells with NO gutters or lines. Each cell contains the full head plus shoulders and upper chest comfortably inside margins, character facing viewer, colored textured pale mint backdrop. Top row left to right: attentive neutral; shy small smile with slight blush; focused inquisitive look. Bottom row: discomfort or disappointment; caught by surprise; eyes joyful broad laugh. High detail consistent natural Chinese anime gouache, gentle skin detail. No collage borders, writing or accessories obscuring the face."
+  },
+  {
+    "id": "cast-xin",
+    "refs": [
+      "assets/portraits/xin-off-a.webp"
+    ],
+    "prompt": "Character performance sprite sheet for premium Chinese high-school visual novel. The supplied portrait is the SINGLE exact facial identity and art style reference. Retain facial structure, hairstyle, eye color, ethnicity, glasses/hair clips when depicted. Completely change the costume to dark low braid, russet overcoat and deep navy scarf, a digital wristwatch. Output EXACTLY THREE equal-width columns by TWO equal-height rows, 3:2 wide canvas. SIX bust portraits of this same character wearing the identical winter outfit, six precisely aligned square cells with NO gutters or lines. Each cell contains the full head plus shoulders and upper chest comfortably inside margins, character facing viewer, colored textured pale mint backdrop. Top row left to right: attentive neutral; shy small smile with slight blush; focused inquisitive look. Bottom row: discomfort or disappointment; caught by surprise; eyes joyful broad laugh. High detail consistent natural Chinese anime gouache, gentle skin detail. No collage borders, writing or accessories obscuring the face."
+  },
+  {
+    "id": "cast-yan",
+    "refs": [
+      "assets/portraits/yan-off-a.webp"
+    ],
+    "prompt": "Character performance sprite sheet for premium Chinese high-school visual novel. The supplied portrait is the SINGLE exact facial identity and art style reference. Retain facial structure, hairstyle, eye color, ethnicity, glasses/hair clips when depicted. Completely change the costume to asymmetric jaw-length ink-violet hair, two silver hair clips, short pine-green corduroy jacket with a cream shearling collar. Output EXACTLY THREE equal-width columns by TWO equal-height rows, 3:2 wide canvas. SIX bust portraits of this same character wearing the identical winter outfit, six precisely aligned square cells with NO gutters or lines. Each cell contains the full head plus shoulders and upper chest comfortably inside margins, character facing viewer, colored textured pale mint backdrop. Top row left to right: attentive neutral; shy small smile with slight blush; focused inquisitive look. Bottom row: discomfort or disappointment; caught by surprise; eyes joyful broad laugh. High detail consistent natural Chinese anime gouache, gentle skin detail. No collage borders, writing or accessories obscuring the face."
+  },
+  {
+    "id": "scene-zeng_friend",
+    "refs": [
+      "assets/portraits/zeng-off-a.webp",
+      "assets/portraits/yan-off-a.webp",
+      "assets/portraits/gu-off-a.webp"
+    ],
+    "prompt": "One original Japanese-influenced Chinese slice-of-life visual novel event CG from a winter school holiday. Wide landscape full bleed, warm gouache, fine indigo ink, natural faces, winter layered street clothes, quiet expressions. All students fully dressed. Match reference faces in listed order, keep hair and glasses. In an old portrait studio shopwindow, SIX open black umbrellas for a neighborhood lost-and-found show. A close-up low angle alongside a curl of repaired umbrella handles, one marked with a scrap of wool. Zeng photographs, her neighbor Yan holds a handle to the light, Gu holds dark cloth behind it. The point of view at umbrella height emphasizes the handles as individual portraits. Cold grey sunlight, glass reflections. Clothing: Gu tousled dark hair glasses indigo duffle coat and ochre scarf; Zeng grey-blue coat ivory scarf, Yi red puffer black ponytail, Peng ochre quilted coat chestnut bob, Kang plum coat glasses, Xin russet coat low braid, Yan short ink hair with two silver pins green shearling collar, as applicable. No captions, legible text, logos or collage."
+  },
+  {
+    "id": "scene-yi_friend",
+    "refs": [
+      "assets/portraits/peng-off-a.webp",
+      "assets/portraits/yi-off-a.webp",
+      "assets/portraits/gu-off-a.webp"
+    ],
+    "prompt": "One original Japanese-influenced Chinese slice-of-life visual novel event CG from a winter school holiday. Wide landscape full bleed, warm gouache, fine indigo ink, natural faces, winter layered street clothes, quiet expressions. All students fully dressed. Match reference faces in listed order, keep hair and glasses. In a winter outdoor ROLLER SKATING rink on dry concrete, the protagonist of the image is shy Peng, short brown bob, trying tiny movements wearing mismatched mittens and QUAD ROLLER SKATES. Athletic Yi, in a red puffer, staying nearby at HER pace, Gu in background at the rail. A bright yellow scarf tied to the green rail as a finish marker. Wide low-angle shot, clear individual faces, long afternoon shadows. Clothing: Gu tousled dark hair glasses indigo duffle coat and ochre scarf; Zeng grey-blue coat ivory scarf, Yi red puffer black ponytail, Peng ochre quilted coat chestnut bob, Kang plum coat glasses, Xin russet coat low braid, Yan short ink hair with two silver pins green shearling collar, as applicable. No captions, legible text, logos or collage."
+  },
+  {
+    "id": "scene-peng_friend",
+    "refs": [
+      "assets/portraits/peng-off-a.webp",
+      "assets/portraits/yi-off-a.webp",
+      "assets/portraits/gu-off-a.webp"
+    ],
+    "prompt": "One original Japanese-influenced Chinese slice-of-life visual novel event CG from a winter school holiday. Wide landscape full bleed, warm gouache, fine indigo ink, natural faces, winter layered street clothes, quiet expressions. All students fully dressed. Match reference faces in listed order, keep hair and glasses. At an old arcade repair night four young friends gathered at an open two-player cabinet; warm amber-green arcade light, street night snow outside. Frame the NEWCOMER's small hand pointing at a loose metal spring from low at floor level while team leader Peng squats with a biscuit tin, patiently letting the quiet newcomer direct. Two friends pass a little screwdriver across a box of coin tokens. Construct a genuinely candid group scene, no pair posed for a date. Clothing: Gu tousled dark hair glasses indigo duffle coat and ochre scarf; Zeng grey-blue coat ivory scarf, Yi red puffer black ponytail, Peng ochre quilted coat chestnut bob, Kang plum coat glasses, Xin russet coat low braid, Yan short ink hair with two silver pins green shearling collar, as applicable. No captions, legible text, logos or collage."
+  },
+  {
+    "id": "scene-kang_friend",
+    "refs": [
+      "assets/portraits/kang-off-a.webp",
+      "assets/portraits/xin-off-a.webp",
+      "assets/portraits/gu-off-a.webp"
+    ],
+    "prompt": "One original Japanese-influenced Chinese slice-of-life visual novel event CG from a winter school holiday. Wide landscape full bleed, warm gouache, fine indigo ink, natural faces, winter layered street clothes, quiet expressions. All students fully dressed. Match reference faces in listed order, keep hair and glasses. At a winter natural history workshop, frame from directly above a child's small hand lifting a translucent paper overlay above a graphite rubbing of a TRILOBITE fossil replica with a broken edge. Kang in plum sits across smiling, Xin in russet holds a registration board, Gu helps punch the card. Emphasize trilobite's segmented oval body, honest missing corner and cheerful children's workshop in a snowy museum. No romantic posing. Clothing: Gu tousled dark hair glasses indigo duffle coat and ochre scarf; Zeng grey-blue coat ivory scarf, Yi red puffer black ponytail, Peng ochre quilted coat chestnut bob, Kang plum coat glasses, Xin russet coat low braid, Yan short ink hair with two silver pins green shearling collar, as applicable. No captions, legible text, logos or collage."
+  },
+  {
+    "id": "scene-xin_friend",
+    "refs": [
+      "assets/portraits/xin-off-a.webp",
+      "assets/portraits/gu-off-a.webp"
+    ],
+    "prompt": "One original Japanese-influenced Chinese slice-of-life visual novel event CG from a winter school holiday. Wide landscape full bleed, warm gouache, fine indigo ink, natural faces, winter layered street clothes, quiet expressions. All students fully dressed. Match reference faces in listed order, keep hair and glasses. Morning commuter river ferry between pale Chinese banks. An old wooden portable library crate of worn books and a faded oval stamp sits on a vinyl bench under a porthole. A retired lady on the ferry gently holds an old date stamp while Xin in russet inspects the trace, Gu in indigo brings a pencil. Seen from aisle with passengers and scarves, gold horizontal sunrise stripes. The book crate, retired lady, and river are central subjects. Clothing: Gu tousled dark hair glasses indigo duffle coat and ochre scarf; Zeng grey-blue coat ivory scarf, Yi red puffer black ponytail, Peng ochre quilted coat chestnut bob, Kang plum coat glasses, Xin russet coat low braid, Yan short ink hair with two silver pins green shearling collar, as applicable. No captions, legible text, logos or collage."
+  },
+  {
+    "id": "scene-yan_friend",
+    "refs": [
+      "assets/portraits/yan-off-a.webp",
+      "assets/portraits/gu-off-a.webp"
+    ],
+    "prompt": "One original Japanese-influenced Chinese slice-of-life visual novel event CG from a winter school holiday. Wide landscape full bleed, warm gouache, fine indigo ink, natural faces, winter layered street clothes, quiet expressions. All students fully dressed. Match reference faces in listed order, keep hair and glasses. Inside an old Chinese cinema projection booth, the two stage partners and a child create rain FOLEY for a silent movie: fingers softly pat an old metal biscuit tin, a small bowl of dried beans and a paper umbrella ready, a child watches the cue. Dynamic view over the sound props towards Yan in green, Gu in indigo and an old projector making a visible beam. Highly distinct from the classic two-person frame at a rewind bench. Clothing: Gu tousled dark hair glasses indigo duffle coat and ochre scarf; Zeng grey-blue coat ivory scarf, Yi red puffer black ponytail, Peng ochre quilted coat chestnut bob, Kang plum coat glasses, Xin russet coat low braid, Yan short ink hair with two silver pins green shearling collar, as applicable. No captions, legible text, logos or collage."
+  },
+  {
+    "id": "scene-group_reunion",
+    "refs": [
+      "assets/portraits/gu-off-a.webp",
+      "assets/portraits/peng-off-a.webp",
+      "assets/portraits/yi-off-a.webp"
+    ],
+    "prompt": "One original Japanese-influenced Chinese slice-of-life visual novel event CG from a winter school holiday. Wide landscape full bleed, warm gouache, fine indigo ink, natural faces, winter layered street clothes, quiet expressions. All students fully dressed. Match reference faces in listed order, keep hair and glasses. At Winter Lantern Festival all seven Chinese high school friends are mailing a single postcard through the worn teal post office window. Make a high, overhead angle with the MAIN EVENT one inky thumb, other six fingers lightly resting around a cream postcard illustrated with a small chair, red inkpad, stamp, a sesame candy in paper and half-unfolded town map. Edges of cuffs in seven different colors, exactly one human finger pressing, old lady with crutches sits on chair across sunlit alley in deep background. Mostly a cinematic still life, adult hands ordinary, no abstract swirls. Clothing: Gu tousled dark hair glasses indigo duffle coat and ochre scarf; Zeng grey-blue coat ivory scarf, Yi red puffer black ponytail, Peng ochre quilted coat chestnut bob, Kang plum coat glasses, Xin russet coat low braid, Yan short ink hair with two silver pins green shearling collar, as applicable. No captions, legible text, logos or collage."
+  }
+]

@@ -1,0 +1,15 @@
+.toy-panel{margin:14px 0;border:1px solid #bad4cb;border-radius:10px;background:#eaf1e9;color:#213f43}
+.toy-summary{list-style-position:inside;cursor:pointer;padding:12px 14px;font-weight:700;text-align:left}
+.toy-body{padding:0 13px 13px}
+.toy-tray,.toy-line{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.toy-line{flex-wrap:nowrap}
+.toy-btn,.toy-object{border:1px solid #a1b9ad;background:#fffef2;color:#294d49;border-radius:5px;padding:7px 9px;min-height:38px;font:inherit;font-size:14px;text-align:center;line-height:1.35}
+.toy-btn{cursor:pointer}
+.toy-line>*{flex:1;min-width:0}
+.toy-btn:disabled{opacity:.55;cursor:default}
+.toy-btn[aria-pressed=true],.toy-btn.toy-pulse{background:#2d625a;color:#fffbea}
+.toy-btn:focus-visible,.toy-summary:focus-visible{outline:3px solid #a95b2d;outline-offset:2px}
+.toy-note,.toy-rule{margin:7px 0;font-size:13px;line-height:1.65;color:#385c58}
+.toy-truth{display:flex;flex-wrap:wrap;gap:6px}
+.toy-statement{font-size:13px;line-height:1.55;padding:3px 7px;background:#fffef2;border-radius:4px;color:#234344}
+@media(max-width:420px){.toy-btn,.toy-object{font-size:12px;padding:7px 4px}}

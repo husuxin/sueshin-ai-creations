@@ -1,0 +1,271 @@
+[
+  {
+    "type": "wardrobe",
+    "id": "zeng-festive",
+    "refs": [
+      "assets/portraits/zeng-campus-a.webp"
+    ],
+    "prompt": "Use case: illustration-story. An original Chinese contemporary college visual novel. Fine pencil lines, softly textured gouache, cinematic color and legible realistic anatomy; upscale painted anime matching the provided reference image. Characters are adult university students on vacation. No text, signature, lettering or UI. Visual novel expression atlas, precise landscape 3:2 proportion, THREE columns × TWO rows of six equal SQUARE panels edge-to-edge, no gutter or divider. Same single woman from reference in every cell, same new winter wardrobe: shoulder-length straight black hair tucked behind ear, forest/pine green toggle duffle coat and cream oatmeal scarf. Soft muted sage paper backdrop in all panels, same scale, full hair and shoulders with chest visible, natural skin. Character centered in every square with room above her hair. Top row left to right neutral attentive, delighted smile, quietly considering. Bottom row left to right teasing/confident, shy warm blush, laughing with relaxed eyes. Clean portrait close-ups with no other people. Never draw captions, borders, icons or sheet labels."
+  },
+  {
+    "type": "cg",
+    "id": "year_zeng_love_xmas",
+    "refs": [
+      "assets/portraits/zeng-campus-a.webp",
+      "assets/portraits/gu-winter-a.webp"
+    ],
+    "prompt": "Use case: illustration-story. An original Chinese contemporary college visual novel. Fine pencil lines, softly textured gouache, cinematic color and legible realistic anatomy; upscale painted anime matching the provided reference image. Characters are adult university students on vacation. No text, signature, lettering or UI. ONE immersive landscape event keyframe in 16:9, full bleed, NO split layout. Give the environment a story, center the key gestures in the upper/middle area above the game's lower dialogue overlay. Lead woman: shoulder-length straight black hair tucked behind ear, forest/pine green toggle duffle coat and cream oatmeal scarf. Gu: young man with tousled black hair, slim dark rectangular glasses, dark indigo duffle coat, ochre-grey striped scarf. Christmas evening in an old Chinese photo-studio darkroom, amber-red safelight, they stand shoulder to shoulder, the man's fingers and hers holding opposite edges of one shallow developing tray as a winter street photograph slowly appears. Pride and a small shy smile from her as he decides, reflections in rippling liquid. Three-quarter close view from sink height."
+  },
+  {
+    "type": "cg",
+    "id": "year_zeng_love_nye",
+    "refs": [
+      "assets/portraits/zeng-campus-a.webp",
+      "assets/portraits/gu-winter-a.webp"
+    ],
+    "prompt": "Use case: illustration-story. An original Chinese contemporary college visual novel. Fine pencil lines, softly textured gouache, cinematic color and legible realistic anatomy; upscale painted anime matching the provided reference image. Characters are adult university students on vacation. No text, signature, lettering or UI. ONE immersive landscape event keyframe in 16:9, full bleed, NO split layout. Give the environment a story, center the key gestures in the upper/middle area above the game's lower dialogue overlay. Lead woman: shoulder-length straight black hair tucked behind ear, forest/pine green toggle duffle coat and cream oatmeal scarf. Gu: young man with tousled black hair, slim dark rectangular glasses, dark indigo duffle coat, ochre-grey striped scarf. New Year's Eve photo-studio shop window at street level. One outside on the pavement, one just inside the shop, their index fingers meet at opposite sides of the glass while two translucent film prints of winter streets line up into one street. Soft shop lamps, midnight-blue town, warm amber window. Distinct faces in profile and glass rather than mirror doubles."
+  },
+  {
+    "type": "places",
+    "id": "zeng-places",
+    "targets": [
+      "year_zeng_love_xmas_place",
+      "year_zeng_love_nye_place"
+    ],
+    "prompt": "Use case: illustration-story. Create one location-art sheet for an original Chinese college visual novel using pencil and richly textured, cinematic gouache. The sheet is nearly square (8:9) with TWO equal panoramic full-bleed 16:9 strips stacked TOP then BOTTOM. Exact horizontal division into equal portions, no gutters/borders. Empty establishing shot of each location, no people, no silhouettes, no lettering, no signatures. Design as two-dimensional scenic backgrounds with perspective and authentic Chinese architecture. TOP: An old photo studio darkroom with empty dark red safelight, sink, drying clips, film reels and shallow tray of water. MIDDLE (or bottom if there are only two): Outside an old Jiangnan photo shop's luminous street-facing window at midnight, blank transparent film, two conflicting reflections of quiet streets."
+  },
+  {
+    "type": "wardrobe",
+    "id": "yi-festive",
+    "refs": [
+      "assets/portraits/yi-campus-a.webp"
+    ],
+    "prompt": "Use case: illustration-story. An original Chinese contemporary college visual novel. Fine pencil lines, softly textured gouache, cinematic color and legible realistic anatomy; upscale painted anime matching the provided reference image. Characters are adult university students on vacation. No text, signature, lettering or UI. Visual novel expression atlas, precise landscape 3:2 proportion, THREE columns × TWO rows of six equal SQUARE panels edge-to-edge, no gutter or divider. Same single woman from reference in every cell, same new winter wardrobe: high athletic dark ponytail held with a red elastic, orange-red and navy colorblock short sports puffer over a cream training top. Soft muted sage paper backdrop in all panels, same scale, full hair and shoulders with chest visible, natural skin. Character centered in every square with room above her hair. Top row left to right neutral attentive, delighted smile, quietly considering. Bottom row left to right teasing/confident, shy warm blush, laughing with relaxed eyes. Clean portrait close-ups with no other people. Never draw captions, borders, icons or sheet labels."
+  },
+  {
+    "type": "cg",
+    "id": "year_yi_love_xmas",
+    "refs": [
+      "assets/portraits/yi-campus-a.webp",
+      "assets/portraits/gu-winter-a.webp"
+    ],
+    "prompt": "Use case: illustration-story. An original Chinese contemporary college visual novel. Fine pencil lines, softly textured gouache, cinematic color and legible realistic anatomy; upscale painted anime matching the provided reference image. Characters are adult university students on vacation. No text, signature, lettering or UI. ONE immersive landscape event keyframe in 16:9, full bleed, NO split layout. Give the environment a story, center the key gestures in the upper/middle area above the game's lower dialogue overlay. Lead woman: high athletic dark ponytail held with a red elastic, orange-red and navy colorblock short sports puffer over a cream training top. Gu: young man with tousled black hair, slim dark rectangular glasses, dark indigo duffle coat, ochre-grey striped scarf. Public indoor roller-skating rink in a converted warehouse. BOTH wear QUAD roller skates, wheels clearly on varnished wooden floor. She is skating backwards, stable and laughing, reaching out both hands to catch his, he is a careful beginner, knees bent. Sports-action low camera, broad yellow wall stripe, winter dusk and festive practicals. No ice or blades."
+  },
+  {
+    "type": "cg",
+    "id": "year_yi_love_nye",
+    "refs": [
+      "assets/portraits/yi-campus-a.webp",
+      "assets/portraits/gu-winter-a.webp"
+    ],
+    "prompt": "Use case: illustration-story. An original Chinese contemporary college visual novel. Fine pencil lines, softly textured gouache, cinematic color and legible realistic anatomy; upscale painted anime matching the provided reference image. Characters are adult university students on vacation. No text, signature, lettering or UI. ONE immersive landscape event keyframe in 16:9, full bleed, NO split layout. Give the environment a story, center the key gestures in the upper/middle area above the game's lower dialogue overlay. Lead woman: high athletic dark ponytail held with a red elastic, orange-red and navy colorblock short sports puffer over a cream training top. Gu: young man with tousled black hair, slim dark rectangular glasses, dark indigo duffle coat, ochre-grey striped scarf. An otherwise empty outdoor university stadium bleacher near midnight, pearl-grey cold concrete, amber stair light. They sit beside one another, each wearing one earbud from the same wired pair; she has just turned her stopwatch over and sings to him smiling, surprising him. Wide profile, distant dim track, space for their breath; warm and personal."
+  },
+  {
+    "type": "places",
+    "id": "yi-places",
+    "targets": [
+      "year_yi_love_xmas_place",
+      "year_yi_love_nye_place"
+    ],
+    "prompt": "Use case: illustration-story. Create one location-art sheet for an original Chinese college visual novel using pencil and richly textured, cinematic gouache. The sheet is nearly square (8:9) with TWO equal panoramic full-bleed 16:9 strips stacked TOP then BOTTOM. Exact horizontal division into equal portions, no gutters/borders. Empty establishing shot of each location, no people, no silhouettes, no lettering, no signatures. Design as two-dimensional scenic backgrounds with perspective and authentic Chinese architecture. TOP: Empty indoor public quad-skating rink in an old converted warehouse with varnished wood floor, bench with skates and a broad yellow lower-wall stripe. MIDDLE (or bottom if there are only two): Empty outdoor stadium bleachers in winter night, warm safety lamps on concrete steps, distant running track and cool city skyline."
+  },
+  {
+    "type": "wardrobe",
+    "id": "peng-festive",
+    "refs": [
+      "assets/portraits/peng-campus-a.webp"
+    ],
+    "prompt": "Use case: illustration-story. An original Chinese contemporary college visual novel. Fine pencil lines, softly textured gouache, cinematic color and legible realistic anatomy; upscale painted anime matching the provided reference image. Characters are adult university students on vacation. No text, signature, lettering or UI. Visual novel expression atlas, precise landscape 3:2 proportion, THREE columns × TWO rows of six equal SQUARE panels edge-to-edge, no gutter or divider. Same single woman from reference in every cell, same new winter wardrobe: short wavy chestnut bob and tiny star clip, caramel shearling jacket with distinct teal pockets, cobalt knitted scarf. Soft muted sage paper backdrop in all panels, same scale, full hair and shoulders with chest visible, natural skin. Character centered in every square with room above her hair. Top row left to right neutral attentive, delighted smile, quietly considering. Bottom row left to right teasing/confident, shy warm blush, laughing with relaxed eyes. Clean portrait close-ups with no other people. Never draw captions, borders, icons or sheet labels."
+  },
+  {
+    "type": "cg",
+    "id": "year_peng_love_xmas",
+    "refs": [
+      "assets/portraits/peng-campus-a.webp",
+      "assets/portraits/gu-winter-a.webp"
+    ],
+    "prompt": "Use case: illustration-story. An original Chinese contemporary college visual novel. Fine pencil lines, softly textured gouache, cinematic color and legible realistic anatomy; upscale painted anime matching the provided reference image. Characters are adult university students on vacation. No text, signature, lettering or UI. ONE immersive landscape event keyframe in 16:9, full bleed, NO split layout. Give the environment a story, center the key gestures in the upper/middle area above the game's lower dialogue overlay. Lead woman: short wavy chestnut bob and tiny star clip, caramel shearling jacket with distinct teal pockets, cobalt knitted scarf. Gu: young man with tousled black hair, slim dark rectangular glasses, dark indigo duffle coat, ochre-grey striped scarf. Christmas evening community toy and board-game shop, a handmade cardboard cooperative game sprawled over a table between them. He plants a ridiculously tiny folded paper pennant to ask to join her team; she tries not to grin over the miniature with crinkled eyes. Charming close overhead-tilted composition, cardboard craft, light through colorful toy shelves."
+  },
+  {
+    "type": "cg",
+    "id": "year_peng_love_nye",
+    "refs": [
+      "assets/portraits/peng-campus-a.webp",
+      "assets/portraits/gu-winter-a.webp"
+    ],
+    "prompt": "Use case: illustration-story. An original Chinese contemporary college visual novel. Fine pencil lines, softly textured gouache, cinematic color and legible realistic anatomy; upscale painted anime matching the provided reference image. Characters are adult university students on vacation. No text, signature, lettering or UI. ONE immersive landscape event keyframe in 16:9, full bleed, NO split layout. Give the environment a story, center the key gestures in the upper/middle area above the game's lower dialogue overlay. Lead woman: short wavy chestnut bob and tiny star clip, caramel shearling jacket with distinct teal pockets, cobalt knitted scarf. Gu: young man with tousled black hair, slim dark rectangular glasses, dark indigo duffle coat, ochre-grey striped scarf. At a small warm drinks kiosk below the dorm at midnight. Simultaneously open two different crinkly snack bags to find each saved for the other exactly the same favorite golden biscuit. Both collapse into delighted laughter, each holding one identical biscuit. Kiosk counter, soft cozy vapor and glowing amber paper shade against icy teal street."
+  },
+  {
+    "type": "places",
+    "id": "peng-places",
+    "targets": [
+      "year_peng_love_xmas_place",
+      "year_peng_love_nye_place"
+    ],
+    "prompt": "Use case: illustration-story. Create one location-art sheet for an original Chinese college visual novel using pencil and richly textured, cinematic gouache. The sheet is nearly square (8:9) with TWO equal panoramic full-bleed 16:9 strips stacked TOP then BOTTOM. Exact horizontal division into equal portions, no gutters/borders. Empty establishing shot of each location, no people, no silhouettes, no lettering, no signatures. Design as two-dimensional scenic backgrounds with perspective and authentic Chinese architecture. TOP: Unoccupied cozy community toy store table with unfinished cardboard play board, hand-cut pieces, small paper pennant; festive overhead lamps. MIDDLE (or bottom if there are only two): A small illuminated dormitory hot-drink kiosk at midnight, two paper cups and two folded snack bags on the counter, cold night and warm steam."
+  },
+  {
+    "type": "wardrobe",
+    "id": "kang-festive",
+    "refs": [
+      "assets/portraits/kang-campus-a.webp"
+    ],
+    "prompt": "Use case: illustration-story. An original Chinese contemporary college visual novel. Fine pencil lines, softly textured gouache, cinematic color and legible realistic anatomy; upscale painted anime matching the provided reference image. Characters are adult university students on vacation. No text, signature, lettering or UI. Visual novel expression atlas, precise landscape 3:2 proportion, THREE columns × TWO rows of six equal SQUARE panels edge-to-edge, no gutter or divider. Same single woman from reference in every cell, same new winter wardrobe: chin-length black bob with full bangs, thin round glasses, indigo herringbone cropped wool coat, plain ivory knitted gloves. Soft muted sage paper backdrop in all panels, same scale, full hair and shoulders with chest visible, natural skin. Character centered in every square with room above her hair. Top row left to right neutral attentive, delighted smile, quietly considering. Bottom row left to right teasing/confident, shy warm blush, laughing with relaxed eyes. Clean portrait close-ups with no other people. Never draw captions, borders, icons or sheet labels."
+  },
+  {
+    "type": "cg",
+    "id": "year_kang_love_xmas",
+    "refs": [
+      "assets/portraits/kang-campus-a.webp",
+      "assets/portraits/gu-winter-a.webp"
+    ],
+    "prompt": "Use case: illustration-story. An original Chinese contemporary college visual novel. Fine pencil lines, softly textured gouache, cinematic color and legible realistic anatomy; upscale painted anime matching the provided reference image. Characters are adult university students on vacation. No text, signature, lettering or UI. ONE immersive landscape event keyframe in 16:9, full bleed, NO split layout. Give the environment a story, center the key gestures in the upper/middle area above the game's lower dialogue overlay. Lead woman: chin-length black bob with full bangs, thin round glasses, indigo herringbone cropped wool coat, plain ivory knitted gloves. Gu: young man with tousled black hair, slim dark rectangular glasses, dark indigo duffle coat, ochre-grey striped scarf. Physics open house blackout lab. He tilts a clear triangular optical prism under a narrow light so a single small colorful diffraction rainbow lands visibly and beautifully on her outstretched WHITE gloved palm. She guides him at the wrist, almost laughing; intimate hands + eyes in focus. Dark indigo room and soft spectral light, credible optics."
+  },
+  {
+    "type": "cg",
+    "id": "year_kang_love_nye",
+    "refs": [
+      "assets/portraits/kang-campus-a.webp",
+      "assets/portraits/gu-winter-a.webp"
+    ],
+    "prompt": "Use case: illustration-story. An original Chinese contemporary college visual novel. Fine pencil lines, softly textured gouache, cinematic color and legible realistic anatomy; upscale painted anime matching the provided reference image. Characters are adult university students on vacation. No text, signature, lettering or UI. ONE immersive landscape event keyframe in 16:9, full bleed, NO split layout. Give the environment a story, center the key gestures in the upper/middle area above the game's lower dialogue overlay. Lead woman: chin-length black bob with full bangs, thin round glasses, indigo herringbone cropped wool coat, plain ivory knitted gloves. Gu: young man with tousled black hair, slim dark rectangular glasses, dark indigo duffle coat, ochre-grey striped scarf. Small university rooftop weather station around New Year's midnight with modest wind vane and anemometer safely beyond rail. Closed paper data book on ledge. She quietly puts her bare hand into his duffle coat side pocket next to his, waiting with him for the wind to go quiet. Cold blue air, faint rim light, utterly still, hand and pocket readable."
+  },
+  {
+    "type": "places",
+    "id": "kang-places",
+    "targets": [
+      "year_kang_love_xmas_place",
+      "year_kang_love_nye_place"
+    ],
+    "prompt": "Use case: illustration-story. Create one location-art sheet for an original Chinese college visual novel using pencil and richly textured, cinematic gouache. The sheet is nearly square (8:9) with TWO equal panoramic full-bleed 16:9 strips stacked TOP then BOTTOM. Exact horizontal division into equal portions, no gutters/borders. Empty establishing shot of each location, no people, no silhouettes, no lettering, no signatures. Design as two-dimensional scenic backgrounds with perspective and authentic Chinese architecture. TOP: Empty dark university physics lab with a white light source, triangular glass prism and matte black optical bench, faint rainbow on card. MIDDLE (or bottom if there are only two): Night rooftop university weather station in winter, rail, anemometer on mast, hardcover data book, skyline and muted lights."
+  },
+  {
+    "type": "wardrobe",
+    "id": "xin-festive",
+    "refs": [
+      "assets/portraits/xin-campus-a.webp"
+    ],
+    "prompt": "Use case: illustration-story. An original Chinese contemporary college visual novel. Fine pencil lines, softly textured gouache, cinematic color and legible realistic anatomy; upscale painted anime matching the provided reference image. Characters are adult university students on vacation. No text, signature, lettering or UI. Visual novel expression atlas, precise landscape 3:2 proportion, THREE columns × TWO rows of six equal SQUARE panels edge-to-edge, no gutter or divider. Same single woman from reference in every cell, same new winter wardrobe: dark hair in one low braid, rust-red belted wool coat and dusty blue ribbed scarf, simple digital watch. Soft muted sage paper backdrop in all panels, same scale, full hair and shoulders with chest visible, natural skin. Character centered in every square with room above her hair. Top row left to right neutral attentive, delighted smile, quietly considering. Bottom row left to right teasing/confident, shy warm blush, laughing with relaxed eyes. Clean portrait close-ups with no other people. Never draw captions, borders, icons or sheet labels."
+  },
+  {
+    "type": "cg",
+    "id": "year_xin_love_xmas",
+    "refs": [
+      "assets/portraits/xin-campus-a.webp",
+      "assets/portraits/gu-winter-a.webp"
+    ],
+    "prompt": "Use case: illustration-story. An original Chinese contemporary college visual novel. Fine pencil lines, softly textured gouache, cinematic color and legible realistic anatomy; upscale painted anime matching the provided reference image. Characters are adult university students on vacation. No text, signature, lettering or UI. ONE immersive landscape event keyframe in 16:9, full bleed, NO split layout. Give the environment a story, center the key gestures in the upper/middle area above the game's lower dialogue overlay. Lead woman: dark hair in one low braid, rust-red belted wool coat and dusty blue ribbed scarf, simple digital watch. Gu: young man with tousled black hair, slim dark rectangular glasses, dark indigo duffle coat, ochre-grey striped scarf. A winter Christmas street-side used bookstore under striped awning, two annotated USED travel books changing hands at the same instant, one each, each has distinct handmade colored bookmarks. They meet eyes over the pages in a playful challenge. Hanging yellow bulbs, old map illustrations inside, no printed letters rendered."
+  },
+  {
+    "type": "cg",
+    "id": "year_xin_love_nye",
+    "refs": [
+      "assets/portraits/xin-campus-a.webp",
+      "assets/portraits/gu-winter-a.webp"
+    ],
+    "prompt": "Use case: illustration-story. An original Chinese contemporary college visual novel. Fine pencil lines, softly textured gouache, cinematic color and legible realistic anatomy; upscale painted anime matching the provided reference image. Characters are adult university students on vacation. No text, signature, lettering or UI. ONE immersive landscape event keyframe in 16:9, full bleed, NO split layout. Give the environment a story, center the key gestures in the upper/middle area above the game's lower dialogue overlay. Lead woman: dark hair in one low braid, rust-red belted wool coat and dusty blue ribbed scarf, simple digital watch. Gu: young man with tousled black hair, slim dark rectangular glasses, dark indigo duffle coat, ochre-grey striped scarf. First ferry AFTER midnight, dark river and faraway windows. They sit close on a wooden bench in a winter ferry cabin, smiling while holding TWO adjoining numbered cardboard ferry tickets beside the steamed-up glass, no legible digits. One traveler draws a little route with finger on condensation; their reflections in mist, cautious navy dawn hue rather than full daylight."
+  },
+  {
+    "type": "places",
+    "id": "xin-places",
+    "targets": [
+      "year_xin_love_xmas_place",
+      "year_xin_love_nye_place"
+    ],
+    "prompt": "Use case: illustration-story. Create one location-art sheet for an original Chinese college visual novel using pencil and richly textured, cinematic gouache. The sheet is nearly square (8:9) with TWO equal panoramic full-bleed 16:9 strips stacked TOP then BOTTOM. Exact horizontal division into equal portions, no gutters/borders. Empty establishing shot of each location, no people, no silhouettes, no lettering, no signatures. Design as two-dimensional scenic backgrounds with perspective and authentic Chinese architecture. TOP: Small winter secondhand book stall with hanging lamps and used illustrated travel books, colored tabs, awning and old street outside. MIDDLE (or bottom if there are only two): Interior of a quiet wooden ferry cabin at night, frosted/steamed window with far bank lights, wooden bench, ticket clip and two paper tickets."
+  },
+  {
+    "type": "wardrobe",
+    "id": "yan-festive",
+    "refs": [
+      "assets/portraits/yan-campus-a.webp"
+    ],
+    "prompt": "Use case: illustration-story. An original Chinese contemporary college visual novel. Fine pencil lines, softly textured gouache, cinematic color and legible realistic anatomy; upscale painted anime matching the provided reference image. Characters are adult university students on vacation. No text, signature, lettering or UI. Visual novel expression atlas, precise landscape 3:2 proportion, THREE columns × TWO rows of six equal SQUARE panels edge-to-edge, no gutter or divider. Same single woman from reference in every cell, same new winter wardrobe: asymmetric short ink-violet hair, two silver bobby pins, silver-grey bomber jacket, deep violet scarf. Soft muted sage paper backdrop in all panels, same scale, full hair and shoulders with chest visible, natural skin. Character centered in every square with room above her hair. Top row left to right neutral attentive, delighted smile, quietly considering. Bottom row left to right teasing/confident, shy warm blush, laughing with relaxed eyes. Clean portrait close-ups with no other people. Never draw captions, borders, icons or sheet labels."
+  },
+  {
+    "type": "cg",
+    "id": "year_yan_love_xmas",
+    "refs": [
+      "assets/portraits/yan-campus-a.webp",
+      "assets/portraits/gu-winter-a.webp"
+    ],
+    "prompt": "Use case: illustration-story. An original Chinese contemporary college visual novel. Fine pencil lines, softly textured gouache, cinematic color and legible realistic anatomy; upscale painted anime matching the provided reference image. Characters are adult university students on vacation. No text, signature, lettering or UI. ONE immersive landscape event keyframe in 16:9, full bleed, NO split layout. Give the environment a story, center the key gestures in the upper/middle area above the game's lower dialogue overlay. Lead woman: asymmetric short ink-violet hair, two silver bobby pins, silver-grey bomber jacket, deep violet scarf. Gu: young man with tousled black hair, slim dark rectangular glasses, dark indigo duffle coat, ochre-grey striped scarf. A cozy neighborhood miniature cinema before the Christmas show. Both cast witty rabbit and wolf hand shadows with a warm projector lamp on the small blank screen, their shapes slightly overlap; the usually deadpan woman cracks up in mid-performance. Frame both actual people, lamp and playful shadow silhouettes, amber and violet tones."
+  },
+  {
+    "type": "cg",
+    "id": "year_yan_love_nye",
+    "refs": [
+      "assets/portraits/yan-campus-a.webp",
+      "assets/portraits/gu-winter-a.webp"
+    ],
+    "prompt": "Use case: illustration-story. An original Chinese contemporary college visual novel. Fine pencil lines, softly textured gouache, cinematic color and legible realistic anatomy; upscale painted anime matching the provided reference image. Characters are adult university students on vacation. No text, signature, lettering or UI. ONE immersive landscape event keyframe in 16:9, full bleed, NO split layout. Give the environment a story, center the key gestures in the upper/middle area above the game's lower dialogue overlay. Lead woman: asymmetric short ink-violet hair, two silver bobby pins, silver-grey bomber jacket, deep violet scarf. Gu: young man with tousled black hair, slim dark rectangular glasses, dark indigo duffle coat, ochre-grey striped scarf. Quiet college radio studio late on New Year's Eve. In the silent moment after the booth's red lamp goes dark, she lifts one earcup of her large listening headphones toward him, holding his gaze, speaking just for him. Microphone down, red lamp OFF, warm console light on her face and turquoise dark window around control booth. She is vulnerable, not performing."
+  },
+  {
+    "type": "places",
+    "id": "yan-places",
+    "targets": [
+      "year_yan_love_xmas_place",
+      "year_yan_love_nye_place"
+    ],
+    "prompt": "Use case: illustration-story. Create one location-art sheet for an original Chinese college visual novel using pencil and richly textured, cinematic gouache. The sheet is nearly square (8:9) with TWO equal panoramic full-bleed 16:9 strips stacked TOP then BOTTOM. Exact horizontal division into equal portions, no gutters/borders. Empty establishing shot of each location, no people, no silhouettes, no lettering, no signatures. Design as two-dimensional scenic backgrounds with perspective and authentic Chinese architecture. TOP: Neighborhood screening room before a show, blank small screen, portable warm projection lamp, folded chairs; no people. MIDDLE (or bottom if there are only two): Quiet college radio studio after midnight with dark tally lamp, large monitoring headphones left on mixing desk, modest lit faders and soundproof window."
+  },
+  {
+    "type": "cg",
+    "id": "year_group_open_xmas",
+    "refs": [
+      "制作/大学节日人物参考.jpg"
+    ],
+    "prompt": "Use case: illustration-story. An original Chinese contemporary college visual novel. Fine pencil lines, softly textured gouache, cinematic color and legible realistic anatomy; upscale painted anime matching the provided reference image. Characters are adult university students on vacation. No text, signature, lettering or UI. ONE immersive landscape event keyframe in 16:9, full bleed, NO split layout. Give the environment a story, center the key gestures in the upper/middle area above the game's lower dialogue overlay. Gu: young man with tousled black hair, slim dark rectangular glasses, dark indigo duffle coat, ochre-grey striped scarf. zeng wears shoulder-length straight black hair tucked behind ear, forest/pine green toggle duffle coat and cream oatmeal scarf. yi wears high athletic dark ponytail held with a red elastic, orange-red and navy colorblock short sports puffer over a cream training top. peng wears short wavy chestnut bob and tiny star clip, caramel shearling jacket with distinct teal pockets, cobalt knitted scarf. kang wears chin-length black bob with full bangs, thin round glasses, indigo herringbone cropped wool coat, plain ivory knitted gloves. xin wears dark hair in one low braid, rust-red belted wool coat and dusty blue ribbed scarf, simple digital watch. yan wears asymmetric short ink-violet hair, two silver bobby pins, silver-grey bomber jacket, deep violet scarf Seven distinct Chinese friends aged 19–20, exactly ONE young man Gu (dark glasses) and SIX young women. Face sheet row 1 Gu, Zeng, Yi, Peng; row 2 Kang, Xin, Yan. Keep the distinct hair silhouettes.  Christmas present wrapping together across cities by group video call. Over the shoulder of Gu at a well-used kitchen table with newspaper wrapping, a roll of green tape, scissors and a lamp; on a large computer screen six women, each in her own little call rectangle, each holding a different handmade parcel in their own rooms. Clearly six video feeds + Gu in real foreground; no legible screen UI, no extra people. Humor as someone gets the tape stuck, platonic found-family gathering."
+  },
+  {
+    "type": "cg",
+    "id": "year_group_open_nye",
+    "refs": [
+      "制作/大学节日人物参考.jpg"
+    ],
+    "prompt": "Use case: illustration-story. An original Chinese contemporary college visual novel. Fine pencil lines, softly textured gouache, cinematic color and legible realistic anatomy; upscale painted anime matching the provided reference image. Characters are adult university students on vacation. No text, signature, lettering or UI. ONE immersive landscape event keyframe in 16:9, full bleed, NO split layout. Give the environment a story, center the key gestures in the upper/middle area above the game's lower dialogue overlay. Gu: young man with tousled black hair, slim dark rectangular glasses, dark indigo duffle coat, ochre-grey striped scarf. zeng wears shoulder-length straight black hair tucked behind ear, forest/pine green toggle duffle coat and cream oatmeal scarf. yi wears high athletic dark ponytail held with a red elastic, orange-red and navy colorblock short sports puffer over a cream training top. peng wears short wavy chestnut bob and tiny star clip, caramel shearling jacket with distinct teal pockets, cobalt knitted scarf. kang wears chin-length black bob with full bangs, thin round glasses, indigo herringbone cropped wool coat, plain ivory knitted gloves. xin wears dark hair in one low braid, rust-red belted wool coat and dusty blue ribbed scarf, simple digital watch. yan wears asymmetric short ink-violet hair, two silver bobby pins, silver-grey bomber jacket, deep violet scarf Seven distinct Chinese friends aged 19–20, exactly ONE young man Gu (dark glasses) and SIX young women. Face sheet row 1 Gu, Zeng, Yi, Peng; row 2 Kang, Xin, Yan. Keep the distinct hair silhouettes.  Midnight in a former small Chinese railway station waiting room converted to a community living room. A beautiful old round table under a station clock, surrounded by the seven actual friends; their different hands arrange seven brightly colored pieces of discarded cardboard ticket into a silhouette of an island. Incorporate smiling faces candidly at different distances, overhead-ish viewpoint and warm pools of lamplight, disused ticket window in background. No romance."
+  },
+  {
+    "type": "places",
+    "id": "group-places",
+    "targets": [
+      "year_group_open_xmas_place",
+      "year_group_open_nye_place"
+    ],
+    "prompt": "Use case: illustration-story. Create one location-art sheet for an original Chinese college visual novel using pencil and richly textured, cinematic gouache. The sheet is nearly square (8:9) with TWO equal panoramic full-bleed 16:9 strips stacked TOP then BOTTOM. Exact horizontal division into equal portions, no gutters/borders. Empty establishing shot of each location, no people, no silhouettes, no lettering, no signatures. Design as two-dimensional scenic backgrounds with perspective and authentic Chinese architecture. TOP: Winter evening in a homelike student kitchen, an open laptop at empty wrapping table with old newspaper, string, bright bits of tape; other rooms suggested as light reflections in an unoccupied screen. MIDDLE (or bottom if there are only two): Community living room converted from a modest old railway station waiting hall. Empty round table, old clock, painted ticket window, seven chairs and a handful of colorful blank card tickets."
+  },
+  {
+    "type": "cg",
+    "id": "year_group_open_island1",
+    "refs": [
+      "制作/海盐岛人物参考.jpg"
+    ],
+    "prompt": "Use case: illustration-story. An original Chinese contemporary college visual novel. Fine pencil lines, softly textured gouache, cinematic color and legible realistic anatomy; upscale painted anime matching the provided reference image. Characters are adult university students on vacation. No text, signature, lettering or UI. ONE immersive landscape event keyframe in 16:9, full bleed, NO split layout. Give the environment a story, center the key gestures in the upper/middle area above the game's lower dialogue overlay. Seven distinct Chinese friends aged 19–20, exactly ONE young man Gu (dark glasses) and SIX young women. Face sheet row 1 Gu, Zeng, Yi, Peng; row 2 Kang, Xin, Yan. Keep the distinct hair silhouettes.  Casual summer day. Gu: open light denim shirt over white tee, glasses. Zeng: dusty periwinkle shirt with rolled sleeves and canvas tote. Yi: orange short-sleeved overshirt or orange tee and ponytail. Peng: dark teal cotton tee, chestnut bob and star clip. Kang: muted mauve cotton vest over ivory shirt, short black bob and glasses. Xin: rust checked shirt with rolled sleeves, dark low braid. Yan: olive short-sleeved overshirt, cropped asymmetrical purple-black hair and two pins. On the deck of a small passenger-only ferry ARRIVING at a fictional Chinese summer island. Across a bench seven differently colored handmade paper luggage tags flap on their travel bags in the sea wind. The friends are calling out each other's names and clipping the right tag back to a bag, one friend laughing as another reaches to stop one tag blowing away, Gu involved as an equal. Ferry has a secure railing, umbrellas of the little harbor and white houses on island beyond, breezy blue-and-orange summer poster atmosphere."
+  },
+  {
+    "type": "cg",
+    "id": "year_group_open_island2",
+    "refs": [
+      "制作/海盐岛人物参考.jpg"
+    ],
+    "prompt": "Use case: illustration-story. An original Chinese contemporary college visual novel. Fine pencil lines, softly textured gouache, cinematic color and legible realistic anatomy; upscale painted anime matching the provided reference image. Characters are adult university students on vacation. No text, signature, lettering or UI. ONE immersive landscape event keyframe in 16:9, full bleed, NO split layout. Give the environment a story, center the key gestures in the upper/middle area above the game's lower dialogue overlay. Seven distinct Chinese friends aged 19–20, exactly ONE young man Gu (dark glasses) and SIX young women. Face sheet row 1 Gu, Zeng, Yi, Peng; row 2 Kang, Xin, Yan. Keep the distinct hair silhouettes.  Casual summer day. Gu: open light denim shirt over white tee, glasses. Zeng: dusty periwinkle shirt with rolled sleeves and canvas tote. Yi: orange short-sleeved overshirt or orange tee and ponytail. Peng: dark teal cotton tee, chestnut bob and star clip. Kang: muted mauve cotton vest over ivory shirt, short black bob and glasses. Xin: rust checked shirt with rolled sleeves, dark low braid. Yan: olive short-sleeved overshirt, cropped asymmetrical purple-black hair and two pins. The next morning on a safe high timber seaside boardwalk overlooking a tidal cove. Coastal sea fog has just opened into a narrow slit of green-blue sea, the seven friends take turns holding a borrowed empty rectangular yellow wooden viewfinder frame at eye level, one holds it toward the distant small red beacon as others sketch or smile; cardboard board next to them. No camera lens, no schools, no dramatic waves. Sea mist, tea flasks, wide quiet ensemble."
+  },
+  {
+    "type": "cg",
+    "id": "year_group_open_island3",
+    "refs": [
+      "制作/海盐岛人物参考.jpg"
+    ],
+    "prompt": "Use case: illustration-story. An original Chinese contemporary college visual novel. Fine pencil lines, softly textured gouache, cinematic color and legible realistic anatomy; upscale painted anime matching the provided reference image. Characters are adult university students on vacation. No text, signature, lettering or UI. ONE immersive landscape event keyframe in 16:9, full bleed, NO split layout. Give the environment a story, center the key gestures in the upper/middle area above the game's lower dialogue overlay. Seven distinct Chinese friends aged 19–20, exactly ONE young man Gu (dark glasses) and SIX young women. Face sheet row 1 Gu, Zeng, Yi, Peng; row 2 Kang, Xin, Yan. Keep the distinct hair silhouettes.  Casual summer day. Gu: open light denim shirt over white tee, glasses. Zeng: dusty periwinkle shirt with rolled sleeves and canvas tote. Yi: orange short-sleeved overshirt or orange tee and ponytail. Peng: dark teal cotton tee, chestnut bob and star clip. Kang: muted mauve cotton vest over ivory shirt, short black bob and glasses. Xin: rust checked shirt with rolled sleeves, dark low braid. Yan: olive short-sleeved overshirt, cropped asymmetrical purple-black hair and two pins. Late July at a tiny island wharf post window on the last day. Seven friends squeeze side-by-side under the blue-green wooden awning to deposit a fan of SEVEN individually addressed colourful postcards in an old sea-green mail slot, no readable text. Original hand-drawn yellow rectangular window motif on card fronts. A striped ferry in soft focus down the quay. Some faces in profile, others laughing at someone reluctant to let go; foreground hands and sun-bleached wood. A felt moment of departure, soft midday light."
+  },
+  {
+    "type": "places",
+    "id": "island-places",
+    "targets": [
+      "year_group_open_island1_place",
+      "year_group_open_island2_place",
+      "year_group_open_island3_place"
+    ],
+    "prompt": "Use case: illustration-story. Create one location-art sheet for an original Chinese college visual novel using pencil and richly textured, cinematic gouache. The sheet is a tall vertical sheet (16:27) with THREE equal panoramic widescreen 16:9 strips stacked TOP then MIDDLE then BOTTOM. Exact horizontal division into equal portions, no gutters/borders. Empty establishing shot of each location, no people, no silhouettes, no lettering, no signatures. Design as two-dimensional scenic backgrounds with perspective and authentic Chinese architecture. TOP: Morning in a small working Chinese ferry harbor in July: clean gangway, blue water, white passenger ferry with a yellow stripe, seven tagged bags under waiting shelter, no people. MIDDLE (or bottom if there are only two): A marked timber boardwalk with continuous railing above a quiet tidal cove on a foggy summer morning, pale sea, small distant red channel marker, broad sheltered platform, a little wooden yellow viewfinder. BOTTOM: Small wooden island postal booth next to a ferry quay, blue-green awning, weathered green postal slot, empty postcard rack and a striped ferry across blue water."
+  }
+]

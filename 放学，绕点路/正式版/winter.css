@@ -1,0 +1,13 @@
+.winter-envelopes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px}
+.winter-envelope{padding:13px 15px 15px;border:1px solid #bdc6b6;border-top:3px solid #758d83;background:#faf6e9;overflow-wrap:anywhere}
+.winter-envelope small,.winter-reverse small{color:#52625d;letter-spacing:.04em}
+.winter-envelope h3{margin:.28em 0 .16em;color:#263a36;font:700 1.09rem/1.4 var(--song)}
+.winter-envelope p{font-size:.9em;margin:.3em 0 .7em;color:#4c5653}
+.winter-envelope button:disabled{opacity:.65}
+.winter-photo-art{display:block;width:100%;border:7px solid #faf6e9;box-sizing:border-box;margin:2px 0 14px}
+.winter-reverse,.winter-souvenir{background:#fffbed;border:1px solid #b7b5a6;padding:18px;margin:2px 0 14px;display:flow-root;min-height:130px;color:#243b39}
+.winter-reverse img,.winter-souvenir img{float:right;max-width:24%;width:86px;border-radius:50%;margin:0 0 8px 14px}
+.winter-note,.winter-souvenir p{line-height:1.8;font-family:var(--song);font-size:1.08em;white-space:normal}
+.winter-note+.winter-note{border-top:1px dashed #b8b3a4;padding-top:9px}
+.winter-reverse[hidden],.winter-photo-art[hidden]{display:none}
+@media(max-width:550px){.winter-envelopes{grid-template-columns:1fr}.winter-envelope{padding:10px 12px}.winter-reverse{padding:12px}}

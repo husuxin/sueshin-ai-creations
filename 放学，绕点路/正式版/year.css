@@ -1,0 +1,43 @@
+.year-terms,.year-roster{display:flex;flex-wrap:wrap;gap:.45rem;margin:0 0 .65rem}
+.year-terms button,.year-roster button,.year-read{border:1px solid #9cad9c;background:#faf9f1;color:#29443f;border-radius:4px;padding:.45rem .72rem;font:inherit;cursor:pointer}
+.year-terms button[aria-pressed=true],.year-roster button[aria-pressed=true],.year-read{background:#244c44;border-color:#244c44;color:#fffcee}
+.year-roster button{font-size:.9rem}.year-routes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.year-route{min-width:0;border:1px solid #bdc6b6;background:#faf8ed}.year-routes:has(.year-route:only-child){grid-template-columns:1fr}
+.year-thumb{display:block;width:100%;aspect-ratio:16/8;object-fit:cover}.year-route-copy{padding:10px 12px 14px}
+.year-route-copy small,.year-log small{color:#52685d}.year-route-copy h3,.year-log h3{color:#27443a;margin:.25em 0;font:700 1.15rem/1.4 var(--song)}
+.year-route-copy p,.year-oldnote,.year-log p,.year-context{margin:.4rem 0 .65rem;line-height:1.65}
+.year-oldnote{padding:.8rem;border-left:3px solid #779782;background:#e9ebdc}
+.year-log{display:grid;grid-template-columns:35% minmax(0,1fr);gap:13px;border-bottom:1px dashed #b8bfac;padding:.8rem 0}
+.year-log img{width:100%;border:3px solid #fdf9e6;box-sizing:border-box}.year-draft{display:flow-root}.year-gu{float:right;width:64px;border-radius:50%;margin-left:9px}
+#yearAside{margin-top:9px}.year-route-copy button{font-size:.93rem}
+@media(max-width:550px){.year-routes{grid-template-columns:1fr}.year-roster{gap:5px}.year-roster button{padding:4px 8px}.year-thumb{aspect-ratio:2.75}.year-terms button{font-size:.94rem}.year-log{grid-template-columns:1fr}.year-log img{max-height:185px;object-fit:cover}}
+
+/* Keep both faces in frame on a portrait phone. Full-art mode shows the entire CG. */
+@media (orientation: portrait) {
+  #stage:not(.pure) #backdrop[src$="year_zeng_love_date.webp"] { object-position: 73% center; }
+  #stage:not(.pure) #backdrop[src$="year_yi_love_date.webp"]   { object-position: 32% center; }
+  #stage:not(.pure) #backdrop[src$="year_peng_love_date.webp"] { object-position: 52% center; }
+  #stage:not(.pure) #backdrop[src$="year_kang_love_date.webp"] { object-position: 49% center; }
+  #stage:not(.pure) #backdrop[src$="year_xin_love_date.webp"]  { object-position: 47% center; }
+  #stage:not(.pure) #backdrop[src$="year_yan_love_date.webp"]  { object-position: 57% center; }
+}
+
+/* A narrow display needs the complete group or gesture to tell the story. */
+.portrait img[src*="-swim-"] {
+  scale: 1.95;
+  transform-origin: 50% 5%;
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  .wide-memory:not(.pure) #scenery::before {
+    content: "";
+    position: absolute;
+    inset: -24px;
+    background: center / cover var(--memory-art);
+    filter: blur(20px) brightness(.47);
+  }
+  .wide-memory:not(.pure) #scenery #backdrop {
+    object-fit: contain;
+    object-position: center 32%;
+  }
+}
+#advance.shutter { flex: none; white-space: nowrap; }

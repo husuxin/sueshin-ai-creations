@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#233e51">
+  <title>放学，绕点路</title>
+  <link rel="stylesheet" href="ui.css">
+  <link rel="stylesheet" href="pocket.css">
+  <link rel="stylesheet" href="pocket-toys.css">
+  <script defer src="story.js"></script>
+  <script defer src="extras-part.js"></script>
+  <script defer src="club.js"></script>
+  <script defer src="pocket-data.js"></script>
+  <script defer src="pocket-toys.js"></script>
+  <script defer src="pocket.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <main id="stage" class="on-cover">
+    <div id="scenery" aria-hidden="true"><img id="backdrop" src="assets/cg/gate.webp" alt="" fetchpriority="high"></div>
+    <div id="shade" aria-hidden="true"></div>
+    <section id="cover" aria-label="标题画面">
+      <div class="cover-inner">
+        <div class="cover-edition"><span class="rail" aria-hidden="true"></span>校园恋爱视觉小说<span class="edition-divider">/</span>序章</div>
+        <h1><span>放学，</span><span class="detour">绕点路</span></h1>
+        <div id="homeActions">
+          <button id="startGame" class="ticket" type="button"><span>开始故事</span><span aria-hidden="true">→</span></button>
+          <button id="resumeGame" class="ticket" type="button" hidden><span>继续阅读</span><span aria-hidden="true">→</span></button>
+          <button id="freshGame" class="home-sub" type="button" hidden>重新开始</button>
+          <button id="homePocket" class="home-sub" type="button">绕路手账</button>
+          <button id="homeGallery" class="home-sub" type="button">场景图鉴</button>
+          <button id="homeExtras" class="home-sub" type="button">放学小事</button>
+          <button id="homeCast" class="home-sub" type="button">人物手册</button>
+          <a class="home-sub" href="正式版/index.html">进入正式版 ↗</a>
+          <a class="home-sub" href="正式版/index.html#holiday">大学圣诞与跨年</a>
+          <a class="home-sub" href="正式版/index.html#island">大一暑假海盐岛</a>
+        </div>
+      </div>
+    </section>
+    <section id="reader" aria-label="阅读画面" hidden>
+      <header class="reader-top">
+        <div class="station"><span id="chapter"></span><span id="place"></span></div>
+        <div class="top-actions"><button id="artMode" class="glass" type="button">赏图</button><button id="openMenu" class="glass" type="button">菜单</button></div>
+      </header>
+      <div id="tapArea" aria-hidden="true"></div>
+      <button id="thoughtCorner" class="thought-corner" type="button" hidden><small id="thoughtQuip" hidden></small><img id="thoughtAvatar" alt=""><span>脑内小剧场</span></button>
+      <section id="dialogue" aria-label="当前对白">
+        <div class="dialog-inner">
+          <div id="portraitFrame" class="portrait" hidden><img id="portrait" alt=""></div>
+          <div class="copy">
+            <div id="nameRow"><span class="stroke" aria-hidden="true"></span><span id="speaker"></span></div>
+            <p id="line" aria-live="polite" aria-atomic="true"></p>
+          </div>
+        </div>
+        <footer id="readControls">
+          <div class="small-tools">
+            <button id="prevLine" type="button">上一句</button><button id="readLog" type="button">回看</button><button id="relisten" type="button">重听</button><button id="voice" type="button" aria-pressed="true">语音开</button>
+          </div>
+          <button id="advance" class="advance" type="button"><span>继续</span><i aria-hidden="true">▸</i></button>
+        </footer>
+      </section>
+      <section id="selection" class="situation" hidden aria-label="剧情选项">
+        <div class="decision-box"><h2 id="questionPrompt">怎么回应？</h2><div id="choices"></div><button id="leaveChoices" class="back-link" type="button">回到上一句</button></div>
+      </section>
+      <section id="ending" class="situation" hidden aria-label="序章结束">
+        <div class="decision-box end-box"><p id="endKind">序章 · 完</p><h2 id="endName"></h2><div class="end-actions"><button id="endHome" class="ticket" type="button">返回标题 <span aria-hidden="true">→</span></button><button id="endPocket" class="glass" type="button" hidden></button><button id="endExtras" class="glass" type="button">放学小事</button><button id="endBack" class="glass" type="button">回看末句</button></div></div>
+      </section>
+    </section>
+    <button id="returnUI" class="glass" type="button" hidden>返回阅读</button>
+    <dialog id="panel" aria-labelledby="panelTitle">
+      <header><h2 id="panelTitle"></h2><button id="panelClose" class="panel-close" type="button" aria-label="关闭">×</button></header>
+      <div id="panelBody"></div>
+    </dialog>
+  </main>
+</body>
+</html>

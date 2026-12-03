@@ -1,0 +1,18 @@
+.yc-book {color:#294651;min-width:0;}
+.yc-book h3 {margin:0 0 5px;font:700 1.16rem/1.5 "Songti SC","SimSun",serif;}
+.yc-book p {margin:0;line-height:1.65;font-size:.91rem;}
+.yc-fact {padding:0 0 10px;}
+.yc-guess {background:#f7e7b9;border-left:3px solid #ba9754;padding:8px 12px;margin-bottom:12px;}
+.yc-guess small,.yc-result strong {font:.74rem/1.5 "PingFang SC","Microsoft YaHei",sans-serif;font-weight:700;color:#675739;}
+.yc-guess p {font-family:"Songti SC","SimSun",serif;}
+.yc-question {font-weight:700;}
+.yc-choices {display:grid;gap:6px;margin:7px 0 10px;}
+.yc-answer,.yc-back {color:#2b4c56;background:#fffdf2;border:1px solid #8fa5a4;border-radius:4px;cursor:pointer;text-align:left;overflow-wrap:anywhere;font:inherit;font-size:.87rem;line-height:1.55;padding:8px 11px;}
+.yc-answer:hover:enabled,.yc-back:hover {background:#e4ecdc;}
+.yc-answer:disabled {opacity:.65;cursor:default;}
+.yc-answer[data-tried="true"] {color:#74634f;border-style:dashed;}
+.yc-answer:focus-visible,.yc-back:focus-visible {outline:3px solid #b38446;outline-offset:2px;}
+.yc-result:not(:empty) {border-left:3px solid #b99a77;padding:8px 11px;background:#f2e6d1;margin-bottom:8px;}
+.yc-result[data-right="true"] {border-color:#719581;background:#e1eddf;}
+.yc-tools {display:flex;justify-content:flex-end;}
+.yc-back {padding:5px 10px;font-size:.79rem;}

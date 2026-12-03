@@ -1,0 +1,47 @@
+.wp-wrap { --wp-ink:#294c55; --wp-rust:#9a3e33; --wp-board:#f9f1dc; color:var(--wp-ink); font:inherit; }
+.wp-wrap * {box-sizing:border-box;}
+.wp-intro,.wp-note,.wp-readout,.wp-result,.wp-letter p {margin:0;line-height:1.65;}
+.wp-intro {font-size:.91rem;margin:0 0 10px;}
+.wp-tabs,.wp-rotation,.wp-actions,.wp-collection,.wp-reward .wp-controls {display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+.wp-tabs {margin:0 0 9px;}
+.wp-btn {display:inline-flex;align-items:center;justify-content:center;min-height:37px;border:1px solid #91a2a0;border-radius:3px;background:#fffcf0;color:var(--wp-ink);font:inherit;font-size:.84rem;line-height:1.4;padding:6px 10px;cursor:pointer;}
+.wp-btn:focus-visible,.wp-board:focus-visible {outline:3px solid #b57b31;outline-offset:2px;}
+.wp-btn:disabled {cursor:default;opacity:.53;}
+.wp-btn:enabled:hover,.wp-tabs .wp-btn[aria-pressed="true"] {border-color:#5a7c78;background:#dce8df;}
+.wp-layout {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(170px,.83fr);gap:15px;align-items:center;}
+.wp-board {min-width:0; padding:5px; background:#d1c5a5;border:1px solid #aa9c79;border-radius:7px;box-shadow:inset 0 1px 2px #8d82694d;}
+.wp-stamp {display:block;width:100%;height:auto;pointer-events:none;user-select:none;}
+.wp-controls {min-width:0;display:grid;gap:9px;}
+.wp-moves {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;}
+.wp-rotation .wp-btn {flex:1 1 65px;white-space:nowrap;}
+.wp-actions {border-top:1px solid #627c7340;padding-top:8px;}
+.wp-btn.wp-press {background:#355e60;color:#fff9e9;border-color:#355e60;font-weight:700;}
+.wp-btn.wp-press:hover:enabled {background:#274e54;color:#fff9e9;}
+.wp-legend {display:flex;flex-wrap:wrap;gap:13px;font-size:.77rem;margin:8px 0 1px;}
+.wp-legend span:last-child {color:var(--wp-rust);}
+.wp-readout {font-size:.8rem;color:#576c6e;}
+.wp-result {font-size:.91rem;font-weight:650;margin-top:5px;min-height:1.65em;}
+.wp-wrap[data-won="true"] .wp-result {border-left:3px solid #638e76;padding:5px 8px;background:#e0ebdb;}
+.wp-collection {font-size:.84rem;margin-top:8px;border-top:1px dashed #9eaa9c;padding-top:9px;justify-content:space-between;}
+.wp-kicker {font-size:.74rem;letter-spacing:.1em;color:var(--wp-rust);}
+.wp-reward-head h3 {font:700 1.6rem/1.4 "Songti SC","SimSun",serif;margin:4px 0 11px;}
+.wp-letter {padding:15px 16px 18px;background:#fbf1db;border:1px solid #c6b692;border-top:4px solid #9b6553;box-shadow:1px 3px 0 #b99b6925;margin:0 0 12px;}
+.wp-triptych {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:0 0 15px;}
+.wp-letter p {font:500 .94rem/1.75 "Songti SC","SimSun",serif;margin-top:8px;}
+.wp-letter .wp-address,.wp-station strong {font-weight:700;color:#315459;}
+.wp-letter .wp-sign {text-align:right;font-size:.83rem;}
+@media(max-width:650px) {
+  .wp-layout {grid-template-columns:1fr;gap:7px;}
+  .wp-board {width:100%;max-width:440px;justify-self:center;}
+  .wp-controls {gap:6px;}
+  .wp-moves {grid-template-columns:repeat(4,minmax(0,1fr));}
+  .wp-moves .wp-btn {padding:5px 2px;}
+  .wp-rotation .wp-btn {flex:0 1 auto;}
+  .wp-actions {padding-top:6px;}
+  .wp-triptych {grid-template-columns:minmax(0,1fr);justify-items:center;}
+  .wp-triptych .wp-stamp {max-width:230px;}
+}
+@media(max-width:350px) {
+  .wp-btn {padding:5px 6px;font-size:.78rem;}
+  .wp-legend {gap:8px;}
+}
