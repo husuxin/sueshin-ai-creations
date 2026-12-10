@@ -318,9 +318,13 @@
       }
       back.copy(forward).negate();
       root.quaternion.setFromRotationMatrix(basis.makeBasis(right,up,back));
+      if(state.airFlip)ValleyTricks.orient(root,state,axis);
       const down=tumble.apply(root,state,dt);
       const lean = clamp(state.lean || 0,-1.2,1.2), fore = clamp(state.fore || 0,-1,1);
       const grab = clamp(state.grab || 0,0,1);
+      const style=state.trickId||1,nose=style===2,tail=style===3,mute=style===4,method=style===5;
+      const grabLeg=tail||method?1:-1,grabArm=mute?-grabLeg:grabLeg;
+      const reverseLook=grounded&&state.switchStance?1:0;
       const speed=state.speed??Math.hypot(state.velocity.x,state.velocity.y,state.velocity.z);
       const kmh=speed*3.6,edge=state.edge??lean;
       const push=state.pushHeld??(fore>.45);
@@ -365,16 +369,26 @@
         pelvisY,.023+.090*comp-.085*fore+.095*grab+.085*fall+.17*tuck+.065*down);
       torso.rotation.set(-.18-.25*comp-.16*fore-.32*grab-.84*tuck-.25*pushDown-.26*down,
         .08*leanFrac-.58*twist+.46*brakeSide*check,-.39*lean-.70*fall*fallSide+.25*grab-.32*uphill*check,'YXZ');
+      torso.rotateY(.29*reverseLook+(mute?.30:method?-.30:0)*grab);
+      torso.rotateX((nose?-.25:tail?.17:method?.37:0)*grab);
       head.position.set(0,.623,-.010).applyQuaternion(torso.quaternion).add(torso.position);
       head.quaternion.copy(torso.quaternion).multiply(rotation.setFromAxisAngle(X,.12+.13*comp+.07*fore+.14*grab+.75*tuck+.12*pushDown));
-      head.rotateY(-.08*twist);
+      head.rotateY(-.08*twist+.71*reverseLook);
       for (const {s,board,thigh,shin,arm,forearm,pole} of sides) {
         const outer = -s*leanFrac;
-        const grabbedSki = !grounded && s < 0;
+        const grabbedSki = !grounded && s===grabLeg;
         board.position.set(s*(.139+.024*comp+.051*fall+.07*check),.007+.057*Math.abs(Math.sin(.84*lean))+(grabbedSki ? .265*grab : 0),
           s*.046*leanFrac+.025*fall*s+.052*s*check);
         board.rotation.set(grabbedSki ? -.13*grab : 0,.42*twist-.16*brakeSide*check+s*(.014+.21*fall+.11*down),
           -.84*lean-.37*uphill*check,'YXZ');
+        if(grab>0&&!grounded){
+          if(grabbedSki){
+            board.rotation.x+=(nose?.73:tail?-.85:method?-1.04:0)*grab;
+            board.position.z+=(nose?.26:tail?-.25:method?.23:0)*grab;
+            board.rotation.z+=(method?.84:mute?.42:0)*grab;
+            board.position.y+=(nose||tail?.09:method?.22:0)*grab;
+          }else if(method){board.rotation.x-=.61*grab;board.position.y+=.18*grab}
+        }
         ankle.set(0,.185,.028).applyQuaternion(board.quaternion).add(board.position);
         hip.copy(torso.position);hip.x+=s*.093*Math.cos(hipBank);hip.y+=.021*outer-s*.093*Math.sin(hipBank);
         hip.z-=s*.093*Math.sin(.42*twist);
@@ -391,9 +405,12 @@
         const tap=plantSide===s?plant:0;
         hand.lerp(tmp.set(s*.32,1.004,-.439),tap);
         hand.y+=tremor+chatter*.004*Math.sin(clock*83+s);
-        if (s<0 && grab>0) {
-          tmp.set(-.064,.032,-.055).applyQuaternion(board.quaternion).add(board.position);
+        if (s===grabArm&&grab>0) {
+          if(mute)tmp.set(-.15,.35,-.17);
+          else tmp.set(s*.04,.035,nose?-.61:tail?.57:method?.19:-.055).applyQuaternion(board.quaternion).add(board.position);
           hand.lerp(tmp,grab);
+        }else if(method||tail){
+          hand.x+=s*.20*grab;hand.y+=.20*grab;
         }
         hand.lerp(tmp.set(s*.24,pelvisY+.16,-.22),down*.68);
         hint.set(s*(.72-.53*tuck),-.25-.72*tuck,.78-.39*tuck);

@@ -1,7 +1,8 @@
 /* Subalpine stands, circulating gondolas and snow dye all share the playable height field. */
 (() => {
   'use strict';
-  const tau=2*Math.PI, snowline=476, slopeLimit=Math.cos(Math.PI/6);
+  if(typeof require==='function'&&!globalThis.ValleyCableway)require('./cableway.js');
+  const tau=2*Math.PI, snowline=728, slopeLimit=Math.cos(Math.PI/6);
   const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
   function randomSequence(seed){
     return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
@@ -10,18 +11,18 @@
   function placements(terrain){
     if(placementCache.has(terrain))return placementCache.get(terrain);
     const rand=randomSequence(814724), list=[],buckets=new Map(),normal={};
-    const data=terrain.getMeshData(),row=data.segments+1;
+    const data=terrain.getMeshData(),row=data.segments+1,stops=ValleyCableway.stations(terrain);
     const key=(a,b)=>a+','+b;
     function plant(x,z,strength){
-      if(x<=-970||x>=970||z<=-970||z>=950)return;
+      if(x<=-970||x>=970||z<=(terrain.minZ??terrain.min)+30||z>=(terrain.maxZ??terrain.max)-30)return;
       const y=terrain.getHeight(x,z);
       const localLine=snowline-14*(.5+.5*Math.sin(x*.011+z*.003));
       if(y>=localLine||rand()>clamp((localLine-y)/27,0,1))return;
       const surface=terrain.getSurfaceType(x,z);
       if(terrain.getNormal(x,z,normal).y<=slopeLimit||terrain.park.clearTrees(x,z))return;
       if(surface!=='powder'&&!(surface==='dirt'&&z< -170))return;
-      const gx=Math.round((x-terrain.min)/data.spacing),gz=Math.round((z-terrain.min)/data.spacing);
-      if(data.grooming[gz*row+gx]>.22||Math.abs(x-lineX(z))<7.2)return;
+      const gx=Math.round((x-terrain.min)/data.spacing),gz=Math.round((z-(terrain.minZ??terrain.min))/data.spacing);
+      if(data.grooming[gz*row+gx]>.22||(z>stops[0].z-15&&z<stops.at(-1).z+15&&Math.abs(x-ValleyCableway.centerX(stops,z))<9.4)||stops.some(s=>Math.abs(z-s.z)<16&&Math.abs(x-s.x)<12))return;
       // Partially retain the exposed central shoulder of the eastern couloir.
       const basin=(x-212)**2/55**2+(z-423)**2/140**2;
       if(basin<1.0)return;
@@ -48,6 +49,14 @@
       const x=terrain.park.trailX(z);grove(x-23,z,25,48);grove(x+25,z-17,31,57);
     }
     for(let i=0;i<175;i++)grove((rand()-.5)*1790,rand()*1830-965,32+rand()*112,31+rand()*78);
+    for(let z=910;z<terrain.maxZ-100;z+=56){
+      const trail=terrain.trails?.find(t=>t.id==='cirques');
+      if(!trail)break;
+      const p=trail.points.reduce((best,s)=>Math.abs(s.z-z)<Math.abs(best.z-z)?s:best);
+      if(terrain.getHeight(p.x,p.z)>snowline)break;
+      grove(p.x-29,z,32,59);grove(p.x+29,z+21,26,41);
+    }
+    for(let i=0;i<121&&terrain.maxZ>1100;i++)grove((rand()-.5)*1680,910+rand()*1030,29+rand()*90,28+rand()*68);
     placementCache.set(terrain,list);
     return list;
   }
@@ -127,7 +136,7 @@
     function group(geometry,material,max,name){
       const m=new T.InstancedMesh(geometry,material,Math.max(1,max));m.instanceMatrix.setUsage(T.DynamicDrawUsage);
       m.name=name;m.count=0;m.castShadow=m.receiveShadow=true;
-      m.boundingSphere=new T.Sphere(new T.Vector3(0,250,0),1550);scene.add(m);return m;
+      m.boundingSphere=new T.Sphere(new T.Vector3(0,350,650),2150);scene.add(m);return m;
     }
     const trunk=group(trunkGeo,bark,list.length,'Near conifer trunks');
     const close=names.map((name,i)=>group(boughGeometry(T,i),matNear,counts[i],name+' branches'));
@@ -162,109 +171,174 @@
     }
     return {update,stats};
   }
-  const lineX=z=>-67+(z-480)*.071;
-  function lift(T,terrain,scene,atmosphere){
-    const towerZ=[909,779,652,514,382,243,107,-43,-190,-327,-471,-615,-760,-888];
-    const along=new T.Vector3(-.071,0,-1).normalize(),right=new T.Vector3(-along.z,0,along.x),yUp=new T.Vector3(0,1,0);
-    const trackHalf=2.37,sag=3.5;
-    const towers=towerZ.map((z,i)=>{const x=lineX(z),base=terrain.getHeight(x,z);return {x,z,base,y:base+16.1+1.7*Math.sin(i*2.04)}});
-    // Reserve headroom under both seats and hangers even over a convex shoulder.
-    for(let i=1;i<towers.length;i++){
-      const a=towers[i-1],b=towers[i];let extra=0;
-      for(let j=1;j<16;j++){
-        const t=j/16,xx=a.x+(b.x-a.x)*t,zz=a.z+(b.z-a.z)*t;
-        const wire=a.y+(b.y-a.y)*t-4*sag*t*(1-t);
-        extra=Math.max(extra,terrain.getHeight(xx,zz)+9.4-wire);
+  function lift(T,terrain,scene,atmosphere,relief){
+    const line=ValleyCableway.create(terrain,relief),up=new T.Vector3(0,1,0);
+    const geometry={beam:new T.BoxGeometry(),tube:new T.CylinderGeometry(1,1,1,8),pylon:new T.CylinderGeometry(.72,1,1,10)};
+    const material=new T.MeshStandardMaterial({color:0xffffff,roughness:.67,metalness:.28});atmosphere.applyMaterial(material);
+    const buckets={beam:[],tube:[],pylon:[]},d=new T.Vector3(),m=new T.Object3D(),V=(x,y,z)=>new T.Vector3(x,y,z);
+    function box(x,y,z,w,h,l,col){
+      m.position.set(x,y,z);m.rotation.set(0,0,0);m.scale.set(w,h,l);m.updateMatrix();
+      buckets.beam.push([m.matrix.clone(),col]);
+    }
+    function rod(shape,a,b,r,col){
+      d.subVectors(b,a);const len=d.length();m.position.copy(a).lerp(b,.5);m.quaternion.setFromUnitVectors(up,d.normalize());m.scale.set(r,len,r);m.updateMatrix();
+      buckets[shape].push([m.matrix.clone(),col]);
+    }
+    for(const t of line.supports){
+      if(t.station>=0)continue;
+      const head=V(t.x,t.y-.32,t.z);
+      box(t.x,t.base+.17,t.z,1.85,.55,1.98,'#999c91');
+      rod('pylon',V(t.x,t.base+.35,t.z),head,.50,'#829296');
+      rod('beam',V(t.x-line.half-.55,t.y-.42,t.z),V(t.x+line.half+.55,t.y-.42,t.z),.38,'#667a7d');
+      for(const side of [-1,1]){
+        const x=t.x+side*line.half;
+        rod('tube',V(t.x,t.y-2.5,t.z),V(x,t.y-.40,t.z),.115,'#73878a');
+        box(x,t.y-.48,t.z,.30,.26,2.96,'#465559');
+        for(const dz of [-1.15,-.41,.41,1.15])rod('tube',V(x-.14,t.y-.28,t.z+dz),V(x+.14,t.y-.28,t.z+dz),.25,'#475355');
       }
-      a.y+=extra;b.y+=extra;
     }
-    const geometry={beam:new T.BoxGeometry(1,1,1),tube:new T.CylinderGeometry(1,1,1,7,1),taper:new T.CylinderGeometry(.71,1,1,8,1)};
-    const material=new T.MeshStandardMaterial({color:0xffffff,roughness:.70,metalness:.28});atmosphere.applyMaterial(material);
-    const bucket={beam:[],tube:[],taper:[]},direction=new T.Vector3(),center=new T.Vector3(),dummy=new T.Object3D();
-    function rod(shape,a,b,r,color){
-      direction.subVectors(b,a);const len=direction.length();dummy.position.copy(a).lerp(b,.5);dummy.quaternion.setFromUnitVectors(yUp,direction.normalize());dummy.scale.set(r,len,r);dummy.updateMatrix();
-      bucket[shape].push([dummy.matrix.clone(),color]);
+    const pa=new T.Vector3(),pb=new T.Vector3();
+    for(const s of line.spans)for(const side of [-1,1]){
+      line.sample(s,0,side,pa);
+      const steps=Math.max(1,Math.ceil(s.length/11));
+      for(let j=1;j<=steps;j++){line.sample(s,j/steps,side,pb);rod('tube',pa,pb,.055,'#34444a');pa.copy(pb)}
     }
-    function box(pos,sizes,color,yaw=0){
-      dummy.position.copy(pos);dummy.rotation.set(0,yaw,0);dummy.scale.fromArray(sizes);dummy.updateMatrix();bucket.beam.push([dummy.matrix.clone(),color]);
+    for(const begin of [line.length,2*line.length+Math.PI*line.half]){
+      line.poseAt(begin,pa);
+      for(let i=1;i<=20;i++){line.poseAt(begin+Math.PI*line.half*i/20,pb);rod('tube',pa,pb,.055,'#34444a');pa.copy(pb)}
     }
-    const loc=(x,y,z)=>new T.Vector3(x,y,z);
-    const yaw=Math.atan2(-along.x,-along.z);
-    for(let i=0;i<towers.length;i++){
-      const t=towers[i],foot=loc(t.x,t.base-.19,t.z),head=loc(t.x,t.y-.36,t.z);
-      box(loc(t.x,t.base+.10,t.z),[1.8,.55,1.85],'#82857c',yaw);
-      rod('taper',foot,head,.48,'#738286');
-      const left=head.clone().addScaledVector(right,-trackHalf-0.35),rt=head.clone().addScaledVector(right,trackHalf+0.35);
-      rod('beam',left,rt,.40,'#64757a');
-      for(const sign of [-1,1]){
-        const bracket=head.clone().addScaledVector(right,sign*trackHalf);
-        rod('tube',head.clone().addScaledVector(yUp,-2.4),bracket,.14,'#596c70');
-        const beam=bracket.clone().addScaledVector(along,-1.52),far=bracket.clone().addScaledVector(along,1.52);
-        rod('beam',beam,far,.29,'#48565a');
-        for(const u of [-1.22,-.42,.42,1.22]){
-          const wheel=bracket.clone().addScaledVector(along,u).addScaledVector(yUp,.10);
-          rod('tube',wheel.clone().addScaledVector(right,-.17),wheel.clone().addScaledVector(right,.17),.25,'#3a4444');
+    const signP=[],signUV=[],signIndex=[],label=document.createElement('canvas');label.width=768;label.height=128*line.stations.length;
+    const ctx=label.getContext('2d');
+    for(const [i,stop] of line.stations.entries()){
+      const deck=line.platformHeight(stop),cx=stop.ax,z=stop.az,y=deck+3.75;
+      // The access platform runs beside the uphill cabin. The floor of the carrier clears its deck.
+      box(cx+5.55,deck-.19,z,3.7,.36,15.2,'#929c92');box(cx+3.87,deck+.013,z,.24,.04,14.9,'#d0a854');
+      for(const dz of [-5.9,0,5.9]){
+        for(const dx of [-3.95,4.0,7.0]){
+          const base=terrain.getHeight(cx+dx,z+dz)-.32,h=Math.max(.24,deck-base);
+          box(cx+dx,base+h*.5,z+dz,.40,h,.47,'#8c9388');
+          box(cx+dx,base+.17,z+dz,.72,.53,.82,'#a3a59a');
+        }
+        box(cx+7,deck+2.04,z+dz,.21,4.1,.23,'#425754');
+        box(cx-3.95,deck+2.06,z+dz,.22,4.5,.24,'#405652');
+        for(const dx of [6.97,-3.95]){
+          rod('tube',V(cx+dx,y-.5,z+dz),V(cx+dx+(dx>0?-1.13:1.13),y+.53,z+dz),.075,'#586966');
         }
       }
-      if(i===0||i===towers.length-1){
-        box(head.clone().addScaledVector(yUp,.94),[7.6,.63,8.2],'#575f61',yaw);
-        box(head.clone().addScaledVector(yUp,.50),[7,.38,7.7],'#a6b2af',yaw);
+      box(cx+1.48,y+.73,z,12.0,.26,16.9,'#869794');
+      box(cx+1.48,y+.91,z,12.24,.17,17.12,'#c8d1cd');
+      box(cx+1.48,y+.44,z-8.14,11.94,.35,.23,'#546864');
+      // Sheltered ticket hut, glazing and the uphill access ramp.
+      const hutX=cx-3.97,hutZ=z-2.9;
+      let footing=Infinity;
+      for(const dx of [-1.05,1.05])for(const dz of [-1.86,1.86])footing=Math.min(footing,terrain.getHeight(hutX+dx,hutZ+dz)-.19);
+      box(hutX,(deck+footing)*.5,hutZ,2.18,Math.max(.24,deck-footing),3.72,'#818b83');
+      box(hutX,deck+.77,hutZ,2.0,1.56,3.5,'#b2a189');
+      box(cx-3.97,deck+2.04,z-2.9,1.96,.98,3.43,'#435e66');
+      box(cx-3.97,deck+2.72,z-2.9,2.34,.23,3.92,'#75867f');
+      for(const dz of [-4.5,-2.9,-1.3])box(cx-2.96,deck+2.04,z+dz,.07,1.04,.09,'#c0c9bb');
+      const entryX=stop.x-1.3,endZ=z+7.62,approach=terrain.getHeight(entryX,endZ+7)+relief(entryX,endZ+7);
+      for(let j=0;j<12;j++){
+        const f=(j+.5)/12,h=approach+(deck-approach)*f;
+        box(entryX-4.5*f,h-.15,endZ+7-f*7,2.75,.26,.78,'#998f78');
+      }
+      for(const side of [-1.12,1.12]){
+        const foot=V(entryX+side,approach-.27,endZ+7),head=V(entryX-4.5+side,deck-.27,endZ);
+        rod('beam',foot,head,.19,'#5f665e');
+        for(const f of [.1,.55,.96]){
+          const a=foot.clone().lerp(head,f),base=terrain.getHeight(a.x,a.z);
+          if(a.y>base+.2)rod('beam',V(a.x,base-.2,a.z),a,.16,'#6d7267');
+        }
+        if(side>0){
+          for(const f of [.02,.5,.98]){const a=foot.clone().lerp(head,f);rod('tube',a,a.clone().addScaledVector(up,1.12),.035,'#737d72')}
+          rod('tube',foot.addScaledVector(up,1.12),head.addScaledVector(up,1.12),.037,'#a9ab98');
+        }
+      }
+      for(const offset of [-6.2,1.7,4.65])box(cx+6.64,y+.52,z+offset,.21,.09,1.42,'#f3e4b6');
+      // Station signs are one atlas and one draw call, with type facing both approaches.
+      const ry=i*128;ctx.fillStyle='#24413e';ctx.fillRect(0,ry,768,128);ctx.fillStyle='#dfbe77';ctx.fillRect(12,ry+14,8,100);
+      ctx.textBaseline='middle';ctx.fillStyle='#f5f3e7';ctx.font='600 56px system-ui,sans-serif';ctx.textAlign='left';ctx.fillText(stop.name,48,ry+64);
+      ctx.fillStyle='#d5c6a0';ctx.font='24px system-ui,sans-serif';ctx.textAlign='right';ctx.fillText(i===line.stations.length-1?'SUMMIT':'GONDOLA  ↑',739,ry+64);
+      for(const face of [-1,1]){
+        const start=signP.length/3;
+        for(const [xx,yy] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
+          signP.push(cx+1.48+face*xx*2.6,y+.36+yy*.43,z+face*8.62);
+          signUV.push(xx<0?.003:.997,1-(i+(yy<0?.993:.007))/line.stations.length);
+        }
+        signIndex.push(start,start+1,start+2,start,start+2,start+3);
       }
     }
-    function cableAt(i,t,side,out){
-      const a=towers[i],b=towers[i+1];return out.set(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t-4*sag*t*(1-t),a.z+(b.z-a.z)*t).addScaledVector(right,side*trackHalf);
+    const tex=new T.CanvasTexture(label);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4;
+    const signMat=new T.MeshStandardMaterial({map:tex,roughness:.86});atmosphere.applyMaterial(signMat);
+    const sg=new T.BufferGeometry();sg.setAttribute('position',new T.Float32BufferAttribute(signP,3));sg.setAttribute('uv',new T.Float32BufferAttribute(signUV,2));sg.setIndex(signIndex);sg.computeVertexNormals();
+    const stationSigns=new T.Mesh(sg,signMat);stationSigns.name='Gondola station nameplates';scene.add(stationSigns);
+    for(const [shape,list] of Object.entries(buckets)){
+      const mesh=new T.InstancedMesh(geometry[shape],material,list.length);mesh.name='Gondola infrastructure '+shape;
+      for(let i=0;i<list.length;i++){mesh.setMatrixAt(i,list[i][0]);mesh.setColorAt(i,new T.Color(list[i][1]))}
+      mesh.castShadow=mesh.receiveShadow=true;scene.add(mesh);
     }
-    const spanLengths=[],cumulative=[0],ca=new T.Vector3(),cb=new T.Vector3();
-    for(let i=0;i<towers.length-1;i++){
-      const a=towers[i],b=towers[i+1],length=Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);spanLengths.push(length);cumulative.push(cumulative[i]+length);
-      for(const side of [-1,1]){
-        cableAt(i,0,side,ca);
-        for(let j=1;j<=12;j++){cableAt(i,j/12,side,cb);rod('tube',ca,cb,.061,'#323e42');ca.copy(cb)}
-      }
-    }
-    const runLength=cumulative[cumulative.length-1],turnLength=trackHalf*Math.PI,loop=2*(runLength+turnLength);
-    for(const [i,endSign] of [[0,-1],[towers.length-1,1]]){
-      const t=towers[i];ca.set(t.x,t.y,t.z).addScaledVector(right,trackHalf);
-      for(let j=1;j<=12;j++){
-        const a=Math.PI*j/12;cb.set(t.x,t.y,t.z).addScaledVector(right,trackHalf*Math.cos(a)).addScaledVector(along,endSign*trackHalf*Math.sin(a));
-        rod('tube',ca,cb,.061,'#323e42');ca.copy(cb);
-      }
-    }
-    for(const type of Object.keys(bucket)){
-      const entries=bucket[type],m=new T.InstancedMesh(geometry[type],material,entries.length);
-      m.name='Lift '+type;m.castShadow=m.receiveShadow=true;
-      for(let i=0;i<entries.length;i++){m.setMatrixAt(i,entries[i][0]);m.setColorAt(i,new T.Color(entries[i][1]))}
-      scene.add(m);
-    }
-    const cabinGeometry=buildCabin(T);
-    const cabinMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.46,metalness:.23});atmosphere.applyMaterial(cabinMat);
-    const count=Math.floor(loop/94),cabins=new T.InstancedMesh(cabinGeometry,cabinMat,count);
+    const cabinMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.45,metalness:.23});atmosphere.applyMaterial(cabinMat);
+    const cabins=new T.InstancedMesh(buildCabin(T),cabinMat,line.count);
     cabins.name='Circulating enclosed gondolas';cabins.instanceMatrix.setUsage(T.DynamicDrawUsage);cabins.castShadow=cabins.receiveShadow=true;
-    cabins.boundingSphere=new T.Sphere(new T.Vector3(-90,260,0),1120);scene.add(cabins);
-    function place(distance,out){
-      const u=distance%loop;
-      if(u<runLength||u>runLength+turnLength&&u<2*runLength+turnLength){
-        const returning=u>=runLength,side=returning?-1:1,d=returning?2*runLength+turnLength-u:u;
-        let idx=0;while(idx<spanLengths.length-1&&cumulative[idx+1]<d)idx++;
-        cableAt(idx,(d-cumulative[idx])/spanLengths[idx],side,out);return yaw+(returning?Math.PI:0);
-      }
-      const bottom=u<=runLength+turnLength,start=bottom?runLength:2*runLength+turnLength,a=(u-start)/trackHalf;
-      const tower=bottom?towers[towers.length-1]:towers[0],sign=bottom?1:-1;
-      out.set(tower.x,tower.y,tower.z).addScaledVector(right,sign*trackHalf*Math.cos(a)).addScaledVector(along,sign*trackHalf*Math.sin(a));
-      return yaw+a+(bottom?0:Math.PI);
-    }
-    let travel=0;
+    cabins.frustumCulled=false;scene.add(cabins);
+    const inside=passengerCompartment(T);inside.name='Occupied gondola interior';inside.visible=false;scene.add(inside);
+    const carrier={},eye=new T.Vector3(),target=new T.Vector3(),platformEye=new T.Vector3();
     function update(dt){
-      travel=(travel+dt*4.15)%loop;
-      dummy.scale.setScalar(1);
-      for(let i=0;i<count;i++){
-        const phase=i*loop/count+travel+44;
-        const heading=place(phase,center);
-        dummy.position.copy(center);dummy.rotation.set(.004*Math.sin(phase*.08),heading,.014*Math.sin(i*3.4+travel*.22),'YXZ');dummy.updateMatrix();cabins.setMatrixAt(i,dummy.matrix);
+      const arrival=line.advance(dt);m.scale.setScalar(1);
+      for(let i=0;i<line.count;i++){
+        line.cabinPose(i,carrier);m.position.set(carrier.x,carrier.y,carrier.z);
+        m.rotation.set(0,carrier.yaw,carrier.roll,'YXZ');
+        // One instanced shell is exchanged for its cutaway interior while occupied.
+        if(line.info?.cabin===i&&!line.info.waiting)m.scale.setScalar(0);
+        m.updateMatrix();cabins.setMatrixAt(i,m.matrix);m.scale.setScalar(1);
       }
-      cabins.instanceMatrix.needsUpdate=true;
+      cabins.instanceMatrix.needsUpdate=true;inside.visible=!!line.info&&!line.info.waiting;
+      return arrival;
     }
-    return {update,count,towerCount:towers.length};
+    function cameraPose(camera){
+      const r=line.info,s=r.station,deck=line.platformHeight(s);
+      platformEye.set(s.ax+5.26,deck+1.52,s.az-.4);
+      if(r.waiting){
+        line.cabinPose(r.cabin,carrier);camera.position.copy(platformEye);
+        target.set(carrier.x,carrier.y-2.64,carrier.z);
+        camera.lookAt(target);return;
+      }
+      line.cabinPose(r.cabin,carrier);inside.position.set(carrier.x,carrier.y,carrier.z);inside.rotation.set(0,carrier.yaw,carrier.roll,'YXZ');
+      eye.set(.27,-2.58,.045).applyQuaternion(inside.quaternion).add(inside.position);
+      target.set(-.31,-.19,1).applyQuaternion(inside.quaternion).add(eye);
+      const ease=r.boarding*r.boarding*(3-2*r.boarding);
+      camera.position.copy(platformEye).lerp(eye,ease);
+      // Align to the valley as the doors slide shut. Keep the vertical stable through pylon saddles.
+      camera.lookAt(target);
+    }
+    return {line,update,cameraPose,count:line.count,towerCount:line.supports.length};
+  }
+
+  function passengerCompartment(T){
+    const parts=[],d=new T.Object3D();
+    function panel(x,y,z,w,h,l,color){
+      d.position.set(x,y,z);d.scale.set(w,h,l);d.updateMatrix();parts.push([d.matrix.clone(),color]);
+    }
+    // Sightlines pass through the front and side windows of the occupied car.
+    panel(0,-3.60,0,2.49,.13,2.05,'#454b47');panel(0,-1.98,0,2.48,.11,2.04,'#d3ceba');
+    for(const x of [-1.19,1.19]){
+      panel(x,-3.41,0,.08,.34,2.02,'#ad5b46');panel(x,-3.18,0,.10,.105,2.05,'#384748');
+      for(const z of [-.92,.92])panel(x,-2.67,z,.066,1.33,.066,'#46575a');
+    }
+    for(const z of [-.991,.991]){
+      panel(0,-3.40,z,2.42,.37,.10,'#ad5b46');panel(0,-3.174,z,2.41,.083,.12,'#314347');
+      panel(0,-2.08,z,2.44,.11,.09,'#637273');
+    }
+    panel(-1.10,-2.94,.25,.047,.047,1.19,'#bcc8c6');
+    panel(.78,-2.62,.969,.041,1.02,.044,'#526266');
+    panel(-.76,-2.06,.83,.78,.045,.043,'#9aa8a5');
+    for(const x of [-.48,-.405])panel(x,-2.176,.83,.018,.22,.021,'#8d8873');
+    panel(-.443,-2.286,.83,.092,.028,.036,'#c1b993');
+    panel(0,-3.29,-.68,2.09,.22,.37,'#48635e');panel(0,-3.04,-.87,2.11,.38,.11,'#465d59');
+    const material=new T.MeshStandardMaterial({color:0xffffff,roughness:.64,metalness:.17,emissive:0x292c29,emissiveIntensity:.22});
+    const mesh=new T.InstancedMesh(new T.BoxGeometry(),material,parts.length);
+    for(const [i,[matrix,color]] of parts.entries()){mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,new T.Color(color))}
+    mesh.frustumCulled=false;return mesh;
   }
   function buildCabin(T){
     const p=[],n=[],color=[],idx=[],v=new T.Vector3(),q=new T.Quaternion(),matrix=new T.Matrix4(),normalMat=new T.Matrix3();
@@ -326,9 +400,10 @@
     return parts.length;
   }
   function create(T,terrain,scene,atmosphere,relief=()=>0){
-    const stand=treeStand(T,terrain,scene,atmosphere),gondolas=lift(T,terrain,scene,atmosphere),paint=parkDye(T,terrain,scene,atmosphere,relief);
+    const stand=treeStand(T,terrain,scene,atmosphere),gondolas=lift(T,terrain,scene,atmosphere,relief),paint=parkDye(T,terrain,scene,atmosphere,relief);
     const stats=stand.stats;stats.cabins=gondolas.count;stats.towers=gondolas.towerCount;stats.paintStamps=paint;
-    return {stats,update(state,dt){stand.update(state.position);gondolas.update(dt)}};
+    return {stats,cableway:gondolas.line,passengerCamera:gondolas.cameraPose,trees:stand.update,advanceCabins:gondolas.update,
+      update(state,dt){stand.update(state.position);gondolas.update(dt)}};
   }
   globalThis.ValleyEcology={create,placements};
 })();

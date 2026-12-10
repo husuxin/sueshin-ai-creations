@@ -6,12 +6,17 @@
   const game=ValleyChallenges.create(terrain),audio=ValleyAudio.create(),sports=ValleySports.create(terrain,physics);
   const gears=['ski','bike','skate'],requestedGear=query.get('gear'),route=game.routes.find(r=>r.id===query.get('route'));
   const firstGear=gears.includes(requestedGear)?requestedGear:route?.spawn.gear||'ski';
-  const sites={ridge:terrain.spawn,cirque:terrain.cirqueSpawn,trail:terrain.park.bikeSpawn,plaza:terrain.park.skateSpawn};
-  const sportStart=firstGear==='bike'?sites.trail:firstGear==='skate'?sites.plaza:sites.ridge;
+  const crown=terrain.peaks[0],pipe=terrain.park.halfpipe;
+  const sites={ridge:terrain.spawn,cirque:terrain.cirqueSpawn,trail:terrain.park.forestSpawn,plaza:terrain.park.skateSpawn,
+    snowpark:{x:terrain.park.snowRails[0].points[0].x,z:terrain.park.snowRails[0].points[0].z+49,heading:0},
+    eastplaza:{x:168,z:-727,heading:0},halfpipe:{x:pipe.x,z:pipe.z+pipe.length*.45,heading:0}};
+  sites.snowrails=sites.snowpark;
+  for(const site of [...terrain.peaks,...ValleyCableway.stations(terrain)])sites[site.id]=site;
+  const sportStart=firstGear==='bike'?sites.trail:firstGear==='skate'?sites.plaza:crown;
   const startKey=query.get('drop');
   let drop=route?.spawn||(Object.hasOwn(sites,startKey)?sites[startKey]:sportStart);
   let state=sports.create(drop,firstGear),view,atlas,hud,wheel,lodge,hasGesture=false;
-  const summit={x:-22,z:868,heading:-1.95},preview=sports.create(summit,firstGear);
+  const summit={x:crown.x-7.5,z:crown.z+12,heading:-1.95},preview=sports.create(summit,firstGear);
   let atHome=query.get('play')!=='1',hasRun=!atHome,initialDrop=true;
   const modes=['free','park','speed','timber','street'];
   let mode=modes.includes(route?.id)?route.id:firstGear==='bike'?'timber':firstGear==='skate'?'street':'free';
@@ -22,6 +27,25 @@
   if(!times.includes(timeOfDay))timeOfDay='noon';if(!weathers.includes(weatherType))weatherType='clear';
   const moments=ValleyPresentation.create(),mouseLook={id:null,x:0,y:0,dx:0,dy:0};
   const vignette=document.getElementById('swap-vignette');let lastPulse=0;
+  const cableButton=document.getElementById('lift-board'),cabinPanel=document.getElementById('cabin-status');
+  const cabinProgress=document.getElementById('cabin-progress'),cabinEta=document.getElementById('cabin-eta');
+  function exitCabin(spawn){
+    if(!spawn)return;
+    const sessionScore=game.info.score;
+    cabinPanel.hidden=true;showHUD(true);reset({...spawn,gear:state.gear},true);
+    game.info.score=sessionScore;audio.resume();
+    canvas.focus({preventScroll:true});
+  }
+  function boardCabin(){
+    if(atHome||atlas.isOpen||lodge.guideOpen||!view.cableway.board(state))return;
+    game.cancel();clear();wheel.hide();audio.suspend();last=debt=0;
+    cableButton.hidden=true;showHUD(false);cabinPanel.hidden=false;
+    cabinProgress.value=0;cabinEta.textContent='';
+    document.getElementById('cabin-origin').textContent=view.cableway.info.station.name;
+    canvas.focus({preventScroll:true});
+  }
+  cableButton.onclick=boardCabin;
+  document.getElementById('lift-skip').onclick=()=>exitCabin(view.cableway.skip());
   const keys=new Set(),pointers=new Map();
   const input={steer:0,fore:0,spin:0,brake:0,charge:false,grab:false};
   const previous={x:0,y:0,z:0,heading:0},drawPoint={x:0,y:0,z:0},display={};
@@ -51,22 +75,22 @@
   }
   function depart(choice,gear){
     if(!atHome)return;
-    const line=game.routes.find(r=>r.id===choice);
+    const line=game.routes.find(r=>r.id===(choice==='timber'?'longwood':choice));
     const linked=initialDrop&&choice===mode&&(query.has('drop')||route||requestedGear===gear);
-    const start=linked?drop:line?.spawn||sites.ridge;
+    const start=linked?drop:choice==='timber'?sites.trail:line?.spawn||crown;
     initialDrop=false;mode=choice;hasRun=true;atHome=false;lodge.hide();showHUD(true);
     reset({...start,gear});audio.resume();unlock();canvas.focus({preventScroll:true});
   }
   function guide(open){
     clear();debt=last=0;
-    if(open)audio.suspend();else if(!atHome&&!atlas.isOpen){audio.resume();hud.wake()}
+    if(open)audio.suspend();else if(!atHome&&!atlas.isOpen&&!view.cableway.active){audio.resume();hud.wake()}
   }
-  function reset(spawn){
+  function reset(spawn,returnFromLift=false){
     if(!view)return;
     if(spawn?.x!==undefined)drop=spawn;
     if(atlas.isOpen)closeMap();
     state=sports.create(drop,spawn?.gear||state.gear);wheel.hide();wheel.sync(state.gear);lodge.equipment(state.gear);moments.reset();
-    clear();capture();game.reset(state);view.reset();audio.reset();hud.reset(state);
+    clear();capture();game.reset(state);view.reset(returnFromLift);audio.reset();hud.reset(state);
     last=debt=0;
   }
   function toggleMap(){
@@ -116,6 +140,10 @@
     if(lodge.guideOpen){
       if(e.code==='Escape'){e.preventDefault();lodge.closeGuide()}return;
     }
+    if(view.cableway.active){
+      if(e.code==='KeyF'){e.preventDefault();if(!e.repeat)exitCabin(view.cableway.skip())}
+      return;
+    }
     if(atHome){
       if(e.target.closest?.('select,input'))return;
       if(/^Digit[1-3]$/.test(e.code)){e.preventDefault();previewGear(gears[Number(e.code.slice(-1))-1])}
@@ -133,6 +161,7 @@
       e.preventDefault();if(!e.repeat){toggleMap();if(!atlas.isOpen)unlock()}return;
     }
     if(atlas.isOpen)return;
+    if(e.code==='KeyF'){e.preventDefault();if(!e.repeat)boardCabin();return}
     if(lookKeys.has(e.code)){e.preventDefault();keys.add(e.code);return}
     if(e.code==='KeyE'){e.preventDefault();if(!e.repeat){unlock();wheel.toggle()}return}
     if(e.code==='Escape'&&wheel.visible){e.preventDefault();wheel.hide();return}
@@ -159,7 +188,7 @@
   addEventListener('keyup',e=>{if(bound.has(e.code)||lookKeys.has(e.code)){keys.delete(e.code);if(rideActive()&&!e.target.closest?.('button'))e.preventDefault()}});
   canvas.addEventListener('contextmenu',e=>e.preventDefault());
   canvas.addEventListener('pointerdown',e=>{
-    if(!view||atHome||lodge.guideOpen||atlas.isOpen)return;unlock();
+    if(!view||atHome||lodge.guideOpen||atlas.isOpen||view.cableway.active)return;unlock();
     if(e.pointerType==='mouse'){
       if(e.button===2){
         e.preventDefault();mouseLook.id=e.pointerId;mouseLook.x=e.clientX;mouseLook.y=e.clientY;
@@ -192,7 +221,7 @@
   }
   canvas.addEventListener('pointercancel',cancelPointer);canvas.addEventListener('lostpointercapture',cancelPointer);
   window.addEventListener('blur',()=>{clear();audio.suspend();last=debt=0});
-  const rideActive=()=>!atHome&&!atlas?.isOpen&&!lodge?.guideOpen;
+  const rideActive=()=>!atHome&&!atlas?.isOpen&&!lodge?.guideOpen&&!view?.cableway?.active;
   window.addEventListener('focus',()=>{if(rideActive()&&!document.hidden)audio.resume()});
   document.addEventListener('visibilitychange',()=>{clear();last=debt=0;if(document.hidden)audio.suspend();else if(rideActive())audio.resume()});
   function readInput(){
@@ -227,6 +256,18 @@
       requestAnimationFrame(frame);return;
     }
     const elapsed=last?Math.max(0,(now-last)/1000):0;last=now;
+    if(view.cableway.active){
+      const spawn=view.drawCabin(Math.min(.15,elapsed)),trip=view.cableway.info;
+      if(spawn)exitCabin(spawn);
+      else{
+        cabinProgress.value=trip.progress;
+        const title=(trip.waiting?'候车 · ':'上行 · ')+trip.station.name;
+        const origin=document.getElementById('cabin-origin');if(origin.textContent!==title)origin.textContent=title;
+        const sec=Math.ceil(trip.remaining),eta=Math.floor(sec/60)+'′ '+String(sec%60).padStart(2,'0')+'″';
+        if(cabinEta.textContent!==eta)cabinEta.textContent=eta;
+      }
+      adjustResolution(elapsed);requestAnimationFrame(frame);return;
+    }
     const wallDt=Math.min(elapsed,.15),dt=Math.min(.15,moments.advance(elapsed));
     readInput();debt+=dt;
     while(debt+1e-10>=physics.fixedStep){
@@ -259,6 +300,9 @@
     view.look(horizontal,vertical,mouseLook.dx,mouseLook.dy,lookHeld,wallDt);
     mouseLook.dx=mouseLook.dy=0;
     view.draw(display,dt,pulse);
+    const nearby=view.cableway.near(state);
+    cableButton.hidden=!nearby;
+    if(nearby&&cableButton.dataset.stop!==nearby.id){cableButton.dataset.stop=nearby.id;cableButton.querySelector('small').textContent=nearby.name}
     audio.update(display,dt);hud.update(display,game.info,view.cameraInfo,wallDt);
     adjustResolution(elapsed);
     requestAnimationFrame(frame);

@@ -1,4 +1,4 @@
-/* Exterior alpine relief. Only the skirt outside the skiable 2 km square is drawn.
+/* Exterior alpine relief. Only the skirt outside the skiable valley is drawn.
    The two southern divides use separate reaches of the bundled USGS San Juan DEM. */
 (() => {
   'use strict';
@@ -16,6 +16,7 @@
   function create(T,terrain,scene,atmosphere){
     const dem=globalThis.RidgeRelief;
     if(!dem)return;
+    const northEdge=terrain.maxZ??terrain.max;
     const survey=(u,v)=>dem.height(clamp(u,.015,.985),clamp(v,.015,.985));
     function south(x,d){
       const cross=x/3600;
@@ -36,22 +37,22 @@
       return (h-2530)*.47+360-260*fade(1050,1740,d);
     }
     function height(x,z){
-      const dx=Math.max(0,Math.abs(x)-1000),ds=Math.max(0,-z-1000),dn=Math.max(0,z-1000);
+      const dx=Math.max(0,Math.abs(x)-1000),ds=Math.max(0,-z-1000),dn=Math.max(0,z-northEdge);
       const outside=Math.max(dx,ds,dn);
-      const seam=terrain.getHeight(clamp(x,-1000,1000),clamp(z,-1000,1000));
+      const seam=terrain.getHeight(clamp(x,-1000,1000),clamp(z,-1000,northEdge));
       if(!outside)return seam-.16;
       const wx=dx*dx,ws=ds*ds,wn=dn*dn;
       const h=(wx*eastWest(z,dx,Math.sign(x))+ws*south(x,ds)+wn*north(x,dn))/(wx+ws+wn);
       return lerp(seam-.16,Math.max(-90,h),fade(0,238,outside));
     }
     const xs=coordinates([[-3340],[-1000,34],[-969,1],[969,90],[1000,1],[3340,34]]);
-    const zs=coordinates([[-3370],[-1000,94],[-969,1],[969,54],[1000,1],[2870,23]]);
+    const zs=coordinates([[-3370],[-1000,94],[-969,1],[northEdge-31,100],[northEdge,1],[northEdge+1870,23]]);
     const nx=xs.length,count=nx*zs.length,positions=new Float32Array(count*3),normals=new Float32Array(count*3),concavity=new Float32Array(count);
     const cells=[];
     for(let j=0;j<zs.length;j++)for(let i=0;i<nx;i++){
       const n=j*nx+i,x=xs[i],z=zs[j],p=n*3;
       positions[p]=x;positions[p+2]=z;
-      if(Math.abs(x)<968&&Math.abs(z)<968)continue;
+      if(Math.abs(x)<968&&z> -968&&z<northEdge-32)continue;
       const y=height(x,z),step=12,l=height(x-step,z),r=height(x+step,z),f=height(x,z-step),b=height(x,z+step);
       positions[p+1]=y;
       const dx=(r-l)/(2*step),dz=(b-f)/(2*step),inv=1/Math.hypot(dx,1,dz);
@@ -59,7 +60,7 @@
       concavity[n]=clamp(((l+r+f+b)*.25-y)/step,-.75,.75);
     }
     for(let j=0;j<zs.length-1;j++)for(let i=0;i<nx-1;i++){
-      if(xs[i]>=-969&&xs[i+1]<=969&&zs[j]>=-969&&zs[j+1]<=969)continue;
+      if(xs[i]>=-969&&xs[i+1]<=969&&zs[j]>=-969&&zs[j+1]<=northEdge-31)continue;
       const a=j*nx+i,d=a+nx,b=a+1,c=d+1;
       if((i+j)&1)cells.push(a,d,b,b,d,c);else cells.push(a,c,b,a,d,c);
     }

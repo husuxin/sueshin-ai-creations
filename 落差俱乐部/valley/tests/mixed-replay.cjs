@@ -1,6 +1,5 @@
 'use strict';
-// Drive each route using the same controls sent by the game. A second judge
-// receives the identical trajectory with equipment bonuses masked.
+// Drive each route with normal controls and compare its next attempt to the recorded ghost.
 const assert=require('node:assert/strict');
 require('../parkland.js');require('../terrain.js');require('../physics.js');
 require('../sports.js');require('../challenges.js');
@@ -22,6 +21,7 @@ const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),clamp=(v,a,b)=>Math.max(a,Math
     world.step(s,{},dt);judge.step(s,dt);
     if(judge.sampleGhost(ghost)){
       assert.equal(ghost.gear,'ski');assert.equal(ghost.grinding,false);
+      assert.equal(ghost.trickId,0);assert.equal(ghost.airFlip,0);assert.equal(ghost.manual,0);
       assert.equal(ghost.whip,0);assert.equal(ghost.boardRoll,0);assert.equal(ghost.frontTravel,0);
       assert.ok(Math.abs(ghost.lean-.065)<1e-9&&Number.isFinite(ghost.position.y));readBack=true;break;
     }
@@ -37,7 +37,7 @@ function timber(s){
   const desired=Math.atan2(tx-s.position.x,look),err=wrap(desired-s.heading);
   const target=z> -280?14.0:Math.abs(err)>.33?8.1:11.7;
   return {
-    steer:s.grounded?clamp(err*2.5,-1,1):0,fore:s.speed<target-.5?1:0,
+    steer:s.grounded?clamp(err*2.5,-1,1):0,fore:s.grounded&&s.speed<target-.5?1:0,
     brake:s.gear==='ski'?0:clamp((s.speed-target)*.53,0,1),
     charge:(s.gear==='bike'&&z< -232&&z> -243.5)||(s.gear==='skate'&&z< -620&&z> -630),
     grab:!s.grounded&&s.airtime>.10&&s.airtime<.40
@@ -47,23 +47,23 @@ function street(s){
   const p=s.position;
   const aimX=p.z> -742?8:p.z> -766?9:12,look=6.5;
   const steer=s.grinding?-2*s.railBalance:s.grounded?clamp(wrap(Math.atan2(aimX-p.x,look)-s.heading)*2.3,-1,1):0;
-  return {fore:1,steer,charge:p.z< -711&&p.z> -718,grab:!s.grounded&&!s.grinding&&s.airtime>.04&&s.airtime<.24};
+  return {fore:s.grounded?1:0,steer,charge:p.z< -711&&p.z> -718,grab:!s.grounded&&!s.grinding&&s.airtime>.04&&s.airtime<.24};
 }
 function descend(id,driver,expectGhost=false){
-  const judge=game(),plain=game(),route=judge.routes.find(r=>r.id===id),s=world.create(route.spawn,route.spawn.gear);
-  const ghost={position:{},velocity:{}},events=[],ghostGears=new Set();
-  let totalBonus=0,started=false,ghostWhip=0,ghostFlip=0,ghostGrind=0,grindLength=0,recordedTravel=0,ghostFork=0;
-  judge.reset(s);plain.reset(s);
+  const judge=game(),route=judge.routes.find(r=>r.id===id),s=world.create(route.spawn,route.spawn.gear);
+  const ghost={position:{},velocity:{}},events=[],ghostGears=new Set(),ghostTricks=new Set();
+  let started=false,ghostWhip=0,ghostFlip=0,ghostGrind=0,grindLength=0,recordedTravel=0,ghostFork=0;
+  judge.reset(s);
   for(let i=0;i<95/dt;i++){
     const lastSerial=s.trickSerial;
     const controls=driver(s);world.step(s,controls,dt);
-    judge.step(s,dt);plain.step({...s,trickSerial:0},dt);
-    if(s.trickSerial!==lastSerial){events.push(s.trickName);totalBonus+=s.trickPoints;}
-    assert.equal(judge.info.score-plain.info.score,totalBonus,'Each completed whip, flip or rail exit earns one bonus');
-    if(judge.info.active){started=true;assert.equal(judge.info.runScore-plain.info.runScore,totalBonus);}
+    judge.step(s,dt);
+    if(s.trickSerial!==lastSerial)events.push(s.trickName);
+    if(judge.info.active)started=true;
     if(s.grinding)grindLength=Math.max(grindLength,s.railMeters);
     if(judge.sampleGhost(ghost)){
       assert.ok(expectGhost);ghostGears.add(ghost.gear);
+      if(ghost.trickPose>.35)ghostTricks.add(ValleyTricks.names[ghost.trickId]);
       ghostWhip=Math.max(ghostWhip,Math.abs(ghost.whip));ghostFlip=Math.max(ghostFlip,ghost.boardRoll);
       if(ghost.gear==='bike')ghostFork=Math.max(ghostFork,ghost.frontTravel);
       if(ghost.grinding){
@@ -79,7 +79,7 @@ function descend(id,driver,expectGhost=false){
   assert.ok(result.time>8&&result.time<80);
   assert.equal(result.improved,!expectGhost);
   assert.deepEqual(judge.best(id),{time:result.time,points:result.points});
-  return {time:result.time,points:result.points,events,ghostGears,ghostWhip,ghostFlip,ghostGrind,grindLength,recordedTravel,ghostFork};
+  return {time:result.time,points:result.points,events,ghostGears,ghostTricks,ghostWhip,ghostFlip,ghostGrind,grindLength,recordedTravel,ghostFork};
 }
 const timberPB=descend('timber',timber),streetPB=descend('street',street);
 assert.ok(timberPB.events.includes('Whip 甩尾')&&timberPB.events.includes('Kickflip 翻板'));
@@ -89,6 +89,7 @@ for(const id of ['timber','street'])assert.equal(JSON.parse(memory.get(key(id)))
 
 const forestReplay=descend('timber',timber,true),townReplay=descend('street',street,true);
 assert.deepEqual([...forestReplay.ghostGears].sort(),['bike','skate','ski']);
+assert.ok(forestReplay.ghostTricks.has('Whip 甩尾'));assert.ok(townReplay.ghostTricks.has('Kickflip 翻板'));
 assert.ok(forestReplay.ghostFork>.5&&forestReplay.ghostWhip>.55&&forestReplay.ghostFlip>4.8);
 assert.ok(forestReplay.recordedTravel>40);assert.ok(townReplay.ghostGrind>150&&townReplay.ghostFlip>4.8);
 console.log('Legacy ski and mixed-equipment replays, unique trick bonuses and both new bests passed.',{

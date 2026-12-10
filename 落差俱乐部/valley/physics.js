@@ -1,6 +1,8 @@
 // Metres, seconds, radians. position is the point between the two ski bases.
 (() => {
   'use strict';
+  if(typeof require==='function'&&!globalThis.ValleyTricks)require('./tricks.js');
+  const tricks=globalThis.ValleyTricks;
   const fixedStep=1/120;
   const gravity=9.81;
   const surfaces={
@@ -39,7 +41,7 @@
   function create(terrain,spawn=terrain.spawn || {x:0,z:0,heading:0}){
     const x=spawn.x,z=spawn.z,normal=normalAt(terrain,x,z,vector(0,1,0));
     const heading=spawn.heading||0,forward=basis(normal,heading,vector());
-    return {
+    return tricks.init({
       position:vector(x,terrain.getHeight(x,z),z),velocity:vector(),normal,heading,
       grounded:true,lean:0,compression:0,fore:0,grab:0,pitch:Math.asin(forward.y),
       airtime:0,lastAirtime:0,spinRate:0,lastLanding:'',impact:0,balance:1,stumble:0,
@@ -48,7 +50,7 @@
       edge:0,turnRate:0,held:false,brakeSide:1,popAvailable:false,
       contactTime:1,airOriginY:0,apex:0,lastApex:0,landingCount:0,
       surface:terrain.getSurfaceType(x,z),_ahead:vector(),_behind:vector(),_forward:forward
-    };
+    });
   }
   // A convex roll cannot pull a ski downwards. Estimate normal acceleration
   // from the change in surface tangent across a ski-length footprint.
@@ -67,6 +69,7 @@
     const speed=mag(v);if(speed>.1)scale(v,Math.sqrt(Math.max(0,speed*speed+2*joulesPerKg))/speed);
   }
   function leave(s){
+    tricks.start(s);
     s.grounded=false;s.airtime=0;s.contactTime=0;s.airOriginY=s.position.y;s.apex=0;
     s.spinRate=s.turnRate*.55;s.popAvailable=true;s.landingEnergy=0;
   }
@@ -102,7 +105,8 @@
     s.contactTime+=dt;
     s.charge=input.charge&&s.stumble<.4?Math.min(1,s.charge+dt/0.70):0;
     s.edge=approach(s.edge,steer,6.8,dt);
-    const travel=speed>.28?Math.atan2(v.x,-v.z):s.heading;
+    let travel=speed>.28?Math.atan2(v.x,-v.z):s.heading;
+    if(s.switchStance&&speed>.28)travel=wrap(travel+Math.PI);
     const slip=wrap(s.heading-travel),edge=Math.abs(s.edge);
     const radius=20/(1+.48*s.fore)* (1-.25*edge);
     const yawLimit=gripLoad*material.edge/Math.max(3,speed);
@@ -173,20 +177,22 @@
     const incoming=mag(v);project(v,normal);
     const f=basis(normal,s.heading,s._forward);
     const tangentSpeed=mag(v);
-    const alignment=tangentSpeed>.4?Math.acos(clamp(dot(v,f)/tangentSpeed,-1,1)):0;
+    const faceAngle=tangentSpeed>.4?Math.acos(clamp(dot(v,f)/tangentSpeed,-1,1)):0;
+    const backwards=(s.switchTakeoff||Math.abs(s._style.yaw)>2.05)&&faceAngle>Math.PI-.76;
+    const alignment=backwards?Math.PI-faceAngle:faceAngle;
     const incidence=Math.atan2(normalSpeed,tangentSpeed);
-    const pitchError=Math.abs(wrap(s.pitch-Math.asin(f.y)));
+    const pitchError=Math.abs(wrap(s.pitch-(backwards?-1:1)*Math.asin(f.y)));
     const unsettled=Math.abs(s.spinRate);
     s.grounded=true;s.contactTime=0;s.popAvailable=false;s.charge=0;s.landingEnergy=0;
     if(s.airtime>.14){
       s.lastAirtime=s.airtime;s.lastApex=s.apex;s.lastNormalImpact=normalSpeed;
       s.lastLandingAlignment=alignment;s.lastLandingIncidence=incidence;s.landingCount++;
       const verticalHit=normalSpeed>14 || (normalSpeed>8.5&&incidence>.92);
-      const hard=verticalHit || (alignment>1.20&&incoming>4) || (unsettled>3.4&&incoming>3) || (pitchError>1.0&&incoming>5);
+      const hard=tricks.unfinished(s)||verticalHit || (alignment>1.20&&incoming>4) || (unsettled>3.4&&incoming>3) || (pitchError>1.0&&incoming>5);
       const absorbsImpact=normalSpeed<8.5 || (normalSpeed<11.4&&incidence<.53);
-      const clean=alignment<.48&&unsettled<1.9&&absorbsImpact&&pitchError<.56&&s.grab<.70;
+      const clean=tricks.status(s)<.43&&alignment<.48&&unsettled<1.9&&absorbsImpact&&pitchError<.56&&s.grab<.70;
       s.lastLanding=hard?'crash':clean?'clean':'skid';
-      s.impact=clamp(normalSpeed/10,.18,1);
+      s.switchStance=backwards&&!hard;s.impact=clamp(normalSpeed/10,.18,1);
       if(hard){scale(v,.35);s.stumble=1;s.balance=.1;s.flexEnergy=0}
       else if(!clean){scale(v,clamp(.92-.20*alignment-.036*unsettled,.53,.9));s.stumble=.26;s.balance=.57}
       else{
@@ -200,6 +206,7 @@
         s.balance=1;
       }
     }
+    tricks.finish(s,s.airtime>.14?s.lastLanding:'',s.airtime);
     s.airtime=0;s.spinRate=0;s.turnRate=0;s.grab*=.72;
     s.pitch=Math.asin(clamp(f.y,-1,1));
   }
@@ -207,12 +214,13 @@
     const v=s.velocity,p=s.position;
     if(released && s.popAvailable && s.airtime<.105 && s.charge>.065)pop(s);
     if(!input.charge||s.airtime>=.105)s.charge=0;
+    tricks.roll(s,input,dt);
     const tuck=input.grab?1:0;
     s.grab=approach(s.grab,tuck,9,dt);
-    const spin=clamp(input.spin??input.steer??0,-1,1);
+    const spin=s._style.chordSide?0:clamp(input.spin??input.steer??0,-1,1);
     const targetSpin=spin*(3.8+2.1*s.grab);
     s.spinRate=approach(s.spinRate,targetSpin,Math.abs(spin)>.04?4.1:3.5-1.95*s.grab,dt);
-    s.heading=wrap(s.heading+s.spinRate*dt);
+    s.heading=wrap(s.heading+s.spinRate*dt);s._style.yaw+=s.spinRate*dt;
     s.lean=approach(s.lean,spin*(.15+s.grab*.21),3.5,dt);
     s.compression=approach(s.compression,.20+.74*s.grab,8,dt);
     const v0y=v.y,drag=(.0032-.0009*s.grab)*mag(v);
@@ -248,7 +256,7 @@
   function safeguardBoundary(s,t){
     if(!Number.isFinite(t.min)||!Number.isFinite(t.max))return;
     const p=s.position,v=s.velocity;
-    const x=clamp(p.x,t.min,t.max),z=clamp(p.z,t.min,t.max);
+    const x=clamp(p.x,t.min,t.max),z=clamp(p.z,t.minZ??t.min,t.maxZ??t.max);
     if(x===p.x&&z===p.z)return;
     if(x!==p.x){p.x=x;v.x=0}if(z!==p.z){p.z=z;v.z=0}
     if(s.grounded)p.y=t.getHeight(p.x,p.z);
@@ -258,7 +266,7 @@
     s.fore=approach(s.fore,clamp(input.fore||0,-1,1),7,dt);
     s.impact*=Math.exp(-dt*5.2);s.stumble=Math.max(0,s.stumble-dt*.83);
     s.balance=Math.min(1,s.balance+dt*.70);
-    if(s.grounded)snowStep(s,input,dt,terrain,released);
+    if(s.grounded){s._style.groundFore=Math.sign(input.fore||0);snowStep(s,input,dt,terrain,released)}
     else airStep(s,input,dt,terrain,released);
     safeguardBoundary(s,terrain);
     s.speed=mag(s.velocity);s.slope=Math.acos(clamp(s.normal.y,0,1))*180/Math.PI;

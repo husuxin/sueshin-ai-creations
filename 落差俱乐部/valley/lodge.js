@@ -11,21 +11,24 @@
       [['W','S'],'调整前后重心。按住 W，低速撑杖、高速收身。'],
       [['Shift'],'横板搓雪制动。'],
       [['空格'],'长按预压，在坡唇松开起跳。'],
-      [['X','←','→'],'空中按 X 抓板，配合方向键转体，落地前松开收稳。']
+      [['X'],'单按 Indy。配 W / S 抓板头、板尾，配 A / D 做 Mute、Method。'],
+      [['A','D'],'空中转体 180° 可反脚着陆。反脚起跳并收稳享 ×1.5。侧板落上雪杆或箱子可磨行。']
     ],
     bike:[
       [['A','D'],'左右压弯，转向时留出出弯空间。'],
       [['W'],'踩踏加速，松开后沿当前惯性滑行。'],
       [['Shift'],'减速，前叉随制动受力下沉。'],
       [['空格'],'进坡前压车，坡唇松开，用避震回弹提速。'],
-      [['X','←','→'],'腾空按 X 甩尾，左右指定方向，落地前松开收车。']
+      [['X'],'单按或配 D 甩尾。配 W 转把、S 做 Superman、A 做 Toboggan。'],
+      [['S'],'干净落地后按住，抬前轮做 Manual。A / D 微调平衡。']
     ],
     skate:[
       [['A','D'],'倾斜板面转向，磨杆时左右微调平衡。'],
       [['W'],'反复蹬地，积攒进碗池或上杆所需的速度。'],
       [['Shift'],'降速调整进杆角度。'],
       [['空格'],'按住蓄力，松开做 Ollie；对准杆头起跳可接磨杆。'],
-      [['X'],'腾空时翻板。磨杆中按住再松开空格可提前跳离。']
+      [['X'],'单按或配 D 做 Kickflip。配 A 做 Heelflip，W 做 360 Flip，S 做 Pop Shuvit。'],
+      [['S'],'落地瞬间轻点，翘起板头做 Manual。左右纠平，再接下一根杆。']
     ]
   };
 
@@ -52,11 +55,12 @@
     const ink=active?'#33565b':colour;
     if(id==='street'&&terrain.park){
       // The long axis of the yard runs across this compact plan.
-      const project=p=>[6+(-716-p.z)*1.06,53-(p.x-4)*.61];
-      const bowl=terrain.park.bowl,centre=project(bowl);
+      const project=p=>[6+(-706-p.z)*.62,55-(p.x-4)*.22];
+      for(const bowl of [terrain.park.bowl,terrain.park.secondBowl]){
+      const centre=project(bowl);
       ctx.strokeStyle=ink;ctx.lineWidth=1.5;ctx.beginPath();
-      ctx.ellipse(centre[0],centre[1],bowl.rz*1.06,bowl.rx*.61,-.10,0,Math.PI*2);ctx.stroke();
-      ctx.lineWidth=3;
+      ctx.ellipse(centre[0],centre[1],bowl.rz*.62,bowl.rx*.22,-.10,0,Math.PI*2);ctx.stroke();}
+      ctx.lineWidth=2;
       for(const rail of terrain.park.rails){
         ctx.beginPath();
         for(let i=0;i<=12;i++){
@@ -97,9 +101,10 @@
     let mode='free',gear='ski',guideGear='ski',returnFocus=null;
     const paths=new Map((actions.routes||[]).map(route=>[route.id,[route.spawn,...route.points]]));
     const terrain=globalThis.ValleyTerrain;
+    paths.set('timber',paths.get('longwood'));
     if(terrain){
-      const start=terrain.spawn,bowl=terrain.park.bowl;
-      const free=[start,...terrain.park.guide,bowl];paths.set('free',free);
+      const start=terrain.peaks[0],bowl=terrain.park.bowl;
+      const free=[start,...terrain.trails[0].points.slice(1),...terrain.park.forestGuide,...terrain.park.guide,bowl];paths.set('free',free);
     }
 
     function paintModes(){

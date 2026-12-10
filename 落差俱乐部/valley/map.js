@@ -3,8 +3,9 @@
   'use strict';
   const byId=id=>document.getElementById(id),clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
   function relief(T,terrain){
-    const extent=terrain.max-terrain.min,parts=144,step=extent/parts;
-    const geometry=new T.PlaneGeometry(extent,extent,parts,parts);geometry.rotateX(-Math.PI/2);
+    const extent=terrain.max-terrain.min,zMin=terrain.minZ??terrain.min,zMax=terrain.maxZ??terrain.max;
+    const depth=zMax-zMin,parts=144,step=extent/parts,rows=Math.round(depth/step);
+    const geometry=new T.PlaneGeometry(extent,depth,parts,rows);geometry.rotateX(-Math.PI/2);geometry.translate(0,0,(zMin+zMax)/2);
     const p=geometry.attributes.position;
     for(let i=0;i<p.count;i++)p.setY(i,terrain.getHeight(p.getX(i),p.getZ(i)));
     geometry.computeVertexNormals();
@@ -22,10 +23,10 @@
     });
     const surface=new T.Mesh(geometry,mat);
     const coords=[],index=[];
-    for(let i=0;i<=parts;i++)coords.push([terrain.min+i*step,terrain.min]);
-    for(let i=1;i<=parts;i++)coords.push([terrain.max,terrain.min+i*step]);
-    for(let i=1;i<=parts;i++)coords.push([terrain.max-i*step,terrain.max]);
-    for(let i=1;i<parts;i++)coords.push([terrain.min,terrain.max-i*step]);
+    for(let i=0;i<=parts;i++)coords.push([terrain.min+i*step,zMin]);
+    for(let i=1;i<=rows;i++)coords.push([terrain.max,zMin+i*step]);
+    for(let i=1;i<=parts;i++)coords.push([terrain.max-i*step,zMax]);
+    for(let i=1;i<rows;i++)coords.push([terrain.min,zMax-i*step]);
     const rim=[];
     coords.forEach(([x,z],i)=>{rim.push(x,terrain.getHeight(x,z),z,x,-35,z);
       const a=i*2,b=(a+2)%(coords.length*2);index.push(a,b,a+1,b,b+1,a+1);});
@@ -36,22 +37,34 @@
   function create(T,terrain,game,depart){
     const dialog=byId('atlas'),plate=byId('map-plate'),pins=byId('map-pins'),pointers=new Map();
     const routes=game.routes.map(r=>({id:r.id,name:r.name,route:r,spawn:r.spawn,color:r.color,detail:r.description}));
-    function site(id,name,x,z,heading,detail){return {id,name,color:'#6c7662',spawn:{x,z,heading},detail}}
+    function site(id,name,x,z,heading,detail,gear='ski'){return {id,name,color:'#6c7662',spawn:{x,z,heading,gear},detail}}
     function downhill(x,z){const n=terrain.getNormal(x,z);return Math.atan2(n.x,-n.z)}
-    const peaks=[
-      site('ridge','主雪脊',terrain.spawn.x,terrain.spawn.z,terrain.spawn.heading,'沿主谷下滑，可以直上桌台，也可以从两侧绕过。'),
+    const park=terrain.park,zMin=terrain.minZ??terrain.min,zMax=terrain.maxZ??terrain.max;
+    const peaks=terrain.peaks.map((p,i)=>site(p.id,p.name,p.x,p.z,p.heading,i?'横切入冰斗，沿支线重新汇入主谷。':'从最高出发点经三条互通滑线一路下到镇底。'));
+    const features=[
+      site('ridge','旧雪脊双台',terrain.spawn.x,terrain.spawn.z,terrain.spawn.heading,'青线标出两座桌台的坡唇。'),
       site('bowl','东侧雪碗',terrain.cirqueSpawn.x,terrain.cirqueSpawn.z,terrain.cirqueSpawn.heading,'从碗壁切入野雪，顺落坡方向出弯。'),
-      site('west-peak','西侧山峰',-819,531,downhill(-819,531),'山脊向谷内收窄，可自行选择下山方向。'),
-      site('east-peak','东侧山峰',679,629,downhill(679,629),'从高点向内横切，俯瞰整座雪谷。')
+      ...terrain.trails.map(trail=>{
+        const z={boulevard:2180,cirques:1950,freestyle:1280}[trail.id];
+        const i=trail.points.reduce((best,p,i,list)=>Math.abs(p.z-z)<Math.abs(list[best].z-z)?i:best,0);
+        const p=trail.points[i],next=trail.points[Math.min(i+1,trail.points.length-1)];
+        return {...site('branch-'+trail.id,trail.name,p.x,p.z,Math.atan2(next.x-p.x,p.z-next.z),'沿图上的支线下坡，可在鞍部换线。'),color:trail.color};
+      }),
+      site('snowpark','雪上双杆',park.snowRails[0].points[0].x,park.snowRails[0].points[0].z+49,0,'从引道蓄力起跳，压上宽箱或下倾铁杆，再用 A / D 纠正平衡。'),
+      site('halfpipe','U 型雪槽',park.halfpipe.x,park.halfpipe.z+park.halfpipe.length*.45,0,'横切槽壁起跳，松开翻转键收平，再落回槽内。'),
+      {id:'trailhead',name:'栈桥长林道',color:'#b26743',spawn:{...park.forestSpawn,gear:'bike'},detail:'沿林道压过护墙、木飞包与栈桥。'},
+      {id:'eastplaza',name:'东埠双层广场',color:'#aa7c59',spawn:{x:168,z:-727,heading:0,gear:'skate'},detail:'磨过东埠连续扶手，再转向东侧深碗。'},
+      {id:'eastbowl',name:'东埠深碗',color:'#997156',spawn:{x:park.secondBowl.x,z:park.secondBowl.z+park.secondBowl.rz+3,heading:0,gear:'skate'},detail:'从碗唇滑入，借对侧弧面起跳。'},
+      {id:'plaza',name:'山脚街区',color:'#af8939',spawn:{...park.skateSpawn,gear:'skate'},detail:'连接台阶、磨杆和碗池，落地轻点 S 用 Manual 接下一招。'}
     ];
-    const park=terrain.park;
-    peaks.push(
-      {id:'trailhead',name:'松针林道',color:'#b26743',spawn:{...park.bikeSpawn,gear:'bike'},detail:'沿泥土护墙出弯，经过木飞包和浅水碎石，一路骑进山脚。'},
-      {id:'plaza',name:'山脚街区',color:'#af8939',spawn:{...park.skateSpawn,gear:'skate'},detail:'从街口蹬地，沿台阶扶手磨行，或转向碗池。'}
-    );
+    const stations=ValleyCableway.stations(terrain);
+    for(const station of stations.filter(s=>!s.terminal)){
+      features.push({...site('lift-'+station.id,station.name,station.x,station.z,station.heading||0,'到站按 F 上车，从吊厢里俯瞰山谷。',null),color:'#527a88'});
+    }
+    peaks.push(...features);
     let scene,camera,surface,selected=peaks[0],custom=null,open=false,dirty=true,player={x:0,y:0,z:820};
     let yaw=2.84,tilt=.76,zoom=1,dragged=false,startX=0,startY=0,lastFocus;
-    const mapFocus=new T.Vector3(0,350,0),temp=new T.Vector3(),ray=new T.Raycaster(),pick=new T.Vector2();
+    const mapFocus=new T.Vector3(0,460,(zMax+zMin)/2),temp=new T.Vector3(),ray=new T.Raycaster(),pick=new T.Vector2();
     function markDirty(){dirty=true}
     const all=[...routes,...peaks];
     const buttons=new Map(),pinButtons=new Map();
@@ -80,7 +93,9 @@
       scene=new T.Scene();scene.background=new T.Color(0xebe9de);
       camera=new T.OrthographicCamera(-1400,1400,1400,-1400,1,11000);
       const land=relief(T,terrain);surface=land.surface;scene.add(surface,land.bevel);
-      for(const {route:r} of routes){
+      const lines=[...terrain.trails,{color:'#977859',points:park.forestGuide},...routes.map(entry=>entry.route)];
+      lines.push({color:'#688e97',points:stations});
+      for(const r of lines){
         const samples=r.points,spine=[];
         for(let i=1;i<samples.length;i++){
           const a=samples[i-1],b=samples[i],n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)/7));
@@ -103,9 +118,9 @@
       }
     }
     function setupCamera(w,h){
-      const a=w/Math.max(1,h),half=Math.max(1235,1500/a)/zoom;
+      const a=w/Math.max(1,h),half=Math.max((zMax-zMin)*.53,Math.max(1540,(zMax-zMin)*.56)/a)/zoom;
       camera.left=-half*a;camera.right=half*a;camera.top=half;camera.bottom=-half;camera.updateProjectionMatrix();
-      const r=4200*Math.cos(tilt);camera.position.set(r*Math.sin(yaw),mapFocus.y+4200*Math.sin(tilt),r*Math.cos(yaw));
+      const r=5800*Math.cos(tilt);camera.position.set(r*Math.sin(yaw),mapFocus.y+5800*Math.sin(tilt),mapFocus.z+r*Math.cos(yaw));
       camera.lookAt(mapFocus);camera.updateMatrixWorld();
     }
     function project(node,item,w,h){
@@ -144,8 +159,8 @@
       pick.set((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2);
       ray.setFromCamera(pick,camera);const hits=ray.intersectObject(surface);
       if(!hits.length)return;
-      const x=clamp(hits[0].point.x,terrain.min+5,terrain.max-5),z=clamp(hits[0].point.z,terrain.min+5,terrain.max-5);
-      custom=site('custom','自选出发点',x,z,downhill(x,z),'从选中的雪面出发，板头朝向当地落坡方向。');select(custom);
+      const x=clamp(hits[0].point.x,terrain.min+5,terrain.max-5),z=clamp(hits[0].point.z,zMin+5,zMax-5);
+      custom=site('custom','自选出发点',x,z,downhill(x,z),'从选中的雪面出发，板头朝向当地落坡方向。',null);select(custom);
     }
     const distance=()=>{const [a,b]=pointers.values();return a&&b?Math.hypot(a.x-b.x,a.y-b.y):0};
     function scale(value){zoom=clamp(value,.72,2.8);dirty=true}

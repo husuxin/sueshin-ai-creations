@@ -8,6 +8,10 @@
       {x:terrain.mainX(-128),z:-128,name:'林道接驳',boards:[[-1,'主谷雪道'],[1,'松针林道']]},
       {x:terrain.park.trailX(-673),z:-673,name:'山脚路口',boards:[[1,'站前广场'],[-1,'锯木场']]}
     ];
+    if(terrain.peaks){
+      forks.push({x:terrain.mainX(2020),z:2020,name:'双峰分流',boards:[[-1,'野雪冰斗'],[1,'刃线公园']]},
+        {x:terrain.mainX(1680),z:1680,name:'鞍部换线',boards:[[-1,'云杉猫跳'],[1,'技巧公园']]});
+    }
     const jumps=[...terrain.lips,...terrain.park.jumps.map((p,i)=>({...p,name:i===0?'林道木飞包':'林间木跳台'}))];
     return {forks,jumps};
   }
@@ -67,16 +71,18 @@
     const lettering=new T.Mesh(g,paint);lettering.receiveShadow=true;scene.add(lettering);
   }
   function routeChart(terrain,routes){
-    const map=document.createElement('canvas'),size=600;map.width=map.height=size;
+    const map=document.createElement('canvas'),size=600;map.width=size;const zMin=terrain.minZ??terrain.min,zMax=terrain.maxZ??terrain.max;
+    map.height=Math.round(size*(zMax-zMin)/(terrain.max-terrain.min));
     const ctx=map.getContext('2d'),scale=size/(terrain.max-terrain.min);
-    const point=v=>(v-terrain.min)*scale;
-    ctx.fillStyle='#17342f';ctx.fillRect(0,0,size,size);
+    const point=v=>(v-terrain.min)*scale,pointZ=v=>(v-zMin)*scale;
+    ctx.fillStyle='#17342f';ctx.fillRect(0,0,map.width,map.height);
     // Marching contour segments on a 12.5 m grid. Rasterise once for the small field map.
     const step=12.5,count=Math.round((terrain.max-terrain.min)/step)+1;
-    const heights=new Float32Array(count*count);
-    for(let j=0;j<count;j++)for(let i=0;i<count;i++)heights[j*count+i]=terrain.getHeight(terrain.min+i*step,terrain.min+j*step);
+    const rows=Math.round((zMax-zMin)/step)+1;
+    const heights=new Float32Array(count*rows);
+    for(let j=0;j<rows;j++)for(let i=0;i<count;i++)heights[j*count+i]=terrain.getHeight(terrain.min+i*step,zMin+j*step);
     ctx.strokeStyle='#426057';ctx.lineWidth=.38;ctx.beginPath();
-    for(let j=0;j<count-1;j++)for(let i=0;i<count-1;i++){
+    for(let j=0;j<rows-1;j++)for(let i=0;i<count-1;i++){
       const a=j*count+i,h=[heights[a],heights[a+1],heights[a+count+1],heights[a+count]];
       const xs=[i,i+1,i+1,i],zs=[j,j,j+1,j+1];
       for(let level=Math.ceil(Math.min(...h)/30)*30;level<=Math.max(...h);level+=30){
@@ -92,13 +98,15 @@
     ctx.stroke();ctx.lineJoin='round';ctx.lineCap='round';
     function line(points,color,width){
       ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();
-      points.forEach((p,i)=>{if(!i)ctx.moveTo(point(p.x),point(p.z));else ctx.lineTo(point(p.x),point(p.z))});ctx.stroke();
+      points.forEach((p,i)=>{if(!i)ctx.moveTo(point(p.x),pointZ(p.z));else ctx.lineTo(point(p.x),pointZ(p.z))});ctx.stroke();
     }
     for(const [f,from,to] of [[terrain.mainX,930,-180],[terrain.forkX,450,-405],[terrain.park.trailX,-168,-693]]){
       const path=[];for(let z=from;z>to;z-=8)path.push({x:f(z),z});line(path,'#bdcbb8',1.25);
     }
-    for(const r of routes)line(r.points,r.color,1.05);
-    return {map,scale,point};
+    for(const r of [...(terrain.trails||[]),...routes])line(r.points,r.color,1.05);
+    if(terrain.park.forestGuide)line(terrain.park.forestGuide,'#bb9774',1.4);
+    if(globalThis.ValleyCableway)line(ValleyCableway.stations(terrain),'#8fa8b1',.7);
+    return {map,scale,point,pointZ};
   }
   function upcoming(jumps,s,height){
     let next=null,best=Infinity;
@@ -121,7 +129,7 @@
     const canvas=document.createElement('canvas');canvas.width=330;canvas.height=168;canvas.setAttribute('aria-hidden','true');
     const caption=document.createElement('span');container.append(canvas,caption);document.getElementById('hud').append(container);
     const ctx=canvas.getContext('2d'),key='sueshin.valley.first-ride.seconds.v1';
-    let elapsed=0,stored=0,wait=0,hint='',hintState='',shown=false;
+    let elapsed=0,stored=0,wait=0,hint='',hintState='',shown=false,trailName='';
     try{elapsed=Math.min(30,Math.max(0,Number(localStorage.getItem(key))||0))}catch{}
     stored=Math.floor(elapsed/5);
     function reset(){wait=0;hint=hintState='';container.classList.remove('visible');shown=false}
@@ -133,6 +141,16 @@
       if(wait>0)return hint;
       wait=.13;
       const p=s.position,active=info.active,jump=upcoming(jumps,s,terrain.getHeight);
+      trailName='';
+      let lateral=42;
+      for(const trail of terrain.trails||[]){
+        const points=trail.points;
+        if(p.z>points[0].z||p.z<points[points.length-1].z)continue;
+        const spacing=points[0].z-points[1].z;
+        const i=Math.min(points.length-2,Math.floor((points[0].z-p.z)/spacing)),a=points[i],b=points[i+1];
+        const x=a.x+(b.x-a.x)*(p.z-a.z)/(b.z-a.z),d=Math.abs(x-p.x);
+        if(d<lateral){lateral=d;trailName=trail.name}
+      }
       let nearest=null,best=Infinity;
       for(const item of markers){
         const d=distance(item,p);if(d<best){best=d;nearest=item}
@@ -148,7 +166,7 @@
         const zoom=Math.min(1.1,(w/2-14)/Math.max(1,Math.abs(mark.x-p.x)),(h/2-14)/Math.max(1,Math.abs(mark.z-p.z)));
         const rad=w/(2*zoom);
         ctx.fillStyle='#17342f';ctx.fillRect(0,0,w,h);
-        ctx.drawImage(chart.map,chart.point(p.x-rad),chart.point(p.z-h/(2*zoom)),2*rad*chart.scale,h/zoom*chart.scale,0,0,w,h);
+        ctx.drawImage(chart.map,chart.point(p.x-rad),chart.pointZ(p.z-h/(2*zoom)),2*rad*chart.scale,h/zoom*chart.scale,0,0,w,h);
         const px=w*.5+(mark.x-p.x)*zoom,py=h*.5+(mark.z-p.z)*zoom;
         ctx.strokeStyle='#edbf72';ctx.lineWidth=2;ctx.beginPath();ctx.arc(px,py,5,0,2*Math.PI);ctx.stroke();
         ctx.save();ctx.translate(w/2,h/2);ctx.rotate(s.heading);ctx.fillStyle='#fff8dd';ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(6,6);ctx.lineTo(0,3);ctx.lineTo(-6,6);ctx.closePath();ctx.fill();ctx.restore();
@@ -168,7 +186,7 @@
       }
       return hint;
     }
-    return {update,reset};
+    return {update,reset,get trailName(){return trailName}};
   }
   globalThis.ValleyNav={create,buildSigns,landmarks,upcoming};
 })();

@@ -10,12 +10,12 @@
   // The relief grid uses the same triangle diagonal as the collision field. It
   // is used only by the renderer and never writes to the terrain's contact data.
   function snowpack(terrain,trees){
-    const data=terrain.getMeshData(),n=data.segments+1,step=data.spacing,origin=data.min;
-    const reliefGrid=new Float32Array(n*n),reliefNormals=new Float32Array(n*n*3);
-    for(let iz=0;iz<n;iz++)for(let ix=0;ix<n;ix++){
+    const data=terrain.getMeshData(),n=data.segments+1,rows=(data.segmentsZ??data.segments)+1,step=data.spacing,origin=data.min,originZ=terrain.minZ??origin;
+    const reliefGrid=new Float32Array(n*rows),reliefNormals=new Float32Array(n*rows*3);
+    for(let iz=0;iz<rows;iz++)for(let ix=0;ix<n;ix++){
       const i=iz*n+ix;
       if(data.surfaceIds[i]>1)continue;
-      const x=origin+ix*step,z=origin+iz*step,g=data.grooming[i],ny=data.normals[3*i+1];
+      const x=origin+ix*step,z=originZ+iz*step,g=data.grooming[i],ny=data.normals[3*i+1];
       const retained=smooth(.819,.91,ny),wild=1-smooth(.15,.89,g);
       const wind=x*.43+z*.32+1.9*Math.sin(z*.044-x*.035)+1.6*Math.sin(x*.076+z*.013);
       const crest=(.5+.5*Math.cos(wind))**3;
@@ -30,25 +30,25 @@
       if(terrain.getSurfaceType(stem.x,stem.z)!=='powder')continue;
       const radius=3.0+.16*stem.h,height=.25+.025*stem.h;
       const x0=Math.max(0,Math.floor((stem.x-radius-origin)/step)),x1=Math.min(n-1,Math.ceil((stem.x+radius-origin)/step));
-      const z0=Math.max(0,Math.floor((stem.z-radius-origin)/step)),z1=Math.min(n-1,Math.ceil((stem.z+radius-origin)/step));
+      const z0=Math.max(0,Math.floor((stem.z-radius-originZ)/step)),z1=Math.min(rows-1,Math.ceil((stem.z+radius-originZ)/step));
       for(let iz=z0;iz<=z1;iz++)for(let ix=x0;ix<=x1;ix++){
         const i=iz*n+ix;if(data.surfaceIds[i]!==1)continue;
-        const dx=origin+ix*step-stem.x-.45,dz=origin+iz*step-stem.z-.24;
+        const dx=origin+ix*step-stem.x-.45,dz=originZ+iz*step-stem.z-.24;
         const l=(.84*dx+.54*dz)/radius,w=(.84*dz-.54*dx)/(radius*.80);
         const cap=Math.max(0,1-l*l-w*w);
         reliefGrid[i]+=height*cap*cap;
       }
     }
-    for(let iz=0;iz<n;iz++)for(let ix=0;ix<n;ix++){
-      const i=iz*n+ix,k=i*3,x0=Math.max(0,ix-1),x1=Math.min(n-1,ix+1),z0=Math.max(0,iz-1),z1=Math.min(n-1,iz+1);
+    for(let iz=0;iz<rows;iz++)for(let ix=0;ix<n;ix++){
+      const i=iz*n+ix,k=i*3,x0=Math.max(0,ix-1),x1=Math.min(n-1,ix+1),z0=Math.max(0,iz-1),z1=Math.min(rows-1,iz+1);
       const gx=(reliefGrid[iz*n+x1]-reliefGrid[iz*n+x0])/((x1-x0)*step);
       const gz=(reliefGrid[z1*n+ix]-reliefGrid[z0*n+ix])/((z1-z0)*step);
       const y=data.normals[k+1],nx=data.normals[k]-gx*y,nz=data.normals[k+2]-gz*y,inv=1/Math.hypot(nx,y,nz);
       reliefNormals[k]=nx*inv;reliefNormals[k+1]=y*inv;reliefNormals[k+2]=nz*inv;
     }
     function relief(x,z){
-      const gx=clamp((x-origin)/step,0,n-1),gz=clamp((z-origin)/step,0,n-1);
-      const ix=Math.min(Math.floor(gx),n-2),iz=Math.min(Math.floor(gz),n-2),a=gx-ix,b=gz-iz,i=iz*n+ix;
+      const gx=clamp((x-origin)/step,0,n-1),gz=clamp((z-originZ)/step,0,rows-1);
+      const ix=Math.min(Math.floor(gx),n-2),iz=Math.min(Math.floor(gz),rows-2),a=gx-ix,b=gz-iz,i=iz*n+ix;
       return reliefGrid[i]*(1-Math.max(a,b))+reliefGrid[i+(a>=b?1:n)]*Math.abs(a-b)+reliefGrid[i+n+1]*Math.min(a,b);
     }
     let sink=0;
@@ -99,8 +99,9 @@
   }
   function makeHistory(T,terrain,renderer){
     const tileCount=Math.ceil((terrain.max-terrain.min)/tileMeters),slots=slotsAcross*slotsAcross;
+    const zOrigin=terrain.minZ??terrain.min,rows=Math.ceil(((terrain.maxZ??terrain.max)-zOrigin)/tileMeters);
     const packed=renderer?.capabilities.isWebGL2,channels=packed?2:4,format=packed?T.RGFormat:T.RGBAFormat;
-    const tableData=new Uint8Array(tileCount*tileCount*4),table=texture(T,tableData,tileCount,tileCount,T.RGBAFormat,T.NearestFilter);
+    const tableData=new Uint8Array(tileCount*rows*4),table=texture(T,tableData,tileCount,rows,T.RGBAFormat,T.NearestFilter);
     const atlasSize=tilePixels*slotsAcross;
     const atlas=texture(T,new Uint8Array(atlasSize*atlasSize*channels),atlasSize,atlasSize,format,T.LinearFilter);
     const upload=texture(T,null,tilePixels,tilePixels,format,T.LinearFilter),destination=new T.Vector2();
@@ -142,17 +143,17 @@
       const dx=x1-x0,dz=z1-z0,lengthSq=dx*dx+dz*dz;
       if(lengthSq<.0004||press<.10)return;
       const minX=Math.floor((Math.min(x0,x1)-radius-terrain.min)/texelMeters);
-      const minZ=Math.floor((Math.min(z0,z1)-radius-terrain.min)/texelMeters);
+      const minZ=Math.floor((Math.min(z0,z1)-radius-zOrigin)/texelMeters);
       const maxX=Math.ceil((Math.max(x0,x1)+radius-terrain.min)/texelMeters);
-      const maxZ=Math.ceil((Math.max(z0,z1)+radius-terrain.min)/texelMeters);
+      const maxZ=Math.ceil((Math.max(z0,z1)+radius-zOrigin)/texelMeters);
       const xFirst=clamp(Math.floor(minX/tilePixels),0,tileCount-1),xLast=clamp(Math.floor(maxX/tilePixels),0,tileCount-1);
-      const zFirst=clamp(Math.floor(minZ/tilePixels),0,tileCount-1),zLast=clamp(Math.floor(maxZ/tilePixels),0,tileCount-1);
+      const zFirst=clamp(Math.floor(minZ/tilePixels),0,rows-1),zLast=clamp(Math.floor(maxZ/tilePixels),0,rows-1);
       for(let tz=zFirst;tz<=zLast;tz++)for(let tx=xFirst;tx<=xLast;tx++){
         const tile=getTile(tx,tz),data=tile.data;
         const xBegin=Math.max(minX,tx*tilePixels),xEnd=Math.min(maxX,(tx+1)*tilePixels-1);
         const zBegin=Math.max(minZ,tz*tilePixels),zEnd=Math.min(maxZ,(tz+1)*tilePixels-1);
         for(let iz=zBegin;iz<=zEnd;iz++)for(let ix=xBegin;ix<=xEnd;ix++){
-          const x=terrain.min+(ix+.5)*texelMeters-x0,z=terrain.min+(iz+.5)*texelMeters-z0;
+          const x=terrain.min+(ix+.5)*texelMeters-x0,z=zOrigin+(iz+.5)*texelMeters-z0;
           const t=clamp((x*dx+z*dz)/lengthSq,0,1);
           const rx=x-t*dx,rz=z-t*dz,r=Math.sqrt(rx*rx+rz*rz)/radius;
           if(r>=1)continue;
@@ -184,11 +185,11 @@
     function update(s){
       if(!renderer)return;
       clock++;
-      const p=s.position,cx=Math.floor((p.x-terrain.min)/tileMeters),cz=Math.floor((p.z-terrain.min)/tileMeters);
+      const p=s.position,cx=Math.floor((p.x-terrain.min)/tileMeters),cz=Math.floor((p.z-zOrigin)/tileMeters);
       if(cx!==oldCellX||cz!==oldCellZ){
         // Recover old crossings on return, including after a long detour. A small neighbourhood
         // avoids pushing the trails under the skier out of the GPU cache.
-        for(let z=Math.max(0,cz-3);z<=Math.min(tileCount-1,cz+3);z++){
+        for(let z=Math.max(0,cz-3);z<=Math.min(rows-1,cz+3);z++){
           for(let x=Math.max(0,cx-3);x<=Math.min(tileCount-1,cx+3);x++){
             const tile=entries.get(z*tileCount+x);if(tile)makeResident(tile);
           }
@@ -218,7 +219,7 @@
       }
       last=current;flush();
     }
-    return {atlas,table,tileCount,update,reset};
+    return {atlas,table,tileCount,rows,update,reset};
   }
 
   // Rubber is baked once in yard coordinates. The broad paired tracks belong to
@@ -284,7 +285,7 @@
     varying float snowGroom;
     uniform sampler2D weatheringMap,stoneColour,stoneRelief,trackPages,trackHeight,trailColour,trailRelief,needleCover,tyreMap,jointedRock;
     uniform vec3 crystalSun,crystalColour,wetHorizon;
-    uniform float crystalStrength,mapTiles,mapMin;
+    uniform float crystalStrength;uniform vec2 mapTiles,mapMin;
     float flNoise(vec2 p){return texture2D(weatheringMap,p/128.).r;}
     vec3 flHash3(vec2 cell){
       vec3 p=fract(vec3(cell.xyx)*vec3(.1031,.11369,.13787));
@@ -306,7 +307,7 @@
       weatheringMap:{value:noise},stoneColour:{value:grey},
       stoneRelief:{value:flat},trailColour:{value:grey},trailRelief:{value:flat},needleCover:{value:forestLitter(T)},trackPages:{value:tracks.table},trackHeight:{value:tracks.atlas},
       crystalSun:{value:new T.Vector3(-.5,.24,-.72).normalize()},crystalColour:{value:new T.Color(0xffdba5)},
-      crystalStrength:{value:1},mapTiles:{value:tracks.tileCount},mapMin:{value:terrain.min},
+      crystalStrength:{value:1},mapTiles:{value:new T.Vector2(tracks.tileCount,tracks.rows)},mapMin:{value:new T.Vector2(terrain.min,terrain.minZ??terrain.min)},
       tyreMap:{value:yardRubber(T)},jointedRock:{value:brokenRock(T)},wetHorizon:{value:new T.Color(0x969ead)}
     };
     // Immutable WebGL texture storage must see the decoded scan's real dimensions on first upload.

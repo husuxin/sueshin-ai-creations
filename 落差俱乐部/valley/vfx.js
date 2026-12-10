@@ -137,7 +137,7 @@
       let n=0;const normal={};
       for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){
         const ix=cx+i,iz=cz+j,seed=hash(ix,iz,127),x=(ix+.16+.68*seed)*cell,z=(iz+.18+.63*hash(ix,iz,379))*cell;
-        if(x<terrain.min||z<terrain.min||x>terrain.max||z>terrain.max)continue;
+        if(x<terrain.min||z<(terrain.minZ??terrain.min)||x>terrain.max||z>(terrain.maxZ??terrain.max))continue;
         const surface=terrain.getSurfaceType(x,z),y=terrain.getHeight(x,z);
         if(y<395||surface!=='powder'&&surface!=='groomed')continue;
         const lee=terrain.getHeight(x+13,z+6),windward=terrain.getHeight(x-13,z-6);

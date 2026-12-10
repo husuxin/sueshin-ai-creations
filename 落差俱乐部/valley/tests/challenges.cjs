@@ -62,12 +62,13 @@ function firstJump(spinTime){
     const z=sk.position.z,air=sk.airtime;
     physics.step(sk,{charge:z>667&&z<709,grab:air>.02&&air<1.8,spin:air>.12&&air<.12+spinTime?1:0},h,terrain);
     game.step(sk,h);degrees=Math.max(degrees,game.info.spin);
-    if(sk.landingCount)return {degrees,land:sk.lastLanding,score:game.info.runScore};
+    if(sk.landingCount)return {degrees,land:sk.lastLanding,reverse:sk.switchStance,score:game.info.runScore};
   }
   assert.fail('Expected a landing at the first tabletop');
 }
-const turn=firstJump(.78),crash=firstJump(1.3);
+const turn=firstJump(.78),crash=firstJump(1.1),reverse=firstJump(1.3);
 assert.ok(turn.degrees>350&&turn.degrees<375);assert.equal(turn.land,'clean');assert.ok(turn.score>900);
+assert.equal(reverse.land,'clean');assert.equal(reverse.reverse,true);
 assert.equal(crash.land,'crash');assert.equal(crash.score,0);
 
 // Gate crossings are directional; placing the skier at the gate, resetting or leaving

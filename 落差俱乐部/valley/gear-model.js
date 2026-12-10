@@ -119,11 +119,12 @@
     f.bar(frame,p.cream,[0,.754,.169],[0,.769,.077],.041,true);
     f.bar(frame,p.carbon,seat,[0,.92,.277],.019,true);f.oval(frame,p.carbon,[0,.933,.232],[.082,.033,.134]);
     f.bar(frame,p.carbon,top,[0,.924,-.454],.02,true);
-    f.pipe(frame,p.carbon,[[-.344,.958,-.46],[-.21,.94,-.477],[-.095,.899,-.49],[.095,.899,-.49],[.21,.94,-.477],[.344,.958,-.46]],.014,true);
+    const bars=f.bone('Rotating handlebar',frame);
+    f.pipe(bars,p.carbon,[[-.344,.958,-.46],[-.21,.94,-.477],[-.095,.899,-.49],[.095,.899,-.49],[.21,.94,-.477],[.344,.958,-.46]],.014,true);
     for(const s of [-1,1]){
-      f.bar(frame,0x494a42,[s*.236,.943,-.474],[s*.352,.958,-.46],.021);
-      f.pipe(frame,p.carbon,[[s*.232,.943,-.47],[s*.16,.945,-.60],[s*.05,.715,-.52],[s*.066,.56,-.55]],.004);
-      f.bar(frame,p.alloy,[s*.208,.936,-.48],[s*.292,.915,-.53],.006,true);
+      f.bar(bars,0x494a42,[s*.236,.943,-.474],[s*.352,.958,-.46],.021);
+      f.pipe(bars,p.carbon,[[s*.232,.943,-.47],[s*.16,.945,-.60],[s*.05,.715,-.52],[s*.066,.56,-.55]],.004);
+      f.bar(bars,p.alloy,[s*.208,.936,-.48],[s*.292,.915,-.53],.006,true);
     }
     // Rear coilover, trunnion plates and stanchions have separate reflective surfaces.
     f.bar(frame,p.alloy,[0,.628,.146],[0,.45,-.027],.013,true);
@@ -151,7 +152,7 @@
       for(const z of [-.034,.034])f.bar(pedal,p.alloy,[-.041,.014,z],[.041,.014,z],.003,true);
       cranks.push(crank);pedals.push(pedal);
     }
-    return {rig,frame,wheels,links,cranks,pedals};
+    return {rig,frame,bars,wheels,links,cranks,pedals};
   }
 
   function makeBoard(T,f){
@@ -235,32 +236,41 @@
         forward.y=-(up.x*forward.x+up.z*forward.z)/Math.max(.13,up.y);forward.normalize();right.crossVectors(forward,up).normalize();
       }
       root.quaternion.setFromRotationMatrix(axes.makeBasis(right,up,back.copy(forward).negate()));
+      if(s.airFlip)ValleyTricks.orient(root,s,aim);
+      const manual=clamp(s.manual||0,0,1),pivot=bike?.64:.19;
+      if(manual>0){root.translateZ(pivot);root.rotateX(manual*(bike?.48:.28));root.translateZ(-pivot)}
       if(!bike)deckSurface.copy(root.quaternion);
       const down=tumble.apply(root,s,dt),fallSide=s.wipeSide<0?-1:1;
       const whip=air?(s.whip||0):0,bank=s.grinding?(s.railBalance||0)*.19:lean;
       const roll=air?(s.boardRoll||0):0,lift=air?Math.sin(clamp((s.airtime||0)*8,0,Math.PI)):0;
+      const trickPose=s.trickPose||0,superman=s.trickId===8?trickPose:0,toboggan=s.trickId===9?trickPose:0;
       if(bike){
         const front=clamp(s.frontTravel||0,0,1),rear=clamp(s.rearTravel||0,0,1);
-        cycle.rig.rotation.set(0,.79*whip+fallSide*.17*down,-.73*bank+fallSide*.12*down,'YXZ');cycle.rig.updateMatrix();
+        cycle.rig.rotation.set(.13*toboggan,.79*whip+.29*toboggan+fallSide*.17*down,-.73*bank-.53*toboggan+fallSide*.12*down,'YXZ');cycle.rig.updateMatrix();
         cycle.frame.position.set(0,-.068*(front+rear),0);cycle.frame.rotation.x=(rear-front)*.105;cycle.frame.updateMatrix();
         wheelAngle=(wheelAngle-(s.speed||0)*dt/.36)%tau;
         const steer=clamp(s.turnRate||0,-1.8,1.8)*.15+.16*whip;
+        const barYaw=(s.barSpin||0)+.36*toboggan;
+        cycle.bars.rotation.y=barYaw;
+        // The bars are authored in frame coordinates. Rotate about the stem.
+        cycle.bars.position.set(.46*Math.sin(barYaw),0,.46*(Math.cos(barYaw)-1));
+        cycle.bars.updateMatrix();
         for(let i=0;i<2;i++){
-          const wheel=cycle.wheels[i];wheel.position.set(0,.36,i===0?-.64:.64);wheel.rotation.set(wheelAngle,i===0?steer:0,0,'YXZ');
+          const wheel=cycle.wheels[i];wheel.position.set(0,.36,i===0?-.64:.64);wheel.rotation.set(wheelAngle,i===0?steer+barYaw:0,0,'YXZ');
         }
         for(const link of cycle.links){
           point.copy(link.to).applyMatrix4(cycle.frame.matrix);segment(link.bone,link.from,point,1);
         }
-        body.position.set(.083*bank,.997-.145*load-.059*(front+rear),.195+.081*load);
-        body.rotation.set(-.83-.25*load,.19*whip,-.48*bank,'YXZ');
+        body.position.set(.083*bank+.18*toboggan,.997-.145*load-.059*(front+rear)+.22*superman,.195+.081*load+.48*superman+.14*toboggan+.11*manual);
+        body.rotation.set(-.83-.25*load-.46*superman+.27*toboggan-.24*manual,.19*whip+.63*toboggan,-.48*bank,'YXZ');
         body.position.applyMatrix4(cycle.rig.matrix);
       }else{
         const pop=.18*lift-.05*load;
-        board.rotation.set(pop,-fallSide*.26*down,roll-.19*bank,'YXZ');
+        board.rotation.set(pop,(s.boardYaw||0)-fallSide*.26*down,roll-.19*bank,'YXZ');
         board.position.set(fallSide*.44*down,air?.036+.12*Math.abs(Math.sin(roll)):.021*Math.abs(bank),.17*down);
         const push=drive>.02&&s.grounded&&!s.grinding?drive*(.5-.5*Math.cos(cadence)):0;
         body.position.set(.104*bank-.055*push,.903-.265*load-.077*lift,.025+.083*load);
-        body.rotation.set(-.22-.36*load,1.22+.09*bank,-.24*bank,'YXZ');
+        body.rotation.set(-.22-.36*load-.14*manual,1.22+.09*bank,-.24*bank,'YXZ');
       }
       body.position.x-=fallSide*.12*down;body.position.y-=.24*down;body.position.z+=.10*down;
       body.rotation.x-=.40*down;body.rotation.y-=fallSide*.21*down;
@@ -276,9 +286,15 @@
           cycle.cranks[i].position.set(0,.349,.072);cycle.cranks[i].rotation.x=-a;
           cycle.pedals[i].position.set(side*.122,.349+.152*Math.sin(a),.072+.152*Math.cos(a));
           l.foot.position.copy(cycle.pedals[i].position).y+=.021;
+          if(superman)l.foot.position.lerp(point.set(side*.15,1.24+side*.045,1.50+side*.05),superman);
           l.foot.position.applyMatrix4(cycle.frame.matrix).applyMatrix4(cycle.rig.matrix);
           l.foot.quaternion.copy(cycle.rig.quaternion).multiply(cycle.frame.quaternion).multiply(q.setFromEuler(euler.set(-.07*Math.sin(a),0,0)));
-          hand.set(side*.314,.956,-.463).applyMatrix4(cycle.frame.matrix).applyMatrix4(cycle.rig.matrix);
+          hand.set(side*.314,.956,-.463);
+          if(s.trickId===7){
+            const open=Math.sin((s.barSpin||0)*.5)**2;
+            hand.lerp(point.set(side*.39,1.07+side*.10,-.20),open);
+          }else if(toboggan&&side>0)hand.lerp(point.set(.075,.94,.23),toboggan);
+          hand.applyMatrix4(cycle.frame.matrix).applyMatrix4(cycle.rig.matrix);
           hint.set(side*.30,0,-1);
         }else{
           const push=side<0&&s.grounded&&!s.grinding?drive*(.5-.5*Math.cos(cadence)):0;
@@ -286,7 +302,7 @@
           l.foot.rotation.set(-.09*push,1.28+side*.14-.86*push,-.13*bank,'YXZ');
           hint.set(-1+.40*bank,0,-side*.22);
           const spread=.12*Number(air)+.12*Number(!!s.grinding);
-          hand.set(side*(.377+spread)+.10*bank,.915-.27*load+.19*Number(air)-side*.16*bank,-side*(.276+.12*spread));
+          hand.set(side*(.377+spread+.13*manual)+.10*bank,.915-.27*load+.19*Number(air)+.15*manual-side*.16*bank,-side*(.276+.12*spread));
           aim.subVectors(hand,shoulder);if(aim.lengthSq()>.57*.57)hand.copy(shoulder).add(aim.setLength(.57));
         }
         if(down>0){

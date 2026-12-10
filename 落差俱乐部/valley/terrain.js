@@ -4,11 +4,15 @@
 
   if(typeof require==='function'&&!globalThis.ValleyParkland)require('./parkland.js');
   const parkland=globalThis.ValleyParkland;
-  const min = -1000, max = 1000, spacing = 4, segments = 500;
-  const stride = segments + 1, samples = stride * stride;
+  const min = -1000, max = 1000, minZ = -1000, maxZ = 3000, spacing = 4, segments = 500, segmentsZ = 1000;
+  const stride = segments + 1, samples = stride * (segmentsZ+1);
   const surfaceNames = ['groomed', 'powder', 'rock', 'dirt', 'concrete'];
   const spawn = Object.freeze({ x: 0, z: 820, heading: 0 });
   const cirqueSpawn = Object.freeze({ x: 208, z: 504, heading: 0 });
+  const peaks=Object.freeze([
+    {id:'crown',name:'雪冠主峰',x:0,z:2776,heading:0},
+    {id:'needle',name:'冰针峰',x:350,z:2540,heading:-.16}
+  ].map(Object.freeze));
   let mesh;
 
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -40,6 +44,9 @@
     [-80, 172, .32], [160, 242, .28], [380, 311, .34],
     [520, 359, .34], [640, 402, .36], [740, 436, .35],
     [820, 459, .22], [920, 487, .32], [1000, 513, .29],
+    [1250, 574, .26], [1510, 654, .32], [1740, 728, .29], [2000, 801, .29],
+    [2260, 865, .25], [2500, 926, .29], [2700, 987, .29], [2835, 1029, .13],
+    [2870, 1031, -.11], [3000, 955, -.56],
   ];
   const lipProfile = [
     [-48, 0, 0], [-22, 3.2, .25], [-10, 6.0, .55], [-4, 10.15, .76], [0, 13.7, .82],
@@ -47,6 +54,10 @@
     [48, 10.0, -.23], [84, 5.7, -.18], [136, 0, 0],
   ];
   function mainX(z) {
+    if(z>850){
+      const t=clamp((z-850)/1820,0,1);
+      return 74*Math.sin(2*Math.PI*t)*Math.sin(Math.PI*t)**2;
+    }
     return smooth(0, 360, 585 - z) *
       (63 * Math.sin((z + 10) / 225) + 30 * Math.sin((z + 135) / 99));
   }
@@ -54,6 +65,32 @@
     const t = clamp((455 - z) / 850, 0, 1);
     return mainX(z) - 210 * Math.sin(Math.PI * t) ** 2;
   }
+  // Both spurs converge at the high col and at the old park. The descending
+  // crests leave wide shoulders at the crossing, so riders can change valleys.
+  function branchX(z,side){
+    const t=clamp((z-815)/1760,0,1), lobe=Math.sin(Math.PI*t)**2;
+    const col=1-.95*bell((z-1680)/96);
+    return mainX(z)+side*lobe*col*(side>0?286:238);
+  }
+  function parkX(z){
+    const facilities=66+44*(1-smooth(1092,1150,z));
+    const groomedAccess=smooth(880,1025,z)*(1-smooth(1240,1510,z));
+    return mix(branchX(z,1),facilities,groomedAccess);
+  }
+  const traces=[
+    {id:'boulevard',name:'雪冠大道',color:'#76bac7',from:peaks[0],centre:mainX,end:430},
+    {id:'cirques',name:'裂冰斗 · 云杉猫跳',color:'#c5aaa3',from:peaks[1],centre:z=>z>830?branchX(z,-1):forkX(z),end:-162},
+    {id:'freestyle',name:'刃线雪地公园',color:'#e1ad5e',from:peaks[0],centre:parkX,end:666}
+  ];
+  const trails=traces.map(({id,name,color,from,centre,end})=>{
+    const points=[];
+    for(let z=from.z;z>end;z-=12){
+      const join=smooth(0,from.id==='needle'?785:335,from.z-z);
+      points.push({x:mix(from.x,centre(z),join),z});
+    }
+    points.push({x:centre(end),z:end});return {id,name,color,points};
+  });
+  const halfpipe=Object.freeze({x:110,z:1100,length:136,halfWidth:19,depth:5.8});
   const lips = [
     { name: '雪脊桌台', x: 0, z: 664, heading: 0, length: 1, height: 1, halfWidth: 18 },
     { name: '分水刃', x: mainX(248), z: 248, heading: -.12, length: .86, height: .91, halfWidth: 15 },
@@ -84,7 +121,8 @@
 
   function rowAt(z) {
     return {
-      z, floor: hermite(thalweg, z), center: mainX(z), fork: forkX(z),
+      z, floor: hermite(thalweg,z),center:mainX(z),fork:forkX(z),west:branchX(z,-1),east:parkX(z),
+      alpine:smooth(870,1220,z),summit:smooth(2020,2660,z),
       mainWidth: 34 + 8*Math.sin((z+200) / 240) + 5*smooth(-240, 480, z),
       forkOpen: smooth(-426, -342, z) * (1 - smooth(430, 495, z)),
       eastSpine: 724 + 71*Math.sin(z/184) + 34*Math.sin(z/81 + .8),
@@ -99,8 +137,9 @@
   function bake() {
     const heights = new Float32Array(samples), normals = new Float32Array(samples*3);
     const grooming = new Float32Array(samples), surfaceIds = new Uint8Array(samples);
-    for (let iz = 0; iz < stride; iz++) {
-      const z = min + iz * spacing, row = rowAt(z), parkRow=parkland.row(z);
+    for (let iz = 0; iz <= segmentsZ; iz++) {
+      const z = minZ + iz * spacing, row = rowAt(z), parkRow=parkland.row(z);
+      parkRow.floor=row.floor;parkRow.skiFork=row.fork;parkRow.treeLine=smooth(0,32,Math.abs(parkRow.forest-row.fork));
       for (let ix = 0; ix < stride; ix++) {
         const x = min + ix * spacing, i = iz*stride + ix;
         const broad = fbm(x * .0032 + 13, z * .0032 - 21);
@@ -109,7 +148,9 @@
         const dx = x - row.center, side = Math.abs(dx);
         const main = 1 - smooth(row.mainWidth * .66, row.mainWidth * 1.42, side);
         const fork = row.forkOpen * (1-smooth(10, 29, Math.abs(x-row.fork)));
-        const trail = Math.max(main, fork);
+        const westRun=(1-smooth(12,34,Math.abs(x-row.west)))*row.alpine;
+        const eastRun=(1-smooth(17,41,Math.abs(x-row.east)))*smooth(800,1000,z);
+        const trail=Math.max(main,fork,eastRun);
         const flanks = smooth(172, 610, side);
         const westWall = row.westHeight * bell((x-row.westSpine)/213);
         const eastWall = row.eastHeight * bell((x-row.eastSpine)/211);
@@ -131,8 +172,32 @@
           +offPiste+camber+undulation;
         // Angular rock ridges increase at the walls, absent from the groomed core.
         h += flanks*(11*drift + 18*(1-Math.abs(noise(x*.022+folded*.8,z*.012))));
-        h += 126*smooth(884,1000,Math.abs(x)) + 91*smooth(887,1000,z);
+        h += 126*smooth(884,1000,Math.abs(x));
         h += smooth(744,1000,-z)*(36 + 88*smooth(170,720,Math.abs(x-20)) + 47*broad);
+        if(row.alpine>0){
+          const highSpur=(1-Math.max(bell((x-8)/201),.95*bell((x-350)/165)));
+          const shoulders=(118*bell((x-674)/161)+126*bell((x+662)/173))*(1-row.summit);
+          const cirque=bell((x-row.west-7)/83)*bell((z-2080)/146);
+          const crags=(30*broad+18*folded+7*drift)*(1-Math.max(main,eastRun))*(.25+.75*flanks);
+          const high=row.floor+shoulders+crags-206*highSpur*row.summit
+            +106*bell((x-350)/144)*bell((z-2588)/178)-53*cirque
+            +14*bell((x-row.west+88)/36)*bell((z-2060)/188)
+            -10*westRun+camber*.7;
+          h=mix(h,high,row.alpine);
+        }
+        // Staggered rounded mogul fields leave a smooth bypass on either side.
+        const mogulZone=(1-smooth(12,28,Math.abs(x-row.fork)))*smooth(-22,55,z)*(1-smooth(210,284,z));
+        if(mogulZone>0){
+          const sx=x-row.fork;
+          const across=Math.cos(sx*.53+.77*Math.sin(z*.25));
+          const along=Math.cos(z*.65+.78*Math.sin(sx*.29));
+          h+=1.45*mogulZone*(.5+.5*across)*(.5+.5*along);
+        }
+        const pipeZ=Math.abs(z-halfpipe.z),pipeX=Math.abs(x-halfpipe.x)/halfpipe.halfWidth;
+        if(pipeZ<halfpipe.length/2+18&&pipeX<1.55){
+          const profile=pipeX<=1?-halfpipe.depth+(halfpipe.depth+2.2)*pipeX**3.65:2.2*(1-smooth(1,1.55,pipeX));
+          h+=profile*(1-smooth(halfpipe.length/2-8,halfpipe.length/2+18,pipeZ));
+        }
         for (const lip of lipsInternal) {
           const lz=z-lip.z;
           if (lz > 65 || lz < -149 || Math.abs(x-lip.x)>75) continue;
@@ -151,15 +216,15 @@
         if (plaza>.74) surfaceIds[i]=4;
         else if ((z < -160+52*broad && trail>.19) || (z < -520+92*broad && side<224)) surfaceIds[i]=3;
         else surfaceIds[i]=grooming[i]>.57?0:1;
-        if(z< -104){
+        if(z<245){
           const land=parkland.shape(x,z,h,parkRow,surfaceIds[i],broad);
           h=land.h;surfaceIds[i]=land.id;
         }
         heights[i]=h;
       }
     }
-    for (let iz = 0; iz < stride; iz++) {
-      const z0=Math.max(0,iz-1), z1=Math.min(segments,iz+1);
+    for (let iz = 0; iz <= segmentsZ; iz++) {
+      const z0=Math.max(0,iz-1), z1=Math.min(segmentsZ,iz+1);
       for (let ix = 0; ix < stride; ix++) {
         const x0=Math.max(0,ix-1), x1=Math.min(segments,ix+1), i=iz*stride+ix;
         const hx=(heights[iz*stride+x1]-heights[iz*stride+x0])/((x1-x0)*spacing);
@@ -170,7 +235,7 @@
         if(surfaceIds[i]===1 && steepness>.80 && (grooming[i]<.12 || steepness>1.5)) surfaceIds[i]=2;
       }
     }
-    return { min, max, segments, spacing, heights, normals, grooming, surfaceIds };
+    return {min,max,minZ,maxZ,segments,segmentsZ,spacing,heights,normals,grooming,surfaceIds};
   }
   function getMeshData() {
     if (!mesh) mesh=bake();
@@ -178,8 +243,8 @@
   }
   function getHeight(x,z) {
     const {heights:h}=getMeshData();
-    const gx=clamp((x-min)/spacing,0,segments), gz=clamp((z-min)/spacing,0,segments);
-    const ix=Math.min(Math.floor(gx),segments-1),iz=Math.min(Math.floor(gz),segments-1);
+    const gx=clamp((x-min)/spacing,0,segments), gz=clamp((z-minZ)/spacing,0,segmentsZ);
+    const ix=Math.min(Math.floor(gx),segments-1),iz=Math.min(Math.floor(gz),segmentsZ-1);
     const tx=gx-ix,tz=gz-iz,i=iz*stride+ix;
     // Identical diagonal and barycentric interpolation as the visible triangles.
     if (tx>=tz) return h[i]*(1-tx)+h[i+1]*(tx-tz)+h[i+stride+1]*tz;
@@ -187,8 +252,8 @@
   }
   function getNormal(x,z,out={}) {
     const {heights:h}=getMeshData();
-    const gx=clamp((x-min)/spacing,0,segments), gz=clamp((z-min)/spacing,0,segments);
-    const ix=Math.min(Math.floor(gx),segments-1), iz=Math.min(Math.floor(gz),segments-1);
+    const gx=clamp((x-min)/spacing,0,segments), gz=clamp((z-minZ)/spacing,0,segmentsZ);
+    const ix=Math.min(Math.floor(gx),segments-1), iz=Math.min(Math.floor(gz),segmentsZ-1);
     const i=iz*stride+ix, lower=gx-ix>=gz-iz;
     const hx=lower?h[i+1]-h[i]:h[i+stride+1]-h[i+stride];
     const hz=lower?h[i+stride+1]-h[i+1]:h[i+stride]-h[i];
@@ -199,8 +264,8 @@
   // sustained contact and shading; an instantaneous impact uses getNormal.
   function getContactNormal(x,z,out={}) {
     const {normals:n}=getMeshData();
-    const gx=clamp((x-min)/spacing,0,segments), gz=clamp((z-min)/spacing,0,segments);
-    const ix=Math.min(Math.floor(gx),segments-1), iz=Math.min(Math.floor(gz),segments-1);
+    const gx=clamp((x-min)/spacing,0,segments), gz=clamp((z-minZ)/spacing,0,segmentsZ);
+    const ix=Math.min(Math.floor(gx),segments-1), iz=Math.min(Math.floor(gz),segmentsZ-1);
     const tx=gx-ix,tz=gz-iz,base=(iz*stride+ix)*3,third=base+(stride+1)*3;
     const middle=base+(tx>=tz?3:stride*3), w0=1-Math.max(tx,tz), wm=Math.abs(tx-tz), w2=Math.min(tx,tz);
     const nx=w0*n[base]+wm*n[middle]+w2*n[third];
@@ -209,10 +274,10 @@
     out.x=nx*inv;out.y=ny*inv;out.z=nz*inv;return out;
   }
   function getSurfaceType(x,z) {
-    const ix=clamp(Math.round((x-min)/spacing),0,segments), iz=clamp(Math.round((z-min)/spacing),0,segments);
+    const ix=clamp(Math.round((x-min)/spacing),0,segments), iz=clamp(Math.round((z-minZ)/spacing),0,segmentsZ);
     return surfaceNames[getMeshData().surfaceIds[iz*stride+ix]];
   }
-  const terrain = { min, max, spawn, cirqueSpawn, lips:Object.freeze(lips),
+  const terrain = { min,max,minZ,maxZ,peaks,trails,halfpipe,spawn,cirqueSpawn,lips:Object.freeze(lips),
     mainX, forkX, getMeshData, getHeight, getNormal, getContactNormal, getSurfaceType };
   terrain.park=parkland.bind(terrain);
   globalThis.ValleyTerrain=Object.freeze(terrain);

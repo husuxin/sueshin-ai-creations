@@ -55,12 +55,13 @@
   // outside the skier's high-resolution shadow camera.
   function horizonTexture(T,terrain){
     const side=257,width=side*2,span=terrain.max-terrain.min,step=span/(side-1);
+    const minZ=terrain.minZ??terrain.min,stepZ=((terrain.maxZ??terrain.max)-minZ)/(side-1);
     const heights=new Float32Array(side*side),data=new Float32Array(side*side),out=new Uint8Array(width*width*4);
-    for(let z=0;z<side;z++)for(let x=0;x<side;x++)heights[z*side+x]=terrain.getHeight(terrain.min+x*step,terrain.min+z*step);
+    for(let z=0;z<side;z++)for(let x=0;x<side;x++)heights[z*side+x]=terrain.getHeight(terrain.min+x*step,minZ+z*stepZ);
     // Four packed horizons share one height sampling pass and a single GPU texture.
     // Intermediate sun positions crossfade neighbouring shadow silhouettes.
     times.forEach((name,slot)=>{
-    const sun=sunRay(T,palettes[name]),xPerRow=sun.x/Math.abs(sun.z),rise=sun.y/Math.abs(sun.z)*step;
+    const sun=sunRay(T,palettes[name]),xPerRow=sun.x/Math.abs(sun.z)*stepZ/step,rise=sun.y/Math.abs(sun.z)*stepZ;
     const ox=(slot%2)*side,oz=Math.floor(slot/2)*side;
     for(let z=0;z<side;z++)for(let x=0;x<side;x++){
       const i=z*side+x,h=heights[i];
@@ -268,7 +269,7 @@
     const u={skyTime:U(0),skyNight:U(0),skyWarmth:U(0),skyPink:U(0),skyCover:U(0),skyWind:U(0),
       skySunRay:U(direction),skyNoise:U(tex),skyTop:U(new T.Color()),skyRim:U(new T.Color()),
       skyCloud:U(new T.Color()),skyBaseCloud:U(new T.Color()),cloudBase:U(167),
-      atmoRidge:U(mask),atmoMaskUV:U(new T.Vector4()),atmoMaskMix:U(0),
+      atmoBounds:U(new T.Vector4(terrain.min,terrain.minZ??terrain.min,terrain.max-terrain.min,(terrain.maxZ??terrain.max)-(terrain.minZ??terrain.min))),atmoRidge:U(mask),atmoMaskUV:U(new T.Vector4()),atmoMaskMix:U(0),
       atmoFog:U(fogColor),atmoDensity:U(new T.Vector3()),atmoRidgeAmount:U(.94)};
     const dome=sky(T,scene,u),cloudSea=inversion(T,scene,u);
     const head=headlight(T,scene),wrapped=new WeakSet();
@@ -341,8 +342,8 @@
       m.customProgramCacheKey=()=>key+'-valley-atmosphere-6'+(exterior?'-exterior':'');
       m.onBeforeCompile=function(shader,webgl){
         old.call(this,shader,webgl);
-        for(const name of ['atmoRidge','atmoMaskUV','atmoMaskMix','atmoFog','atmoDensity','atmoRidgeAmount','skySunRay','skyWarmth','skyTop','skyRim'])shader.uniforms[name]=u[name];
-        shader.vertexShader=`varying vec4 atmoWorldShade;uniform sampler2D atmoRidge;uniform vec4 atmoMaskUV;uniform float atmoRidgeAmount,atmoMaskMix;
+        for(const name of ['atmoBounds','atmoRidge','atmoMaskUV','atmoMaskMix','atmoFog','atmoDensity','atmoRidgeAmount','skySunRay','skyWarmth','skyTop','skyRim'])shader.uniforms[name]=u[name];
+        shader.vertexShader=`varying vec4 atmoWorldShade;uniform sampler2D atmoRidge;uniform vec4 atmoMaskUV,atmoBounds;uniform float atmoRidgeAmount,atmoMaskMix;
           `+shader.vertexShader.replace('#include <worldpos_vertex>',`#include <worldpos_vertex>
           vec4 ap=vec4(transformed,1.);
           #ifdef USE_BATCHING
@@ -353,7 +354,7 @@
           #endif
           ap=modelMatrix*ap;
           ${exterior?'atmoWorldShade=vec4(ap.xyz,1.);':`
-          vec2 posUV=(clamp((ap.xz+1000.)/2000.,0.,1.)*256.+.5)/514.;
+          vec2 posUV=(clamp((ap.xz-atmoBounds.xy)/atmoBounds.zw,0.,1.)*256.+.5)/514.;
           vec2 packedH=texture2D(atmoRidge,posUV+atmoMaskUV.xy).rg;
           vec2 unpack=vec2(65280.,255.)*(1600./65535.);
           float occlusion=smoothstep(.55,6.2,dot(packedH,unpack)-200.-ap.y);
@@ -410,7 +411,7 @@
       const x=Math.round(focal.dot(right)/texel)*texel,y=Math.round(focal.dot(up)/texel)*texel;
       point.copy(right).multiplyScalar(x).addScaledVector(up,y).addScaledVector(direction,focal.dot(direction));
       sun.target.position.copy(point);sun.position.copy(point).addScaledVector(direction,182);
-      head.move(s,model,terrain,time,info.night**2);
+      head.move(s,model,terrain,time,s.passenger?0:info.night**2);
     }
     conditions();return {conditions,set,update,applyMaterial,info};
   }

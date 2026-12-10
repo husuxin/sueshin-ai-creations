@@ -4,7 +4,7 @@ require('../terrain.js');require('../challenges.js');require('../nav.js');
 
 const terrain=ValleyTerrain, routes=ValleyChallenges.create(terrain).routes;
 const {forks,jumps}=ValleyNav.landmarks(terrain);
-assert.equal(forks.length,3);
+assert.equal(forks.length,5);
 assert.equal(jumps.length,terrain.lips.length+terrain.park.jumps.length);
 assert.ok(forks.every(f=>Number.isFinite(terrain.getHeight(f.x,f.z))&&f.boards.every(b=>b[1].length>1)));
 
@@ -56,4 +56,4 @@ assert.equal(nav.update(s,info,.15),'');
 assert.equal(storage.get('sueshin.valley.first-ride.seconds.v1'),'30');
 nav.reset();assert.equal(nav.update(s,info,.15),'');
 assert.equal(ValleyNav.create(terrain,routes).update(s,info,.15),'');
-console.log('All five marked lips, three forks, directional approach, map visibility and first-ride hints passed.');
+console.log('Marked snow and timber lips, all five forks, directional approach, map visibility and first-ride hints passed.');

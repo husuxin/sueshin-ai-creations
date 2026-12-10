@@ -24,11 +24,11 @@
   function mountain(T,terrain,scene,snow){
     const data=terrain.getMeshData(), row=data.segments+1,step=data.spacing,origin=terrain.min;
     const indices=[1,2,5].map(v=>patchIndices(v,T)),patches=[];
-    for(let iz=0;iz<data.segments;iz+=patchCells)for(let ix=0;ix<data.segments;ix+=patchCells){
+    for(let iz=0;iz<(data.segmentsZ??data.segments);iz+=patchCells)for(let ix=0;ix<data.segments;ix+=patchCells){
       const vertices=(patchCells+1)**2,p=new Float32Array(vertices*3),n=new Float32Array(vertices*3),mix=new Uint8Array(vertices*4),groom=new Float32Array(vertices);
       for(let j=0;j<=patchCells;j++)for(let i=0;i<=patchCells;i++){
         const from=(iz+j)*row+ix+i,to=j*(patchCells+1)+i;
-        p[to*3]=origin+(ix+i)*step;p[to*3+1]=data.heights[from]+snow.reliefGrid[from];p[to*3+2]=origin+(iz+j)*step;
+        p[to*3]=origin+(ix+i)*step;p[to*3+1]=data.heights[from]+snow.reliefGrid[from];p[to*3+2]=(terrain.minZ??origin)+(iz+j)*step;
         n[to*3]=snow.reliefNormals[from*3];n[to*3+1]=snow.reliefNormals[from*3+1];n[to*3+2]=snow.reliefNormals[from*3+2];
         const surface=data.surfaceIds[from];if(surface<4)mix[to*4+surface]=255;
         groom[to]=data.grooming[from];
@@ -38,7 +38,7 @@
       geo.setAttribute('surfaceMix',new T.BufferAttribute(mix,4,true));geo.setAttribute('grooming',new T.BufferAttribute(groom,1));
       geo.setIndex(indices[2]);geo.computeBoundingSphere();
       const mesh=new T.Mesh(geo,snow.material);mesh.receiveShadow=true;scene.add(mesh);
-      patches.push({x:origin+(ix+patchCells*.5)*step,z:origin+(iz+patchCells*.5)*step,mesh,level:2});
+      patches.push({x:origin+(ix+patchCells*.5)*step,z:(terrain.minZ??origin)+(iz+patchCells*.5)*step,mesh,level:2});
     }
     let lastX=Infinity,lastZ=Infinity;
     function update(p){
@@ -59,7 +59,7 @@
     const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,stencil:false,powerPreference:'high-performance'});
     renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.11;renderer.outputColorSpace=T.SRGBColorSpace;
     renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
-    const scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.12,3800);
+    const scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.12,6200);
     const atmosphere=ValleyAtmosphere.create(T,scene,renderer,camera,terrain);
     ValleyRanges.create(T,terrain,scene,atmosphere);
     const snow=ValleySnow.create(T,terrain,scene,renderer);
@@ -122,7 +122,7 @@
       }
     }
     function draw(s,dt,transition=0,idle=false){
-      showGear(s.gear||'ski');
+      inCabin=false;showGear(s.gear||'ski');
       const model=models[current];
       if(!idle&&wasIdle)camera.clearViewOffset();
       const zoom=1+(quietLens.matches?0:transition*.055);
@@ -152,11 +152,34 @@
       if(course)course.update(s,game,dt,idle,snow);
       renderer.render(scene,camera);
     }
-    function reset(){
-      chase.reset();for(const rig of Object.values(models))rig.reset();
-      snow.reset();breath.reset();powder.reset();gearFX.reset();
+    // While aboard, the haul rope remains the sole clock and position source for the
+    // passenger. The three sports simulations stay parked at the boarding station.
+    const passenger={passenger:true,position:new T.Vector3(),velocity:new T.Vector3(),heading:0,grounded:false};
+    let inCabin=false;
+    function drawCabin(dt){
+      if(!ecology.cableway.active)return null;
+      const arrival=ecology.advanceCabins(dt);
+      if(arrival)return arrival;
+      if(!inCabin){
+        if(wasIdle){camera.clearViewOffset();wasIdle=false}
+        camera.near=.055;camera.fov=69;camera.zoom=1;camera.up.set(0,1,0);camera.updateProjectionMatrix();
+        breath.reset();powder.reset();gearFX.reset();inCabin=true;
+      }
+      ecology.passengerCamera(camera);
+      passenger.position.copy(camera.position);land.update(passenger.position);ecology.trees(passenger.position);
+      atmosphere.update(passenger,dt,null);if(atmosphere.info.dynamic)syncAtmosphere();
+      flurries.update(dt,camera,canvas.height);park.update?.(passenger,dt);
+      course?.update(passenger,game,dt,true,snow);
+      models[current].root.visible=false;
+      try{renderer.render(scene,camera)}finally{models[current].root.visible=true}
+      return null;
     }
-    resize();return {draw,resize,setScale,reset,setPreset,setConditions,setGame,switchGear,cameraInfo:chase.info,climate:atmosphere.info,
+    function reset(keepTracks=false){
+      chase.reset();for(const rig of Object.values(models))rig.reset();
+      if(keepTracks)snow.resetSink();else snow.reset();
+      breath.reset();powder.reset();gearFX.reset();
+    }
+    resize();return {draw,drawCabin,cableway:ecology.cableway,resize,setScale,reset,setPreset,setConditions,setGame,switchGear,cameraInfo:chase.info,climate:atmosphere.info,
       look:chase.look,crash:gearFX.crash,railTap:gearFX.tap,
       cycleCamera:chase.cycle,setCamera:chase.setMode,drawMap:atlas=>atlas.render(renderer)};
   }

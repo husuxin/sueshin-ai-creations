@@ -92,7 +92,7 @@
 .guide-book p { margin:3px 0; line-height:1.65; }
 .guide-book kbd:not(#guide-close kbd) { display:inline-block; border:1px solid #99aaa1; border-bottom-width:2px; border-radius:3px; background:#fbfcf7; padding:1px 4px; margin:0 3px 0 0; min-width:20px; text-align:center; color:#30474a; font:600 11px/1.35 system-ui,sans-serif; }
 .guide-sport dd { font-size:12px; line-height:1.55; color:#3e5558; }
-.guide-shared { display:grid; grid-template-columns:1fr 1fr; gap:20px; border-top:1px solid #becdc4; padding:14px 24px 17px; }
+.guide-shared { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; border-top:1px solid #becdc4; padding:14px 24px 17px; }
 .guide-shared h3 { margin:0 0 5px; font-size:12px; font-weight:700; }
 .guide-shared p { font-size:12px; margin-bottom:5px; }
 .guide-tabs { display:none; }

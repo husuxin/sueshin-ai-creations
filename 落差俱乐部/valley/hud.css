@@ -805,3 +805,19 @@ button:focus-visible,[tabindex]:focus-visible {
 @media(prefers-reduced-motion:reduce) {
   .local-chart { transform: none; transition: opacity .12s; }
 }
+
+#lift-board,#cabin-status {
+  position:absolute; left:50%; bottom:max(8vh,50px); transform:translateX(-50%);
+  color:#f3f8ef; background:#173335e8; border:1px solid #d6e6dc7a;
+  border-radius:3px; padding:10px 17px; box-shadow:0 3px 18px #142a301c;
+}
+#lift-board { pointer-events:auto; display:grid; gap:3px; min-width:170px; }
+#lift-board small,#cabin-origin { color:#bdd5cf; font-size:11px; letter-spacing:.09em; }
+#cabin-status { display:flex; align-items:center; gap:16px; font-size:13px; }
+#cabin-status strong { display:block; font-family:'Songti SC',serif; white-space:nowrap; }
+#cabin-progress { width:clamp(40px,10vw,150px); height:3px; accent-color:#b8d5cc; }
+#cabin-eta { font:italic 16px Georgia,serif; white-space:nowrap; min-width:3em; }
+#lift-skip { background:#deeadf; color:#163235; border:0; padding:8px 11px; white-space:nowrap; }
+#cabin-status[hidden],#lift-board[hidden] { display:none; }
+#lift-board:not([hidden]) ~ #ride-notice { opacity:0; }
+@media(max-width:540px){#cabin-status{gap:9px;padding:9px 11px}#cabin-origin{white-space:nowrap}}

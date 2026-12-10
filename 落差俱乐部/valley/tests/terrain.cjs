@@ -3,21 +3,23 @@
 const assert = require('node:assert/strict');
 require('../terrain.js');
 const terrain = globalThis.ValleyTerrain;
-const { min, max, spawn, cirqueSpawn, lips, getHeight, getNormal, getSurfaceType } = terrain;
+const { min, max,minZ,maxZ,spawn, cirqueSpawn, lips, getHeight, getNormal, getSurfaceType } = terrain;
 const data = terrain.getMeshData();
-const { segments, spacing, heights, normals, surfaceIds } = data;
+const { segments,segmentsZ,spacing, heights, normals, surfaceIds } = data;
 const stride = segments + 1;
 const near = (actual, expected, epsilon=1e-8) => assert.ok(Math.abs(actual-expected)<=epsilon, actual+' vs '+expected);
 
 assert.equal(max-min, 2000);
 assert.equal(spacing*segments, max-min);
-assert.equal(heights.length,stride*stride);
+assert.equal(maxZ-minZ,4000);
+assert.equal(heights.length,stride*(segmentsZ+1));
+assert.equal(spacing*segmentsZ,maxZ-minZ);
 assert.equal(normals.length,heights.length*3);
 assert.equal(surfaceIds.length,heights.length);
 assert.equal(data.grooming.length,heights.length);
 assert.equal(data,terrain.getMeshData());
 const out = {};
-for (const x of [min,max]) for (const z of [min,max]) {
+for (const x of [min,max]) for (const z of [minZ,maxZ]) {
   const i = (z-min)/spacing*stride + (x-min)/spacing;
   near(getHeight(x,z), heights[i]);
   assert.equal(getNormal(x,z,out),out);
@@ -29,7 +31,7 @@ let seed=67932;
 function uniform() { seed=(Math.imul(seed,1664525)+1013904223)>>>0; return seed/4294967296; }
 // Sample the two interiors and the shared diagonal using the plane of each visible triangle.
 for (let i=0; i<1800; i++) {
-  const ix=Math.floor(uniform()*segments), iz=Math.floor(uniform()*segments);
+  const ix=Math.floor(uniform()*segments), iz=Math.floor(uniform()*segmentsZ);
   const a=uniform(),b=i%3===0?a:uniform(),corner=ix+iz*stride;
   const h00=heights[corner], h10=heights[corner+1],h01=heights[corner+stride],h11=heights[corner+stride+1];
   const visible=a>=b ? h00+a*(h10-h00)+b*(h11-h10) : h00+a*(h11-h01)+b*(h01-h00);
@@ -65,7 +67,8 @@ for (let i=1;i<west.length;i++) {
   }
 }
 assert.equal(getSurfaceType(-78,40),'powder'); // open snow between the two lines
-assert.equal(getSurfaceType(55,40),'groomed');  // eastern, broad main piste
+assert.equal(getSurfaceType(terrain.mainX(92),92),'groomed'); // broad piste upstream of the new timber junction
+assert.equal(getSurfaceType(55,40),'dirt'); // new winding trail meets the piste at this junction
 
 assert.equal(lips.length,3);
 for (const lip of lips) {
@@ -77,4 +80,15 @@ for (const lip of lips) {
 // The valley floor rises before the domain ends. The concrete runout is close to level.
 for (const x of [-190,0,25,125,210]) assert.ok(getHeight(x,min)>getHeight(x,-800)+16);
 assert.ok(Math.acos(getNormal(25,-800).y)<Math.PI/180);
-console.log('OK: 2 km field, mesh contacts, four corners, five surfaces, connected fork, three lips and valley apron.');
+const floor=getHeight(terrain.park.bowl.x,terrain.park.bowl.z);
+assert.equal(terrain.peaks.length,2);
+for(const peak of terrain.peaks){
+  const relief=getHeight(peak.x,peak.z)-floor;
+  assert.ok(relief>900&&relief<1100);assert.ok(peak.z-spawn.z>1600);
+}
+for(const route of terrain.trails){
+  assert.ok(route.points.length>145);
+  assert.ok(route.points.every(p=>Number.isFinite(getHeight(p.x,p.z))));
+  assert.ok(route.points.some(p=>Math.abs(p.x-terrain.mainX(p.z))<32&&Math.abs(p.z-1680)<25));
+}
+console.log('4 × 2 km continuous terrain, two high peaks, three connected arms, all five surfaces and both triangle orientations passed.');

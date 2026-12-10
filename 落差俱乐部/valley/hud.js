@@ -47,26 +47,33 @@
       toastLeft-=dt;elapsed+=dt;if(elapsed<.065)return;elapsed=0;
       write('camera-name',cam.name);write('speed',Math.round(s.speed*3.6));write('slope-angle',Math.round(s.slope));
       write('drop-read',Math.round(Math.max(0,from-s.position.y)));write('points-read',info.active?.kind==='tricks'?info.runScore:info.score);
-      write('trail-name',info.active?.name||surface[s.surface]||'自由滑行');
+      write('trail-name',info.active?.name||navigation.trailName||surface[s.surface]||'自由滑行');
       const now=info.active?.id||'';if(now!==selectedRoute){selectedRoute=now;nodes.hud.style.setProperty('--route-color',info.active?.color||'#f4cd87')}
       const bar=info.active?info.progress:Math.min(1,s.speed*3.6/140);
       nodes['speed-fill'].style.transform='scaleX('+bar.toFixed(3)+')';
       const timer=nodes['run-clock'];timer.hidden=!info.active;
       if(info.active){const seconds=info.elapsed,min=Math.floor(seconds/60);write('run-clock',min+'′ '+(seconds%60).toFixed(1).padStart(4,'0')+'″  ·  '+Math.round(info.progress*100)+'%')}
       const air=[];
-      gauge.hidden=!s.grinding;
+      const manual=s.manualActive===true;
+      gauge.hidden=!s.grinding&&!manual;
+      if(manual){
+        const balance=Math.max(-1,Math.min(1,s.manualBalance||0));
+        gauge.style.setProperty('--balance',(50+balance*50)+'%');gauge.setAttribute('aria-valuenow',Math.round(balance*100));
+        air.push('Manual '+s.manualTime.toFixed(1)+' s');
+      }
+      if(s.switchStance)air.push('Switch');
       if(s.grinding){
         const balance=Math.max(-1,Math.min(1,s.railBalance||0));
         gauge.style.setProperty('--balance',(50+balance*50)+'%');gauge.setAttribute('aria-valuenow',Math.round(balance*100));
         air.push('磨杆 '+(s.railMeters||0).toFixed(1)+' m');
       }
       else if(!s.grounded&&info.airtime>.14){air.push(info.airtime.toFixed(1)+' s');if(info.spin>20)air.push(info.spin+'°');
-        if(s.gear==='bike'&&Math.abs(s.whip)>.24)air.push('Whip');
-        else if(s.gear==='skate'&&Math.abs(s.boardRoll)>.18)air.push('Kickflip');
-        else if((s.gear==='ski'||!s.gear)&&info.grabTime>.10)air.push('抓板');
+        const flip=Math.round(Math.abs(s.airFlip||0)*180/Math.PI);
+        if(flip>20)air.push((Math.abs(s.airAxis)>.24?(s.airFlip>0?'Cork':'Rodeo'):(s.airFlip>0?'Frontflip':'Backflip'))+' '+flip+'°');
+        if(s.trickId&&s.trickPose>.12)air.push(ValleyTricks.names[s.trickId]);
         if(info.airScore)air.push('预估 '+info.airScore)}
       else if(info.landing)air.push(info.landing);
-      if(info.combo>1)air.push('连击 ×'+info.combo);
+      if(info.combo>1)air.push('连击 ×'+info.combo+(s.grounded&&!s.grinding&&!manual?' · '+Math.ceil(info.comboLeft)+' s':''));
       nodes['air-detail'].hidden=!air.length;write('air-detail',air.join(' · '));
       const zone=s.surface==='concrete'?'town':s.surface==='dirt'?'woods':'';
       if(zone&&zone!==lastZone){

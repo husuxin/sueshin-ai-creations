@@ -8,7 +8,12 @@
     [-5,-115],[-5,-180],[-5,-247],[-26,-322],[-12,-372],[26,-435],
     [32,-479],[-8,-536],[-18,-575],[7,-640],[8,-706]
   ].map(([x,z])=>({x,z}));
-  function trailX(z){
+  const forestGuide=[
+    [-96,238],[-114,169],[-60,113],[51,45],[67,6],[12,-54],
+    [-75,-117],[-75,-169],[-136,-215],[-137,-229],[-137,-281],[-211,-328],
+    [-248,-366],[-225,-404],[-172,-445],[-113,-478],[-71,-509],[-18,-575]
+  ].map(([x,z])=>({x,z}));
+  function centreline(guide,z){
     if(z>=guide[0].z)return guide[0].x;
     for(let i=1;i<guide.length;i++){
       const a=guide[i-1],b=guide[i];
@@ -16,17 +21,26 @@
     }
     return guide[guide.length-1].x;
   }
+  const trailX=z=>centreline(guide,z),forestX=z=>centreline(forestGuide,z);
+  const forestSpawn={...forestGuide[2],heading:.96};
+  const bridge={x:-75,z:-143,width:5.8,length:42};
+  const secondBowl={x:205,z:-842,rx:23,rz:29,depth:5.25};
   const bowl={x:59,z:-803,rx:19,rz:25,depth:4.35};
-  function bowlRadius(x,z){
-    const u=(z-bowl.z)/bowl.rz;
-    return Math.hypot((x-bowl.x-2.5*Math.sin(u*2.8))/(bowl.rx*(1+.12*u)),u);
+  function bowlRadius(x,z,b=bowl){
+    const u=(z-b.z)/b.rz;
+    return Math.hypot((x-b.x-2.5*Math.sin(u*2.8))/(b.rx*(1+.12*u)),u);
   }
   const floor=z=>22.8+.008*(z+800);
   const bikeSpawn={x:-5,z:-180,heading:0},skateSpawn={x:8,z:-706,heading:0};
   const jumps=[
     {x:-5,z:-245,width:5.4,length:14.4,height:3.95,heading:0},
-    {x:26,z:-435,width:4.1,length:12.2,height:3.0,heading:.30}
+    {x:26,z:-435,width:4.1,length:12.2,height:3.0,heading:.30},
+    {x:-137,z:-239,width:6.0,length:13.0,height:2.8,heading:0,name:'松针双连 · 上台'},
+    {x:-137,z:-275,width:6.0,length:12.0,height:3.15,heading:0,name:'松针双连 · 下台'}
   ];
+  const berms=[{z:-317,side:-1,span:37,path:trailX},{z:-473,side:1,span:30,path:trailX},{z:-568,side:-1,span:27,path:trailX},
+    {z:36,side:-1,span:27,path:forestX},{z:-132,side:1,span:23,path:forestX},{z:-364,side:-1,span:25,path:forestX},
+    {z:-475,side:1,span:21,path:forestX}];
   const stairs={x:29,z:-755,width:8.2,rise:.18,going:.72,count:8};
   const blocks=[
     {x:-12,z:-729,w:9,d:14,h:4.8,style:2},
@@ -40,28 +54,52 @@
     {x:13,z:-878,w:40,d:16,h:10.5,style:1}
   ];
   function row(z){
-    return {road:trailX(z),fade:ease(-104,-188,z)*(1-ease(-666,-713,z)),town:ease(-626,-709,z)*(1-ease(-882,-960,z))};
+    return {road:trailX(z), forest:forestX(z), forestFade:ease(245,204,z)*(1-ease(-540,-580,z)),fade:ease(-104,-188,z)*(1-ease(-666,-713,z)),town:ease(-626,-709,z)*(1-ease(-882,-960,z))};
   }
   function shape(x,z,h,r,original,seed){
-    if(z> -104)return {h,id:original};
+    if(z>245)return {h,id:original};
     const offset=x-r.road,road=1-ease(8,18,Math.abs(offset));
-    const plain=r.town*(1-ease(83,122,Math.abs(x-40)));
+    const oldTown=r.town*(1-ease(83,122,Math.abs(x-40)));
+    const annex=ease(99,145,x)*(1-ease(311,348,x))*ease(-631,-695,z)*(1-ease(-922,-978,z));
+    const plain=Math.max(oldTown,annex);
     const frost=ease(-115,-345,z+seed*25)*ease(245,110,h+seed*22);
     const trees=frost*(1-ease(185,345,Math.abs(x-r.road)));
     let id=original;
     if(road*r.fade>.18||trees>.30)id=3;
-    if(r.fade>0&&Math.abs(offset)<23){
-      for(const [turn,side,span] of [[-317,-1,37],[-473,1,30],[-568,-1,27]]){
-        const outside=offset*side;
-        const berm=Math.exp(-(((outside-8)/3.7)**2)-(((z-turn)/span)**2));
-        h+=3.15*berm*r.fade;
+    if(r.forestFade>0){
+      const across=x-r.forest;
+      if(Math.abs(across)<30){
+        const corridor=(1-ease(5.8,28,Math.abs(across)))*r.forestFade*r.treeLine;
+        // Drain the bluff along a continuous engineered grade. The approach
+        // joins the original piste at the upper end and the timber trail below.
+        const grade=r.floor+3.4*Math.sin((z+113)*.005);
+        h=blend(h,grade+.0085*across*across,corridor*.97);
+        if(corridor>.22&&(original!==0||z<145&&Math.abs(x-r.skiFork)>25||z< -130))id=3;
+        h-=1.37*Math.exp(-(((z-bridge.z)/5.2)**2))*corridor;
       }
+    }
+    if(r.fade>0&&Math.abs(offset)<23){
       const crossing=Math.abs(z+372+(x+12)*.28);
       h-=.58*(1-ease(1.9,9,crossing))*r.fade*road;
+    }
+    for(const berm of berms){
+      if(Math.abs(z-berm.z)>berm.span*2.8)continue;
+      const road=berm.path===trailX?r.road:r.forest;
+      const side=(x-road)*berm.side;
+      if(side<0||side>20)continue;
+      h+=3.15*Math.exp(-(((side-8)/3.7)**2)-(((z-berm.z)/berm.span)**2));
     }
     if(plain>0){
       h=blend(h,floor(z),plain);
       if(plain>.57)id=4;
+      // Two skateable civic terraces feed a deep second pool in the east yard.
+      const upper=ease(124,152,x)*ease(-709,-739,z)*(1-ease(-768,-791,z))*(1-ease(236,261,x));
+      const lower=ease(137,155,x)*ease(-830,-858,z)*(1-ease(-912,-930,z));
+      const spine=2.65*Math.exp(-(((x-277-(z+824)*.16)/6.8)**2))*(1-ease(19,31,Math.abs(z+824)));
+      const hip=2.16*Math.exp(-(((x-295)/11)**2)-(((z+854)/7.8)**2));
+      h+=annex*(3.05*upper+1.24*lower+spine+hip);
+      const east=bowlRadius(x,z,secondBowl);
+      if(east<1)h-=secondBowl.depth*(1-ease(.38,1,east))*annex;
       const rad=bowlRadius(x,z);
       if(rad<1.25){
         // A wide flat bottom blends into concave transitions, then levels at the coping.
@@ -77,6 +115,12 @@
     if(Math.abs(lateral)>j.width/2||along>0||along< -j.length)return 0;
     const t=(along+j.length)/j.length;
     return j.height*(.20*t+.80*t*t);
+  }
+  function bridgeRise(x,z){
+    if(Math.abs(x-bridge.x)>bridge.width*.5)return 0;
+    const along=Math.abs(z-bridge.z);
+    if(along>=bridge.length*.5)return 0;
+    return 1.74*(1-ease(8,bridge.length*.5,along))+1.37*Math.exp(-((along/5.2)**2));
   }
   function stepRise(x,z){
     if(Math.abs(x-stairs.x)>stairs.width/2)return 0;
@@ -120,16 +164,21 @@
     const railData=[
       ['yard-line',[[8,-720,.46],[8,-727,.49],[8.25,-734,.50],[8.65,-740,.47]]],
       ['stair-rail',[[28,-746,.57],[28,-749.5,.57],[28,-752,.57],[28,-755,.67],[28,-758,.56]]],
-      ['pool-ledge',[[51,-770,.41],[58,-771,.42],[64,-773,.39],[68,-777,.37]]]
+      ['pool-ledge',[[51,-770,.41],[58,-771,.42],[64,-773,.39],[68,-777,.37]]],
+      ['yard-link',[[8.9,-743,.42],[8.75,-752,.47],[9,-760,.46],[9.5,-766,.40]]],
+      ['upper-promenade',[[168,-741,.67],[168,-750,.69],[168,-759,.67],[168,-766,.66]]],
+      ['underpass-rail',[[168,-772,.58],[168,-781,.59],[168.3,-788,.59],[169,-795,.61]]],
+      ['quayside-ledge',[[211,-881,.50],[220,-880,.51],[230,-878,.51],[237,-874,.53]]],
+      ['pavilion-rail',[[289,-765,.49],[289,-774,.53],[288.5,-782,.57],[287,-790,.49]]]
     ];
     function rideHeight(x,z){
-      let raised=0;
-      if(z< -225&&z> -447)for(const j of jumps)raised=Math.max(raised,woodRise(j,x,z));
+      let raised=bridgeRise(x,z);
+      if(z< -215&&z> -447)for(const j of jumps)raised=Math.max(raised,woodRise(j,x,z));
       if(z< -733&&z> -756)raised=Math.max(raised,stepRise(x,z));
       return terrain.getHeight(x,z)+raised;
     }
     function rideNormal(x,z,out={}){
-      if(!(z< -225&&z> -447&&jumps.some(j=>woodRise(j,x,z)>0))&&!(z< -733&&z> -756&&stepRise(x,z)>0))return terrain.getContactNormal(x,z,out);
+      if(!bridgeRise(x,z)&&!(z< -215&&z> -447&&jumps.some(j=>woodRise(j,x,z)>0))&&!(z< -733&&z> -756&&stepRise(x,z)>0))return terrain.getContactNormal(x,z,out);
       const e=.11,dx=(rideHeight(x+e,z)-rideHeight(x-e,z))/(2*e),dz=(rideHeight(x,z+e)-rideHeight(x,z-e))/(2*e);
       // The ledge at the edge of a plywood lip releases contact; its top normal
       // follows the last plank instead of pointing into the vertical drop.
@@ -141,9 +190,13 @@
         const iy=1/Math.hypot(sx,1,sz);out.x=-sx*iy;out.y=iy;out.z=-sz*iy;return out;}
       const iy=1/Math.hypot(dx,1,dz);out.x=-dx*iy;out.y=iy;out.z=-dz*iy;return out;
     }
-    const rails=railData.map(([id,p])=>rail(id,p.map(([x,z,h])=>({x,z,y:floor(z)+stepRise(x,z)+h}))));
+    const rails=railData.map(([id,p])=>rail(id,p.map(([x,z,h])=>({x,z,y:rideHeight(x,z)+h}))));
+    const snowRails=[
+      {id:'summit-box',kind:'box',width:1.6,top:.72,points:[[66,1211],[66,1203],[66,1194],[66,1187]]},
+      {id:'summit-downrail',kind:'rail',width:.18,top:.91,points:[[66,1175],[66,1168],[66,1160],[66,1152]]}
+    ].map(({id,kind,width,top,points})=>({...rail(id,points.map(([x,z])=>({x,z,y:terrain.getHeight(x,z)+top}))),kind,width}));
     function clearTrees(x,z){
-      return (z< -120&&z> -699&&Math.abs(x-trailX(z))<10)||(z< -660&&z> -933&&x> -78&&x<150);
+      return (z<240&&z>-576&&Math.abs(x-forestX(z))<11)||(z< -660&&z>-960&&x>98&&x<342)||(z< -120&&z> -699&&Math.abs(x-trailX(z))<10)||(z< -660&&z> -933&&x> -78&&x<150);
     }
     function obstacles(s,from){
       if(s.position.z> -708||s.position.z< -909)return;
@@ -157,7 +210,7 @@
         if(s.grounded)p.y=rideHeight(p.x,p.z);
       }
     }
-    return {bikeSpawn,skateSpawn,trailX,guide,bowl,rails,jumps,stairs,rideHeight,rideNormal,
+    return {bikeSpawn,skateSpawn,forestSpawn,forestGuide,forestX,trailX,guide,bowl,secondBowl,rails,snowRails,jumps,bridge,halfpipe:terrain.halfpipe,stairs,rideHeight,rideNormal,
       resolveObstacle:obstacles,clearTrees,isFord:(x,z)=>Math.abs(z+372+(x+12)*.28)<3.0&&Math.abs(x+12)<18};
   }
   function create(T,terrain,scene,atmosphere){
@@ -192,7 +245,10 @@
       add(g,m,color,o.matrix);
     }
     function add(g,m,color,matrix){
-      const key=g.uuid+m.uuid;
+      const z=matrix.elements[14];
+      // Give the terrain park, timber trail and plaza separate culling volumes.
+      const district=z>500?'park':z> -645?'timber':'town';
+      const key=g.uuid+m.uuid+district;
       if(!batches.has(key))batches.set(key,{g,m,entries:[]});
       batches.get(key).entries.push({matrix:matrix.clone(),color:new T.Color(color)});
     }
@@ -248,13 +304,56 @@
       }
     }
     // Hand-laid retaining courses sit on the outside of each engineered berm.
-    for(const [cz,side] of [[-317,-1],[-473,1],[-568,-1]]){
+    for(const {z:cz,side,path} of berms){
       for(let j=0;j<8;j++){
-        const z=cz-18+j*5,x=trailX(z)+side*10.4;
-        const b=P(x,ground(x,z)-.13,z),z2=z+4.8,x2=trailX(z2)+side*10.4;
+        const z=cz-18+j*5,x=path(z)+side*10.4;
+        const b=P(x,ground(x,z)-.13,z),z2=z+4.8,x2=path(z2)+side*10.4;
         const end=P(x2,ground(x2,z2)-.13,z2);
         for(let k=0;k<3;k++)rod(P(b.x,b.y+k*.21,b.z),P(end.x,end.y+k*.21,end.z),.136,wood,'#826348');
         rod(P(b.x,b.y-.2,b.z),P(b.x,b.y+.74,b.z),.11,wood,'#503f31');
+      }
+    }
+    // The same deck height supplies tyre contacts, board tops and truss posts.
+    for(let i=0;i<70;i++){
+      const dz=(i+.5)/70*bridge.length-bridge.length/2,z=bridge.z+dz,y=park.rideHeight(bridge.x,z);
+      const angle=-Math.atan2(park.rideHeight(bridge.x,z+.22)-park.rideHeight(bridge.x,z-.22),.44);
+      box(wood,i%5?'#917754':'#a78b65',bridge.x,y-.07,z,bridge.width,.14,.61,angle);
+    }
+    for(const side of [-1,1]){
+      const x=bridge.x+side*(bridge.width*.5-.12);
+      for(let i=0;i<10;i++){
+        const z=bridge.z-bridge.length*.5+i*bridge.length/9,y=park.rideHeight(x,z);
+        rod(P(x,ground(x,z)-.35,z),P(x,y+.6,z),.075,wood,'#655744');
+        if(i){const zz=z-bridge.length/9,yy=park.rideHeight(x,zz);
+          rod(P(x,yy-.22,zz),P(x,y-.22,z),.13,wood,'#64523a');
+          rod(P(x,yy+.52,zz),P(x,y+.52,z),.048,metal,'#645f54');}
+      }
+    }
+    trailPost(-98,218,'子午林径','CAT TRACK   /   BIKES');
+    trailPost(74,1220,'弧光公园','BOX   •   RAIL   •   PIPE');
+    for(const r of park.snowRails){
+      const n=Math.ceil(r.length/1.2);
+      for(let i=0;i<n;i++){
+        const a=r.sample(i/n),b=r.sample((i+1)/n);
+        if(r.kind==='box'){
+          const y=(a.y+b.y)/2,z=(a.z+b.z)/2,tilt=Math.atan2(b.y-a.y,Math.abs(b.z-a.z));
+          box(metal,'#487985',a.x,y-.27,z,r.width,.50,Math.hypot(b.z-a.z,b.y-a.y)+.02,tilt);
+          box(stone,'#e3e8db',a.x,y-.018,z,r.width,.046,Math.hypot(b.z-a.z,b.y-a.y)+.02,tilt);
+        }else{
+          rod(P(a.x,a.y-.085,a.z),P(b.x,b.y-.085,b.z),.09,railMetal,'#dd9c56');
+          if(i%3===0)rod(P(a.x,ground(a.x,a.z),a.z),a,.081,metal,'#55808b');
+        }
+      }
+    }
+    const pipe=park.halfpipe;
+    for(const side of [-1,1]){
+      for(let i=0;i<30;i++){
+        const x=pipe.x+side*pipe.halfWidth,z=pipe.z-pipe.length*.46+i*pipe.length*.92/30;
+        const next=z+pipe.length*.92/30;
+        rod(P(x,ground(x,z)+.031,z),P(x,ground(x,next)+.031,next),.12,stone,'#609cba');
+        if(i%8===0){const px=x+side*2;
+          rod(P(px,ground(px,z),z),P(px,ground(px,z)+1.6,z),.055,wood,'#bd925b');
+          box(metal,'#4e96aa',px,ground(px,z)+1.38,z,.49,.35,.045);}
       }
     }
     // A shallow surface follows the stream bed through the riding corridor.
@@ -390,6 +489,30 @@
     // A rounded steel coping follows the kidney-shaped pool rim.
     function coping(a){const u=Math.sin(a),x=bowl.x+2.5*Math.sin(u*2.8)+Math.cos(a)*bowl.rx*(1+.12*u),z=bowl.z+bowl.rz*u;return P(x,ground(x,z)+.047,z)}
     for(let i=0;i<110;i++)rod(coping(i/110*Math.PI*2),coping((i+1)/110*Math.PI*2),.079,railMetal,'#aab2a7');
+    function quayEdge(a){
+      const b=secondBowl,u=Math.sin(a);
+      const x=b.x+2.5*Math.sin(u*2.8)+Math.cos(a)*b.rx*(1+.12*u),z=b.z+b.rz*u;
+      return P(x,ground(x,z)+.035,z);
+    }
+    for(let i=0;i<96;i++)rod(quayEdge(i/96*Math.PI*2),quayEdge((i+1)/96*Math.PI*2),.072,railMetal,'#88a6af');
+    for(const z of [-765,-870]){
+      for(const x of [256,286,311]){
+        const y=ground(x,z);
+        rod(P(x,y,z),P(x,y+5.7,z),.088,metal,'#51655e');
+        box(metal,'#475954',x,y+5.7,z,1.22,.16,.55);
+        box(glass,'#e5d6aa',x,y+5.6,z,.98,.04,.44);
+      }
+    }
+    // A shaded transit canopy closes the far side of the new skate esplanade.
+    for(const x of [312.2,319.4])for(const z of [-795,-810,-825]){
+      const y=ground(x,z);box(metal,'#527069',x,y+2.45,z,.25,4.9,.25);
+    }
+    box(wood,'#9b8f70',315.8,ground(315.8,-810)+4.94,-810,10,.34,33,-.009,0,.055);
+    trailPost(145,-726,'河岸露台','UPPER PLAZA   /   TRANSITION');
+    for(let i=0;i<9;i++){
+      const x=146+i*12,z=-807;
+      box(stone,'#c7bd9d',x,ground(x,z)+.23,z,3.4,.45,1.08);
+    }
     function bench(x,z){
       const y=floor(z);
       for(const side of [-1,1]){

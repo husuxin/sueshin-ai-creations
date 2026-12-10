@@ -8,13 +8,14 @@ require('../sports.js');
 const terrain = ValleyTerrain;
 const park = terrain.park;
 const world = ValleySports.create(terrain, ValleyPhysics);
-const rider = world.create(terrain.spawn);
+const rider = world.create(terrain.peaks[0]);
 const dt = ValleyPhysics.fixedStep;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
 const turns = [];
 const lift = park.jumps[0];
 let rodePlanks = false, clearedLip = false, crossedFord = false;
-let grindMeters = 0, leftRail = false, arrival = 0;
+let grindMeters = 0, leftRail = false, arrival = 0, distance = 0;
+const startHeight=rider.position.y;
 
 function pose() {
   const {position, heading, velocity} = rider;
@@ -33,8 +34,8 @@ function bearingError(targetX, ahead) {
   return Math.atan2(Math.sin(error), Math.cos(error));
 }
 function skiControls() {
-  const line = rider.position.z < 290 ? -5 : 0;
-  return {steer: clamp(2.2 * bearingError(line, 32), -1, 1)};
+  const line = rider.position.z>820?terrain.mainX(rider.position.z-37):rider.position.z < 290 ? -5 : 0;
+  return {fore:1,steer: clamp(2.2 * bearingError(line, 32), -1, 1)};
 }
 function bikeControls() {
   const {z} = rider.position;
@@ -43,9 +44,9 @@ function bikeControls() {
   if (z < -185 && z > lift.z - 1) targetX = lift.x;
   if (z <= -644) targetX = park.skateSpawn.x;
   const error = bearingError(targetX, lookahead);
-  let targetSpeed = Math.abs(error) > .3 ? 8.2 : 11.5;
-  if (z > -285) targetSpeed = 14.4;
-  if (z < -640) targetSpeed = 5.8;
+  let targetSpeed = Math.abs(error) > .3 ? 15.3 : 20.8;
+  if (z > -285) targetSpeed = 19.5;
+  if (z < -665) targetSpeed = 5.8;
   return {
     steer: rider.grounded ? clamp(error * 2.3, -1, 1) : 0,
     fore: rider.speed < targetSpeed - .5 ? 1 : 0,
@@ -56,7 +57,7 @@ function bikeControls() {
 }
 function skateControls() {
   const {z} = rider.position;
-  const targetSpeed = leftRail ? 9.5 : 5.7;
+  const targetSpeed = leftRail ? 14 : 5.7;
   let steer = 0;
   if (rider.grinding) steer = clamp(-2 * rider.railBalance, -1, 1);
   else if (rider.grounded) {
@@ -73,11 +74,13 @@ function skateControls() {
 }
 
 const pilot = {ski: skiControls, bike: bikeControls, skate: skateControls};
-for (let tick = 1; tick <= 175 / dt; tick++) {
+for (let tick = 1; tick <= 184 / dt; tick++) {
   const p = rider.position;
   if (rider.gear === 'ski' && p.z <= -162) switchGear('bike');
   if (rider.gear === 'bike' && p.z <= -687) switchGear('skate');
+  const ax=p.x,ay=p.y,az=p.z;
   world.step(rider, pilot[rider.gear](), dt);
+  distance+=Math.hypot(p.x-ax,p.y-ay,p.z-az);
 
   if (rider.gear === 'bike') {
     const clearance = p.y - terrain.getHeight(p.x, p.z);
@@ -97,7 +100,8 @@ assert.deepEqual(turns.map(t => t.gear), ['bike', 'skate']);
 assert.ok(turns[0].kmh > 60 && turns[1].kmh > 12, 'Both swaps happen while moving');
 assert.ok(rodePlanks && clearedLip && crossedFord, 'Ride the wooden deck, clear its lip and cross the stream');
 assert.ok(leftRail && grindMeters > 12, 'Roll away from a completed town grind');
-assert.ok(arrival > 0, 'Finish at the bottom of the bowl using the original rider state');
+assert.ok(arrival>=150&&arrival<=180,'Full summit to town bowl should fit the target duration');
+assert.ok(startHeight-rider.position.y>=900&&startHeight-rider.position.y<=1100);
 console.log('Continuous ridge-to-bowl ride passed.', {
-  seconds: +arrival.toFixed(2), swapsKmh: turns.map(t => +t.kmh.toFixed(1)), grindMeters: +grindMeters.toFixed(2)
+  seconds: +arrival.toFixed(2), distanceM:+distance.toFixed(1), dropM:+(startHeight-rider.position.y).toFixed(1), swapsKmh: turns.map(t => +t.kmh.toFixed(1)), grindMeters: +grindMeters.toFixed(2)
 });

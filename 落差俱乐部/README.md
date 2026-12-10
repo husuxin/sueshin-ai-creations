@@ -8,7 +8,7 @@ Sueshin 原创离线 3D 极限运动游戏 / 四个分区、十二条线路
 
 ## 开放山谷 · 三项自由换装
 
-[从主雪脊开滑](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/) · [从林道骑车](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?gear=bike) · [从小镇玩滑板](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?gear=skate) · [离线入口](valley/index.html)
+[从雪冠峰开滑](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/) · [从林道骑车](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?gear=bike) · [从小镇玩滑板](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?gear=skate) · [离线入口](valley/index.html)
 
 首次进入山顶时是晴朗正午。可在环绕镜头里预览运动员和索道，选择自由滑行、公园跳台、极速速降、林道山地车或街区滑板，再点「出发」。[桌面山顶实拍](valley/shots/summit-stage6.jpg) · [手机竖屏](valley/shots/summit-mobile-stage6.jpg)
 
@@ -18,9 +18,15 @@ Sueshin 原创离线 3D 极限运动游戏 / 四个分区、十二条线路
 
 按 **H** 查看三项运动的图解键位，再按 H 或 Esc 继续。[操作指南实拍](valley/shots/guide-stage6.jpg)
 
-首次滑行的前 30 秒会根据装备、起跳和腾空状态显示单行提示。接近岔口、旗门或跳台时，右上角小图显示当前位置和方向。三处分岔立有木质路牌，五座雪唇和林道木跳台的来向设有距离牌。
+首次滑行的前 30 秒会根据装备、起跳和腾空状态显示单行提示。接近岔口、旗门或跳台时，右上角小图显示当前位置和方向。上部双峰和下部谷地共五处分岔立有木质路牌，跳台来向设有距离牌。
 
-从主雪脊出发，沿雪道下到林道入口，换山地车压过土弯护坡，从木飞包起跳。过浅溪后跟随土路进镇，在站前广场换滑板，沿扶手磨向碗池。三个出发链接都通向这座 2 km × 2 km 的山谷。
+### 双峰与回山索道
+
+山谷宽 2 公里、纵深 4 公里。雪冠峰的雪冠大道、冰针峰一侧的冰斗与云杉猫跳、东侧技巧公园在山鞍间相通。技巧公园设有连排雪箱、下倾铁杆和 136 米 U 型雪槽。雪线以下可骑长林道，经过栈桥和双连木飞包，再进镇换滑板。东埠新增上下层广场、相连扶手和第二座深碗。[全山地图实拍](valley/shots/atlas-stage7.jpg) · [练雪箱](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?drop=snowpark) · [进雪槽](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?drop=halfpipe) · [东埠滑板](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?drop=eastplaza&gear=skate)
+
+一条从雪冠峰经旧双台、泥土林道进镇的路线，以普通操控输入和游戏固定步长跑完 3.81 公里，净落差 985 米，用时 2 分 59 秒。另一次从新林道入口出发的山地车测试经过了栈桥与两座连续飞包。街区可滑混凝土面积约 10.2 万平方米，是此前的 2.05 倍。[全程回归](valley/tests/ridge-to-bowl.cjs) · [场地回归](valley/tests/parkland.cjs)
+
+在镇口总站、雪线站或半山站附近按 **F**，也可点乘车提示。等下一只吊厢靠站，镜头会进入车厢，跟随同一只吊厢升回雪冠峰。途中再按 **F** 或点「直达峰顶」可跳过剩余路程，下车时保留装备。[从半山站体验索道](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?drop=ridge-lift) · [吊厢实拍](valley/shots/gondola-stage7.jpg)
 
 **1 双板滑雪，2 山地车，3 滑板。** 按数字直接换装，按 E 或点当前装备打开轮盘。换装的四分之一秒内，镜头轻收，雪晶或尘粒散开。运动员沿当前的位置、朝向和速度继续，在空中也能切换。
 
@@ -29,6 +35,18 @@ Sueshin 原创离线 3D 极限运动游戏 / 四个分区、十二条线路
 | 双板滑雪 | A / D 压刃，W / S 调整重心，Shift 横板搓雪 | 按住空格预压，坡唇松开。空中左右转体，X 抓板，落地前松开收稳 |
 | 山地速降车 | A / D 压弯，W 踩踏，Shift 制动。进上坡前按住空格压车，坡唇松开，用前后避震回弹提速 | 空中按住 X 甩尾，左右选方向，落地前松开收车 |
 | 街式滑板 | A / D 转向，W 蹬地，Shift 减速。靠近扶手时对准杆头，按住空格再松开做 Ollie | 空中按 X 翻板。板落到杆上会自动吸附，左右轻点把平衡指针拉回中线；在杆上按住再松开空格可提前跳离 |
+
+### 空翻、磨杆与 Manual
+
+空中单按 **A / D** 水平转体。起跳后重新按 **W / S** 做前翻或后翻，配合横向输入做 Cork 或 Rodeo。接近完整一周时松开方向，身体会辅助收平。半翻倒着着地会摔倒。双板转过 180° 可反脚落地，反脚起跳并干净落地享受 ×1.5 加分。
+
+| 空中组合 | 单按 X | X + W | X + S | X + A | X + D |
+| --- | --- | --- | --- | --- | --- |
+| 双板 | Indy | Nose Grab | Tail Grab | Mute | Method |
+| 山地车 | Whip | Barspin | Superman | Toboggan | Whip |
+| 滑板 | Kickflip | 360 Flip | Pop Shuvit | Heelflip | Kickflip |
+
+干净落地、成功离杆和完整 Manual 可以逐次叠到 **×10**。双板跳上雪箱或铁杆后会横板磨行。山地车干净着地后按住 S 抬前轮，滑板在落地瞬间轻点 S 进入 Manual，A / D 按平衡条纠偏。磨行和 Manual 会续接连击窗口，摔倒断连。站前第一根杆上按住空格，在杆尾松开，可以跨过三米间隙接第二根杆。[六张花式实拍](valley/shots/freestyle-stage7.jpg) · [街区连续磨杆和 ×10 回归](valley/tests/combo.cjs)
 
 **V 切换四个机位**，依次为动态追尾、第一人称、装备前端 GoPro 与远景侧拍。T 轮换天气，Shift + 1 / 2 / 3 直达日落、阴雪、极光。点击场地或按运动键开启声音，N 切换静音。R 重回本次出发点。
 
@@ -41,6 +59,7 @@ Sueshin 原创离线 3D 极限运动游戏 / 四个分区、十二条线路
 | [冰斗极速速降](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?route=speed) | 从东侧雪碗出发，顺序穿过分段门和终点 | 用时最短 |
 | [雪脊双台连击](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?route=park) | 依次通过两座桌台，在空中抓板或转体，顺坡落地 | 技巧分最高，同分比用时 |
 | [云杉野雪穿行](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?route=forest) | 在西侧林间依次穿过旗门，保持出弯速度 | 用时最短 |
+| [栈桥长林线](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?route=longwood) | 从高位林道越过木栈桥和双连飞包，在下部汇合点冲线 | 用时最短 |
 | [林道至镇口](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?route=timber) | 越过木飞包，经浅溪和连续弯道抵达镇口 | 用时最短 |
 | [站前街式线](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?route=street) | 从街口起跳，串联翻板与磨杆后穿过终点 | 技巧分最高，同分比用时 |
 
@@ -59,6 +78,18 @@ Sueshin 原创离线 3D 极限运动游戏 / 四个分区、十二条线路
 [三项运动实机图](valley/shots/disciplines-stage4.jpg) · [四机位对照](valley/shots/cameras-stage3.jpg) · [阶段 3 滑雪帧率记录](valley/shots/performance-stage3.json)
 
 ### 三项运动帧率
+
+#### 双峰扩容与花式版
+
+Apple M5，Chrome / Metal，1440 × 900、DPR 1。每组从山顶主界面出发，预热后采样 20 秒，内部画布全程保持 1440 像素宽。
+
+| 场景 | 初测平均 FPS | 最终路线配置平均 FPS | 最终 P95 毫秒 | 最终最慢一帧毫秒 |
+| --- | ---: | ---: | ---: | ---: |
+| 正午晴天 · 雪冠峰滑雪 | 56.80 | 60.00 | 16.8 | 16.8 |
+| 日落轻雪 · 栈桥林道山地车 | 60.00 | 58.60 | 16.8 | 166.6 |
+| 极光云海 · 街区滑板 | 57.75 | 59.45 | 16.8 | 166.6 |
+
+首轮滑雪最高单帧 550 毫秒，滑板为 416.7 毫秒。最终复测仍发现个别长帧，原因尚未定位。[逐帧间隔和诊断记录](valley/shots/performance-stage7.json) · [新版山顶实拍](valley/shots/summit-stage7.jpg)
 
 #### 山顶与独立天气版
 
@@ -106,7 +137,7 @@ Apple M5 MacBook Air（16 GB），Chrome 158 无头模式，Metal 硬件加速�
 
 从压雪道横切进粉雪，双板和靴底会没入雪层，槽旁留下翻起的亮边。道边的雪埂、树干脚下的积雪和中景风积雪纹随坡形起伏。逆光时雪脊透出冰青色，掠过板面时能看到冰壳反光、板刃雪扇和飞出的碎晶。山脊吹雪跟随天气里的风，在滑手停下时也会移动。[东侧雪碗的双板粉雪槽实拍](valley/shots/snow-stage6.jpg)
 
-主雪脊正前方约 156 米是第一座桌台。青蓝色雪线标出坡唇，索道顺着主谷伸向云杉林。日落时太阳仰角 14°，横切可看到晶光和双板压出的雪槽。阴雪天近处树带勾勒坡形。午夜的头灯随头盔转动，照亮前方落坡。
+旧雪脊公园入口正前方约 156 米是第一座桌台。青蓝色雪线标出坡唇，索道顺着主谷伸向云杉林。日落时太阳仰角 14°，横切可看到晶光和双板压出的雪槽。阴雪天近处树带勾勒坡形。午夜的头灯随头盔转动，照亮前方落坡。
 
 ![同一次起跳，依次为日落、阴雪和极光](valley/shots/presets.jpg)
 

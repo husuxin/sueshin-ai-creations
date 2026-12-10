@@ -4,9 +4,9 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#162923"><title>Sueshin 落差俱乐部 · 开放山谷</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23232d28'/%3E%3Cpath d='M23 8H13l-5 8h15l-5 8H8' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="hud.css?v=6">
+<link rel="stylesheet" href="hud.css?v=7">
 <link rel="stylesheet" href="gear.css?v=5">
-<link rel="stylesheet" href="lodge.css?v=6">
+<link rel="stylesheet" href="lodge.css?v=7">
 </head>
 <body>
 <canvas id="slope" tabindex="0" aria-label="开放山地运动公园。1 滑雪、2 山地车、3 滑板。方向键操控，空格蓄力或压车，X 空中特技。V 切机位，M 山图，T 天气。"></canvas>
@@ -19,10 +19,10 @@
   </header>
   <div class="summit-dock">
     <div class="summit-routes" role="group" aria-label="出发模式">
-      <button type="button" class="summit-route" data-mode="free" aria-pressed="true"><canvas aria-hidden="true"></canvas><span><strong>自由滑行</strong><small>开放山谷</small></span></button>
+      <button type="button" class="summit-route" data-mode="free" aria-pressed="true"><canvas aria-hidden="true"></canvas><span><strong>自由滑行</strong><small>双峰 · 全山纵贯</small></span></button>
       <button type="button" class="summit-route" data-mode="park" aria-pressed="false"><canvas aria-hidden="true"></canvas><span><strong>公园跳台线</strong><small>雪脊双台 · 技巧</small></span></button>
       <button type="button" class="summit-route" data-mode="speed" aria-pressed="false"><canvas aria-hidden="true"></canvas><span><strong>极速速降</strong><small>东侧雪碗 · 计时</small></span></button>
-      <button type="button" class="summit-route" data-mode="timber" aria-pressed="false"><canvas aria-hidden="true"></canvas><span><strong>林道山地车</strong><small>松针林道 · 计时</small></span></button>
+      <button type="button" class="summit-route" data-mode="timber" aria-pressed="false"><canvas aria-hidden="true"></canvas><span><strong>林道山地车</strong><small>栈桥双连 · 计时</small></span></button>
       <button type="button" class="summit-route" data-mode="street" aria-pressed="false"><canvas aria-hidden="true"></canvas><span><strong>街区滑板</strong><small>站前广场 · 技巧</small></span></button>
     </div>
     <div class="summit-launch">
@@ -52,14 +52,16 @@
   </div>
   <div class="speed-block"><button id="speed-read" type="button" title="双击回到出发点" aria-label="速度，双击重回出发点"><b id="speed">0</b><span>km/h</span></button><div class="hairline" aria-hidden="true"><i id="speed-fill"></i></div><div id="run-clock" hidden></div></div>
   <div class="run-data"><div class="air-detail" id="air-detail" hidden></div><div class="metrics"><span>落差 <b id="drop-read">0</b> m</span><span>技巧 <b id="points-read">0</b></span></div>
-    <div class="rail-gauge" id="rail-gauge" role="meter" aria-label="磨杆平衡" aria-valuemin="-100" aria-valuemax="100" hidden><span>平衡</span><i></i></div>
+    <div class="rail-gauge" id="rail-gauge" role="meter" aria-label="磨杆或 Manual 平衡" aria-valuemin="-100" aria-valuemax="100" hidden><span>平衡</span><i></i></div>
   </div>
+  <button id="lift-board" type="button" hidden><small></small><span>按 <kbd>F</kbd> 乘坐索道上山</span></button>
   <div id="ride-notice" role="status" aria-live="polite"></div>
   <section class="finish-strip" id="finish-strip" aria-live="polite" aria-atomic="true" aria-hidden="true" aria-label="冲线成绩">
     <div class="finish-course"><span>FINISH</span><strong id="finish-name"></strong></div>
     <dl><div><dt>本趟用时</dt><dd id="finish-time"></dd></div><div><dt>技巧总分</dt><dd id="finish-points"></dd></div><div><dt>对比幽灵</dt><dd id="finish-gap"></dd></div></dl>
   </section>
 </main>
+<aside id="cabin-status" hidden aria-label="上行索道"><div><small id="cabin-origin"></small><strong>雪冠峰站 ↑</strong></div><progress id="cabin-progress" max="1" value="0" aria-label="上山进度"></progress><span id="cabin-eta"></span><button type="button" id="lift-skip">直达峰顶 <kbd>F</kbd></button></aside>
 <section id="atlas" role="dialog" aria-modal="true" aria-labelledby="atlas-title" hidden>
   <header class="atlas-header"><span class="wordmark">Sueshin<span class="wordmark-slash"> / </span>落差俱乐部</span><button id="atlas-close" type="button">返回滑行 <kbd>Esc</kbd></button></header>
   <div id="map-plate" tabindex="0" aria-label="三维雪山地形。拖动或按方向键旋转，滚轮或加减键缩放，点选雪面设置出发点。">
@@ -82,13 +84,13 @@
   <header class="guide-heading"><h2 id="guide-title">操作指南</h2><button id="guide-close" type="button" aria-label="关闭操作指南">关闭 <kbd>Esc</kbd></button></header>
   <div class="guide-tabs" role="group" aria-label="选择运动"></div>
   <div class="guide-sports"></div>
-  <div class="guide-shared"><section><h3>机位与装备</h3><p><kbd>V</kbd> 切换机位　<kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> 或右键拖动环顾</p><p><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 切换装备　<kbd>M</kbd> 山图　<kbd>T</kbd> 换天气</p></section><section><h3>触屏操作</h3><p>左侧拖动转向，上推前压或发力。右侧上方按住蓄力、松开起跳，腾空后再点施展特技。右下按住制动。</p></section></div>
+  <div class="guide-shared"><section><h3>机位与装备</h3><p><kbd>V</kbd> 切换机位　<kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> 或右键拖动环顾</p><p><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 切换装备　<kbd>M</kbd> 山图　<kbd>T</kbd> 换天气　<kbd>F</kbd> 乘索道 / 直达峰顶</p></section><section><h3>空翻与连击</h3><p>起跳后重新按 W / S 前翻或后翻，配 A / D 斜轴转体。接近完整一圈时松开收平。磨杆与 Manual 可续接 ×10 连击。</p></section><section><h3>触屏操作</h3><p>左侧拖动转向，上推前压或发力。右侧上方按住蓄力、松开起跳，腾空后再点施展特技。右下按住制动。空中左侧上下拖动可翻转，配合右上抓板选择招式。</p></section></div>
 </dialog>
 <p id="error" role="alert" hidden></p>
 <script src="../vendor/three.min.js"></script>
-<script src="parkland.js?v=5"></script><script src="terrain.js?v=6"></script><script src="physics.js"></script><script src="sports.js?v=5"></script><script src="skier.js?v=6"></script><script src="gear-model.js?v=5"></script>
+<script src="parkland.js?v=7"></script><script src="terrain.js?v=7"></script><script src="tricks.js?v=7"></script><script src="physics.js?v=7"></script><script src="sports.js?v=7"></script><script src="skier.js?v=7"></script><script src="gear-model.js?v=7"></script>
 <script src="../park-scans.js"></script><script src="../alpine-maps.js"></script><script src="../relief.js"></script><script src="forest-atlas.js"></script>
-<script src="atmosphere.js?v=6"></script><script src="snow.js?v=6"></script><script src="ecology.js?v=6"></script><script src="snowfall.js?v=6"></script><script src="breath.js?v=6"></script>
-<script src="ranges.js?v=5"></script><script src="camera.js?v=5"></script><script src="vfx.js?v=6"></script><script src="gear-fx.js?v=6"></script><script src="audio.js?v=5"></script><script src="gear-wheel.js"></script>
-<script src="challenges.js?v=5"></script><script src="course-view.js?v=6"></script><script src="map.js"></script><script src="hud.js?v=6"></script><script src="view.js?v=6"></script><script src="presentation.js?v=5"></script><script src="nav.js?v=6"></script><script src="lodge.js?v=6"></script><script src="main.js?v=6"></script>
+<script src="atmosphere.js?v=7"></script><script src="snow.js?v=7"></script><script src="cableway.js?v=7"></script><script src="ecology.js?v=7"></script><script src="snowfall.js?v=6"></script><script src="breath.js?v=6"></script>
+<script src="ranges.js?v=7"></script><script src="camera.js?v=5"></script><script src="vfx.js?v=7"></script><script src="gear-fx.js?v=6"></script><script src="audio.js?v=5"></script><script src="gear-wheel.js"></script>
+<script src="challenges.js?v=7"></script><script src="course-view.js?v=7"></script><script src="map.js?v=7"></script><script src="hud.js?v=7"></script><script src="view.js?v=7"></script><script src="presentation.js?v=5"></script><script src="nav.js?v=7"></script><script src="lodge.js?v=7"></script><script src="main.js?v=7"></script>
 </body></html>
