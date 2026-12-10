@@ -15,11 +15,12 @@ function take(gear,controls){
   assert.ok(s.grounded&&s.landingCount===1);
   return s;
 }
-const gears=['ski','bike','skate'],chords=[[0,0],[1,0],[-1,0],[0,-1],[0,1]];
+const gears=['ski','bike','skate','snowboard'],chords=[[0,0],[1,0],[-1,0],[0,-1],[0,1]];
 const expected=[
   ['Indy','Nose Grab','Tail Grab','Mute','Method'],
   ['Whip 甩尾','Barspin','Superman','Toboggan','Whip 甩尾'],
-  ['Kickflip 翻板','360 Flip','Pop Shuvit','Heelflip','Kickflip 翻板']
+  ['Kickflip 翻板','360 Flip','Pop Shuvit','Heelflip','Kickflip 翻板'],
+  ['Indy','Nose Grab','Tail Grab','Melon','Method']
 ];
 for(const [index,gear] of gears.entries()){
   for(const [slot,[fore,steer]] of chords.entries()){
@@ -67,8 +68,8 @@ for(const gear of ['bike','skate']){
 }
 {
   const terrain=ValleyTerrain,rails=terrain.park.snowRails,mtn=ValleySports.create(terrain,ValleyPhysics);
-  for(const rail of rails){
-    const top=rail.sample(.12),tangent=rail.tangent(.12),s=mtn.create({x:top.x,z:top.z,heading:Math.atan2(tangent.x,-tangent.z)});
+  for(const gear of ['ski','snowboard'])for(const rail of rails){
+    const top=rail.sample(.12),tangent=rail.tangent(.12),s=mtn.create({x:top.x,z:top.z,heading:Math.atan2(tangent.x,-tangent.z)},gear);
     Object.assign(s.position,top);s.position.y+=.42;
     s.grounded=false;s.airtime=.25;
     Object.assign(s.velocity,{x:8*tangent.x,y:8*tangent.y-1.5,z:8*tangent.z});
@@ -79,7 +80,7 @@ for(const gear of ['bike','skate']){
       if(meters&&!s.grinding)break;
     }
     assert.ok(meters>8&&angle>1.2,rail.id+' '+meters+' m');
-    assert.equal(s.trickKind,'grind');assert.match(s.trickName,rail.kind==='box'?/Snow Box/:/Railslide/);
+    assert.equal(s.trickKind,'grind');assert.match(s.trickName,gear==='snowboard'?/Boardslide/:rail.kind==='box'?/Snow Box/:/Railslide/);
   }
 }
 // From the marked snow-park spawn, leave the box two metres before its end
@@ -127,4 +128,4 @@ for(const gear of ['bike','skate']){
   assert.equal(maximum,10);assert.ok(maxMeters>15);
   assert.ok(['360 Flip','Manual','Kickflip 翻板'].every(name=>events.has(name)));
 }
-console.log('All 15 chords, three disciplines flipping or crashing, Cork/Rodeo, switch re-entry, rear-wheel manuals, snow box and rail slides passed.');
+console.log('All 20 chords, four ground disciplines flipping or crashing, Cork/Rodeo, switch re-entry, rear-wheel manuals, snow box and rail slides passed.');

@@ -57,6 +57,23 @@
       grove(p.x-29,z,32,59);grove(p.x+29,z+21,26,41);
     }
     for(let i=0;i<121&&terrain.maxZ>1100;i++)grove((rand()-.5)*1680,910+rand()*1030,29+rand()*90,28+rand()*68);
+    list.canopyDistance=p=>{
+      if(p.y>snowline+30)return Infinity;
+      let nearest=Infinity;const bx=Math.floor(p.x/9),bz=Math.floor(p.z/9);
+      for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){
+        const bin=buckets.get(key(bx+i,bz+j));if(!bin)continue;
+        for(const tree of bin){
+          const radial=Math.hypot(tree.x-p.x,tree.z-p.z);
+          const t=clamp((p.y-tree.y)/tree.h,0,1);
+          const r=tree.w*.21,dy=p.y-tree.y;
+          // Distance in the axial section of the actual tapered crown.
+          const along=clamp(((r-radial)*r+dy*tree.h)/(r*r+tree.h*tree.h),0,1);
+          const distance=dy>=0&&dy<=tree.h&&radial<=(1-t)*r?0:Math.hypot(radial-(1-along)*r,dy-along*tree.h);
+          nearest=Math.min(nearest,distance);
+        }
+      }
+      return nearest;
+    };
     placementCache.set(terrain,list);
     return list;
   }

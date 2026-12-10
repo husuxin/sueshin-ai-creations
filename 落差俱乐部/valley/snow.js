@@ -3,7 +3,7 @@
 (() => {
   'use strict';
   const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
-  const tileMeters=8,tilePixels=160,slotsAcross=8,texelMeters=tileMeters/tilePixels;
+  const tileMeters=8,tilePixels=256,slotsAcross=8,texelMeters=tileMeters/tilePixels;
   const grooveRange=.18;
   function smooth(a,b,v){const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)}
 
@@ -53,7 +53,7 @@
     }
     let sink=0;
     function sinkDepth(s){
-      return s.gear==='ski'&&s.grounded&&s.surface==='powder'?
+      return (s.gear==='ski'||s.gear==='snowboard')&&s.grounded&&s.surface==='powder'?
         (.065+.033*(1-smooth(4,21,s.speed))+.033*clamp(s.compression||0,0,1))*smooth(.819,.858,s.normal?.y??1):0;
     }
     function visualOffset(s,dt){
@@ -157,8 +157,8 @@
           const t=clamp((x*dx+z*dz)/lengthSq,0,1);
           const rx=x-t*dx,rz=z-t*dz,r=Math.sqrt(rx*rx+rz*rz)/radius;
           if(r>=1)continue;
-          const floor=Math.max(0,1-r*r*2.85),wall=Math.max(0,1-Math.abs(r-.74)*4.3);
-          const shape=(-floor*floor+.47*wall*wall)*depth;
+          const floor=1-smooth(.06,.61,r),wall=1-smooth(.04,.28,Math.abs(r-.74));
+          const shape=(-floor+.38*wall)*depth;
           const offset=((iz-tz*tilePixels)*tilePixels+ix-tx*tilePixels)*channels;
           const old=data[offset]-128,value=Math.round(127*shape/grooveRange);
           if(value<0)data[offset]=Math.max(1,128+Math.min(old,value));
@@ -197,15 +197,16 @@
         oldCellX=cx;oldCellZ=cz;
       }
       const kind=s.surface||terrain.getSurfaceType(p.x,p.z);
-      if((s.gear&&s.gear!=='ski')||!s.grounded||(kind!=='groomed'&&kind!=='powder')||s.normal?.y<.819){last=null;flush();return}
+      if((s.gear&&s.gear!=='ski'&&s.gear!=='snowboard')||!s.grounded||(kind!=='groomed'&&kind!=='powder')||s.normal?.y<.819){last=null;flush();return}
       const heading=s.heading,lean=s.lean||0,skid=clamp(s.speedCheck||0,0,1);
-      const current={x:p.x,z:p.z,h:heading,land:s.landingCount};
-      if(last&&last.land===current.land){
+      const current={x:p.x,z:p.z,h:heading,land:s.landingCount,gear:s.gear};
+      if(last&&last.land===current.land&&last.gear===current.gear){
         const distance=Math.hypot(p.x-last.x,p.z-last.z);
         if(distance<.085){flush();return}
         if(distance<7){
           const powder=kind==='powder',centerDepth=powder?.13:.032;
-          for(const side of [-1,1]){
+          if(s.gear==='snowboard')stroke(last.x,last.z,p.x,p.z,.16+.10*skid+(powder?.08:0),.92,centerDepth);
+          else for(const side of [-1,1]){
             const load=clamp(.73-side*Math.sin(lean)*1.10,.02,1);
             const engaged=clamp((load-.11)/.28,0,1);
             if(engaged===0)continue;
@@ -255,7 +256,8 @@
     const points=Array.from({length:cells*cells},()=>[rand()*.72+.14,rand()*.72+.14,rand(),rand()]);
     for(let j=0;j<side;j++)for(let i=0;i<side;i++){
       const u=i/side,v=j/side,a=2*Math.PI;
-      const x=cells*u+.17*Math.sin(a*(v*2+u)),y=cells*v+.16*Math.sin(a*(u*3-v))+.09*Math.sin(a*(4*v+u*2));
+      const bend=.49*Math.sin(a*(v+u))+.24*Math.cos(a*(2*u-v));
+      const x=cells*u+bend+.23*Math.sin(a*(v*3+u)+bend*2),y=cells*v+.45*Math.sin(a*(u*2-v)+bend)+.18*Math.sin(a*(4*v+u*2));
       const ix=Math.floor(x),iy=Math.floor(y);
       let d1=8,d2=8,cell,dx1,dy1;
       for(let cy=iy-1;cy<=iy+1;cy++)for(let cx=ix-1;cx<=ix+1;cx++){
@@ -266,7 +268,7 @@
       const joint=Math.exp(-10.4*(Math.sqrt(d2)-Math.sqrt(d1)));
       const band=Math.sin(a*(13*v+u+.41*Math.sin(a*u)+.20*Math.sin(a*(3*u+v)))+cell[2]*1.5);
       const ledge=Math.max(0,band-.13)**1.6;
-      const height=.35+.25*cell[2]+dx1*(cell[3]-.5)*.56+dy1*.22+.13*ledge-joint*.28;
+      const height=.35+.25*cell[2]+dx1*(cell[3]-.5)*.56+dy1*.22+.13*ledge-joint*.15;
       const n=j*side+i;h[n]=height;
       data[n*4+2]=255*clamp(.29+.47*cell[2]+.22*ledge-.18*joint,0,1);
       data[n*4+3]=255*joint;
@@ -311,7 +313,7 @@
       tyreMap:{value:yardRubber(T)},jointedRock:{value:brokenRock(T)},wetHorizon:{value:new T.Color(0x969ead)}
     };
     // Immutable WebGL texture storage must see the decoded scan's real dimensions on first upload.
-    ParkScans.ready(T,'rock-diff','rock-nor','trail-diff','trail-nor').then(()=>{
+    const ready=ParkScans.ready(T,'rock-diff','rock-nor','trail-diff','trail-nor').then(()=>{
       uniforms.stoneColour.value=ParkScans.texture(T,'rock-diff');
       uniforms.stoneRelief.value=ParkScans.texture(T,'rock-nor');
       uniforms.trailColour.value=ParkScans.texture(T,'trail-diff');
@@ -335,7 +337,7 @@
         float dist=distance(cameraPosition,pos);
         float macro=flNoise(pos.xz*.018)*.63+flNoise(pos.xz*.071+17.)*.37;
         // Rock reaches full exposure at 35 degrees. Wind scours the narrow transition below it.
-        float rock=1.-smoothstep(.819152,.858,wn.y+.008*(macro-.5));
+        float rock=1.-smoothstep(.802,.877,wn.y+.034*(macro-.5)+.012*(flNoise(pos.xz*.13)-.5));
         float concrete=clamp(1.-dot(snowSurface,vec4(1.)),0.,1.);
         float dirt=snowSurface.w;
         rock*=1.-max(dirt,concrete);
@@ -361,11 +363,16 @@
           float strike=pos.x*.37+pos.z*.64;
           float fold=sin(strike*.047+pos.y*.034)*3.0+sin(pos.z*.083-pos.x*.065)*1.7;
           vec2 outcrop=vec2(strike*.015+pos.z*.003,pos.y*.024+strike*.008);
-          vec4 crag=texture2D(jointedRock,outcrop+vec2(warp*.021,macro*.19));
+          vec2 bend=vec2(flNoise(outcrop*.51),flNoise(outcrop*.73+5.7))*.46;
+          vec4 large=texture2D(jointedRock,outcrop*vec2(.61,1.43)+bend);
+          vec4 small=texture2D(jointedRock,mat2(.74,.67,-.67,.74)*outcrop*2.37+bend*1.8);
+          vec4 crag=mix(large,small,.19+.38*macro);crag.a*=smoothstep(.25,.72,small.b);
           float bedPhase=pos.y*.70+strike*.23+fold+4.*crag.b;
           float splitPhase=pos.x*.61-pos.z*.41+pos.y*.32+sin(pos.z*.092)*2.3;
           float thinPhase=bedPhase*4.7+.85*sin(splitPhase*.84);
-          float joint=smoothstep(.64,.98,cos(splitPhase))*band(splitPhase);
+          float fissure=flNoise(vec2(strike*.079,pos.y*.106)+bend);
+          splitPhase+=3.8*fissure+.9*sin(bedPhase*.43);
+          float joint=smoothstep(.64,.98,cos(splitPhase))*band(splitPhase)*smoothstep(.27,.75,fissure);
           float crevice=smoothstep(.48,.93,cos(bedPhase))*band(bedPhase);
           float fine=smoothstep(.65,.98,cos(thinPhase))*band(thinPhase);
           float packet=smoothstep(.28,.80,crag.b)*(1.-crag.a);
@@ -429,41 +436,19 @@
           vec2 cell=(pos.xz-vec2(mapMin))/8.;
           vec3 page=texture2D(trackPages,(floor(cell)+.5)/mapTiles).rgb;
           if(page.b>.5){
-            vec2 origin=(floor(page.rg*255.+.5)*160.+.5)/1280.;
-            vec2 uv=origin+clamp(fract(cell)*160.-.5,0.,159.)/1280.;
+            vec2 origin=(floor(page.rg*255.+.5)*${tilePixels}.+.5)/${tilePixels*slotsAcross}.;
+            vec2 uv=origin+clamp(fract(cell)*${tilePixels}.-.5,0.,${tilePixels-1}.)/${tilePixels*slotsAcross}.;
             vec2 track=texture2D(trackHeight,uv).rg;
-            vec2 xy=1./vec2(1280.);vec2 last=origin+159.*xy;
-            // Intersect the first snow surface, starting above the rolled
-            // shoulder. Fixed-point displacement can jump between both walls
-            // when a shallow view ray crosses a narrow powder trench.
-            vec3 sight=normalize(cameraPosition-pos);
-            vec2 projected=sight.xz/max(.36,dot(wn,sight))/(1280.*.05),baseUV=uv;
-            const float top=.076,layerDepth=.038;
-            vec2 topUV=clamp(baseUV+projected*top,origin,last);
-            vec2 first=texture2D(trackHeight,topUV).rg;
-            if(max(first.g,track.g)>.002){
-              float prior=top-((first.r*255.-128.)/127.)*.18;
-              for(int layer=1;layer<=6;layer++){
-                float ray=top-float(layer)*layerDepth;
-                vec2 sampleUV=clamp(baseUV+projected*ray,origin,last);
-                vec2 sampleRG=texture2D(trackHeight,sampleUV).rg;
-                float error=ray-((sampleRG.r*255.-128.)/127.)*.18;
-                if(error<=0.){
-                  float level=ray+layerDepth*(-error)/max(.0001,prior-error);
-                  uv=clamp(baseUV+projected*level,origin,last);
-                  track=texture2D(trackHeight,uv).rg;
-                  break;
-                }
-                prior=error;
-              }
-            }
+            vec2 xy=1./vec2(${tilePixels*slotsAcross}.);vec2 last=origin+${tilePixels-1}.*xy;
+            // Continuous world-space compression: use the measured groove gradient
+            // directly. Discrete ray-layer hits at grazing angles alias into wedges.
             polished=track.g;trough=(track.r*255.-128.)/127.;
             if(polished>.003){
               traceGradient=vec2(stamp(min(uv+vec2(xy.x,0.),last)).r-stamp(max(uv-vec2(xy.x,0.),origin)).r,
-                                 stamp(min(uv+vec2(0.,xy.y),last)).r-stamp(max(uv-vec2(0.,xy.y),origin)).r)*3.614;
+                                 stamp(min(uv+vec2(0.,xy.y),last)).r-stamp(max(uv-vec2(0.,xy.y),origin)).r)*2.36*smoothstep(.0,.14,polished);
               albedo*=mix(vec3(1.),vec3(.82,.875,.92),polished*cover);
-              albedo*=vec3(1.)-vec3(.25,.17,.095)*max(0.,-trough);
-              albedo=mix(albedo,vec3(1.,.999,.995),smoothstep(.015,.36,trough)*.85);
+              albedo*=vec3(1.)-vec3(.16,.13,.095)*max(0.,-trough);
+              albedo=mix(albedo,vec3(1.,.999,.995),smoothstep(.015,.36,trough)*.54);
             }
           }
         }
@@ -520,10 +505,11 @@
           vec3 glacial=vec3(.025,.178,.268)*daylight*(.16+.90*limb+.30*(1.-exposed))*
             (.58+.85*backlight)*(.61+.39*skyEnergy);
           float fresnel=.022+.78*pow(1.-nv,4.);
+          fresnel*=1.-.60*max(0.,-trough);
           vec3 skyReturn=vec3(.32,.58,.82)*(.38*daylight+.60*skyEnergy);
           float shoulder=smoothstep(.02,.32,trough),powder=snowSurface.y;
-          outgoingLight+=(glacial+skyReturn*fresnel*(.44+.54*snowGroom+.26*polished)
-            +shoulder*vec3(.27,.37,.46)*(.30+.75*daylight)*powder)*cover;
+          outgoingLight+=(glacial*(1.-.76*polished)+skyReturn*fresnel*(.44+.54*snowGroom+.26*polished)
+            +shoulder*vec3(.16,.19,.23)*(.30+.75*daylight)*powder)*cover;
         }
         if(dampPaving>.015){
           float grazing=1.-clamp(dot(wn,normalize(cameraPosition-pos)),0.,1.);
@@ -551,7 +537,7 @@
       if(info.sunColor)uniforms.crystalColour.value.copy(info.sunColor);
       uniforms.crystalStrength.value=Math.min(1.5,Math.max(0,(info.sunStrength??2)/2));
     }
-    return {...pack,material,update:tracks.update,reset(){tracks.reset();pack.resetSink()},setAtmosphere};
+    return {...pack,material,ready,prime(){for(const u of Object.values(uniforms))if(u.value?.isTexture)renderer.initTexture(u.value)},update:tracks.update,reset(){tracks.reset();pack.resetSink()},setAtmosphere};
   }
   globalThis.ValleySnow={create,snowpack};
 })();

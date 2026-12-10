@@ -8,7 +8,7 @@
   border-radius: 50%;
   border: 1px solid #f5f1dc9c;
   pointer-events: auto;
-  background: conic-gradient(from -60deg,#172926e8 0deg 119.5deg,#a3aba9bd 120deg,#1b2826e8 120.5deg 239.5deg,#a3aba9bd 240deg,#1e2928e8 240.5deg 359.5deg,#a3aba9bd 360deg);
+  background: repeating-conic-gradient(from -36deg,#192d31f2 0deg 71.3deg,#8caba6 71.6deg 72deg);
   box-shadow: 0 5px 24px #111a1c30;
 }
 .gear-wheel button { position: absolute; color: #f2f0df; background: none; border: 0; }
@@ -33,9 +33,11 @@
   position: absolute;
   bottom: 0;
 }
-.gear-option[data-gear=ski] { left: 50%; top: 17%; }
-.gear-option[data-gear=bike] { left: 79%; top: 65%; }
-.gear-option[data-gear=skate] { left: 21%; top: 65%; }
+.gear-option[data-gear=ski] { left:50%; top:15%; }
+.gear-option[data-gear=bike] { left:82%; top:39%; }
+.gear-option[data-gear=skate] { left:71%; top:78%; }
+.gear-option[data-gear=snowboard] { left:29%; top:78%; }
+.gear-option[data-gear=wingsuit] { left:18%; top:39%; }
 .gear-wheel #wheel-close {
   left: 50%; top: 50%;
   transform: translate(-50%,-50%); width: 27%; height: 27%;

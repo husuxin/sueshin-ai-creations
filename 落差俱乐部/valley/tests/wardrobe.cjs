@@ -14,9 +14,9 @@ function session(store,liveTime=()=>'noon'){
   return {game,closet,awards};
 }
 const catalog=ValleyWardrobe.catalog;
-assert.deepEqual(Object.values(catalog).map(items=>items.length),[5,4,4,4]);
+assert.deepEqual(Object.values(catalog).map(items=>items.length),[5,4,4,4,4]);
 const initial=session(memory());
-assert.equal(Object.entries(catalog).flatMap(([c,list])=>list.filter(i=>initial.closet.status(c,i.id).unlocked)).length,5);
+assert.equal(Object.entries(catalog).flatMap(([c,list])=>list.filter(i=>initial.closet.status(c,i.id).unlocked)).length,6);
 assert.equal(initial.closet.preview('outfit','obsidian').outfit,'obsidian');
 assert.equal(initial.closet.equip('outfit','obsidian'),false);
 assert.equal(initial.closet.equipped.outfit,'altai');

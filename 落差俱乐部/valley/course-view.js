@@ -46,6 +46,16 @@
     function gate(g,route,i){
       const arch=i===0||i===route.points.length-1,color=new T.Color(route.color);
       const sidePoint=(side,out=0)=>new T.Vector3(g.x+(side*(g.width+out))*g.rx,0,g.z+(side*(g.width+out))*g.rz);
+      if(route.id==='flight'){
+        const base=surface(g.x,g.z),cy=base+(g.high+g.low)*.5,ry=(g.high-g.low)*.5;
+        // Four fabric chevrons bracket the flyable vertical window.
+        for(const side of [-1,1])for(const sign of [-1,1]){
+          const corner=sidePoint(side);corner.y=cy+sign*ry;
+          const inset=corner.clone().addScaledVector(new T.Vector3(g.rx,0,g.rz),-side*g.width*.27);
+          rod(corner,inset,.25,color);const vertical=corner.clone();vertical.y-=sign*Math.min(ry*.4,4);rod(corner,vertical,.24,cream);
+        }
+        return;
+      }
       const a=sidePoint(-1),b=sidePoint(1);
       a.y=surface(a.x,a.z);b.y=surface(b.x,b.z);
       // The finish dolly passes beneath the fabric just after the rider.

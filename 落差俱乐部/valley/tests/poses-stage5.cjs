@@ -76,3 +76,20 @@ for(const gear of ['ski','bike','skate']){
   }
 }
 console.log('Ski stroke, tuck, plant, hockey stop, '+separation.toFixed(1)+'° spin separation, street kit and three slope-supported recoveries passed.');
+
+// Full extension reaches the printed board on all five grabs; no loose foot on a flip.
+{
+  const rig=fixture('snowboard'),board=rig.bone('Twin-tip snowboard');
+  Object.assign(rig.s,{grounded:false,airtime:.65,compression:.31,trickPose:1});
+  for(const id of [1,2,3,14,5]){
+    rig.s.trickId=id;rig.advance();
+    const front=[2,14,5].includes(id),arm=rig.bone((front?'right ':'left ')+'forearm');
+    const hand=arm.localToWorld(new T.Vector3(0,.264,0));
+    const grip=board.localToWorld(new T.Vector3(id===14||id===5?.14:-.14,.036,id===2?-.70:id===3?.70:id===5?.28:-.09));
+    assert.ok(hand.distanceTo(grip)<.025,'Grabbing hand misses the board for trick '+id);
+    for(const sign of [-1,1]){
+      const boot=rig.bone((sign>0?'right ':'left ')+'ski and boot');
+      assert.ok(boot.getWorldPosition(v).distanceTo(board.localToWorld(new T.Vector3(0,.052,-sign*.265)))<.001);
+    }
+  }
+}

@@ -4,7 +4,7 @@
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
   const legacyStride=12,stride=21,recordLimit=300,samplePeriod=.10;
-  const gearNames=['ski','bike','skate'];
+  const gearNames=['ski','bike','skate','snowboard','wingsuit'];
   const poseFields=['frontTravel','rearTravel','whip','boardRoll','railBalance','drive','cadence'];
   const styleFields=['airFlip','airAxis','trickId','trickPose','barSpin','boardYaw','manual','manualBalance','switchStance'];
   const prefix='sueshin.valley.records.v1.';
@@ -92,6 +92,28 @@
       routes.push(course('street','站前街式线','RAIL YARD','#9f7640','tricks','过街口起点后做 Ollie、翻板或磨杆，穿过末门结算。',{...park.skateSpawn,gear:'skate'},
         [[8,-712,6],[8,-744,11],[9,-769,19],[12,-795,20]],42));
     }
+    if(terrain.peaks?.[1]){
+      // The last gate straddles the actual upper haul rope, below its catenary.
+      const z=1725,rope=globalThis.ValleyCableway;
+      const x=rope?rope.centerX(rope.stations(terrain),z):-44;
+      const line=course('flight','翼装峡谷掠飞','NEEDLE PASS','#77b9c3','time','从冰针峰跃出，穿过峡谷风标，在索道下合拢航线。',{...terrain.peaks[1],heading:-.443,gear:'wingsuit'},
+        [[339,2517,24],[292,2410,38],[236,2280,45],[152,2110,45],[63,1910,38],[x,z,7]],99);
+      const windows=[[1,28],[4,95],[5,112],[3,78],[3,65],[2,23]];
+      line.points.forEach((p,i)=>{[p.low,p.high]=windows[i]});
+      routes.push(line);
+    }
+    function fitHaulRope(line){
+      const finish=routes.find(r=>r.id==='flight')?.points.at(-1);
+      if(!finish||!line)return;
+      const branch=line.spans.find(s=>s.a.z<=finish.z&&s.b.z>=finish.z);
+      if(!branch)return;
+      const u=(finish.z-branch.a.z)/(branch.b.z-branch.a.z),wire={};
+      line.sample(branch,u,-1,wire);
+      finish.x=wire.x;finish.z=wire.z;finish.nx=-branch.rx;finish.nz=-branch.rz;
+      finish.rx=-finish.nz;finish.rz=finish.nx;
+      finish.wire={span:branch,line,point:{}};
+      finish.high=Math.min(finish.high,wire.y-terrain.getHeight(wire.x,wire.z)-1.5);
+    }
     const records=Object.fromEntries(routes.map(r=>[r.id,read(r,terrain)]));
     const info={active:null,elapsed:0,progress:0,gate:0,totalGates:0,score:0,runScore:0,combo:0,airScore:0,airtime:0,spin:0,
       comboLeft:0,grabTime:0,landing:'',notice:'',noticeId:0,best:null,result:null,peakSpeed:0};
@@ -165,7 +187,7 @@
       if(landingWindow>0){landingWindow-=dt;if(landingWindow<=0)info.landing='';}
       if(air){
         if(!wasAir){twist=held=0;takeoffX=prev.x;takeoffZ=prev.z;info.landing='';}
-        twist+=wrap(s.heading-prevHeading);if((!s.gear||s.gear==='ski')&&s.grab>.50)held+=dt;
+        twist+=wrap(s.heading-prevHeading);if((!s.gear||s.gear==='ski'||s.gear==='snowboard')&&s.grab>.50)held+=dt;
         info.airtime=s.airtime;info.spin=Math.round(Math.abs(twist)*180/Math.PI);info.grabTime=held;
         info.airScore=s.airtime>=.24?Math.round(baseScore(s.airtime,twist,held)*Math.min(10,info.combo+1)):0;
       }
@@ -213,23 +235,42 @@
       if(s.grounded||s.grinding){info.airScore=info.airtime=info.spin=info.grabTime=0}
       prevHeading=s.heading;wasAir=!s.grounded&&!s.grinding;
     }
+    function flightGate(a,b,g,f){
+      if(f<0)return false;
+      const y=a.y+(b.y-a.y)*f-terrain.getHeight(a.x+(b.x-a.x)*f,a.z+(b.z-a.z)*f);
+      if(g.wire){
+        const {span,line,point}=g.wire,z=a.z+(b.z-a.z)*f;
+        line.sample(span,clamp((z-span.a.z)/(span.b.z-span.a.z),0,1),-1,point);
+        if(a.y+(b.y-a.y)*f>point.y-1.5)return false;
+      }
+      return y>=g.low&&y<=g.high;
+    }
     function step(s,dt){
       if(!ready){reset(s);return}
       if(dt<=0)return;
       const wasFree=!run;
       noticeWindow-=dt;if(noticeWindow<=0)info.notice='';
-      tricks(s,dt);
+      if(s.gear==='wingsuit'){
+        info.score+=s.flyAward||0;if(run)info.runScore+=s.flyAward||0;
+        info.airScore=info.spin=info.grabTime=0;info.airtime=s.airtime;
+        wasAir=true;prevHeading=s.heading;twist=held=0;
+      }else{
+        if(run?.route.id==='flight')cancel('收翼 · 返回自由探索');
+        tricks(s,dt);
+      }
       let remaining=dt;
       if(!run){
         for(const route of routes){
           const gate=route.points[0],f=crossing(prev,s.position,gate);
-          if(f<0||s.position.y>terrain.getHeight(s.position.x,s.position.z)+4.5)continue;
+          if(route.id==='flight'){
+            if(s.gear!=='wingsuit'||!flightGate(prev,s.position,gate,f))continue;
+          }else if(s.gear==='wingsuit'||f<0||s.position.y>terrain.getHeight(s.position.x,s.position.z)+4.5)continue;
           start(route,s);remaining=dt*(1-f);break;
         }
       }
       if(run){
         const {route,next}=run,p=s.position,a=route.points[next-1],b=route.points[next];
-        const f=crossing(prev,p,b),finishGate=next===route.points.length-1;
+        const cross=crossing(prev,p,b),f=route.id==='flight'&&!flightGate(prev,p,b,cross)?-1:cross,finishGate=next===route.points.length-1;
         run.clock+=f>=0&&finishGate?remaining*f:remaining;
         info.elapsed=run.clock;info.peakSpeed=Math.max(info.peakSpeed,s.speed*3.6);
         if(f>=0){
@@ -290,7 +331,7 @@
       if(out.grounded&&!out.grinding&&out.gear==='ski')p.y=terrain.getHeight(p.x,p.z);
       return true;
     }
-    return {routes,info,best,reset,step,cancel,sampleGhost,observeProgress};
+    return {routes,info,best,reset,step,cancel,tell,fitHaulRope,sampleGhost,observeProgress};
   }
   globalThis.ValleyChallenges={create};
 })();

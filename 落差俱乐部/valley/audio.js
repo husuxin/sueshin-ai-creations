@@ -8,11 +8,11 @@
     let lastGround=null,lastLanding=-1,lastGear='',tick=0,pawls,steel;
     const seams=[{x:NaN,z:NaN},{x:NaN,z:NaN}];
     try{muted=localStorage.getItem(key)==='1';}catch{}
-    function samples(){
+    function samples(device){
       let randomState=73151;
       const noise=()=>((randomState=(Math.imul(1664525,randomState)+1013904223)>>>0)/2147483648)-1;
-      const sampleRate=ctx.sampleRate,len=Math.ceil(sampleRate*2.83);
-      const air=ctx.createBuffer(2,len,sampleRate),snow=ctx.createBuffer(1,len,sampleRate);
+      const sampleRate=device.sampleRate,len=Math.ceil(sampleRate*2.83);
+      const air=device.createBuffer(2,len,sampleRate),snow=device.createBuffer(1,len,sampleRate);
       const left=air.getChannelData(0),right=air.getChannelData(1),grain=snow.getChannelData(0);
       let broad=0,l=0,r=0,edgeBurst=0,texture=0;
       const slow=Math.exp(-4200/sampleRate),fine=Math.exp(-16500/sampleRate);
@@ -27,9 +27,9 @@
         edgeBurst*=burstDecay;
       }
       // Pawls striking a freehub ring. Repeating the complete tooth pattern avoids a loop-boundary click.
-      const ringSize=Math.ceil(sampleRate),ring=ctx.createBuffer(1,ringSize,sampleRate),teeth=ring.getChannelData(0);
-      const metal=ctx.createBuffer(1,ringSize,sampleRate),steelGrain=metal.getChannelData(0);
-      const joint=ctx.createBuffer(1,Math.round(.057*sampleRate),sampleRate),tap=joint.getChannelData(0);
+      const ringSize=Math.ceil(sampleRate),ring=device.createBuffer(1,ringSize,sampleRate),teeth=ring.getChannelData(0);
+      const metal=device.createBuffer(1,ringSize,sampleRate),steelGrain=metal.getChannelData(0);
+      const joint=device.createBuffer(1,Math.round(.057*sampleRate),sampleRate),tap=joint.getChannelData(0);
       for(let i=0;i<ringSize;i++){
         const phase=i*42/ringSize,tooth=Math.floor(phase),t=(phase-tooth)/42;
         const contact=.73+.24*Math.cos(tooth*2*Math.PI/7);
@@ -73,7 +73,7 @@
       const limit=ctx.createDynamicsCompressor();
       limit.threshold.value=-11;limit.knee.value=9;limit.ratio.value=3;limit.attack.value=.006;limit.release.value=.16;
       master.connect(limit);limit.connect(ctx.destination);
-      banks=samples();wind=voice(banks.air,'bandpass',550,.63,false,0);
+      banks=banks||samples(ctx);wind=voice(banks.air,'bandpass',550,.63,false,0);
       room=voice(banks.air,'lowpass',330,.52,false,1.37);
       edge=voice(banks.snow,'bandpass',1700,.88,true,.32);
       scrape=voice(banks.snow,'lowpass',830,.54,true,1.22);
@@ -189,12 +189,17 @@
       // A newly unweighted ski drops out of the mix. Only a distant air band returns during long flight.
       const air=s.grounded?1:.085*clamp((s.airtime-.32)/.9,0,1);
       const moving=clamp(s.speed/9,0,1);
-      smooth(wind.level,(.075*speed+.56*speed*speed)*air,.025);
-      smooth(wind.frequency,330+speed*1550+s.speed*5,.18);
+      const flying=gear==='wingsuit',near=flying?s.proximity||0:0;
+      smooth(wind.level,flying?.16+.48*speed+.37*near:(.075*speed+.56*speed*speed)*air,flying?.07:.025);
+      smooth(wind.frequency,flying?430+speed*1100+near*1500:330+speed*1550+s.speed*5,flying?.08:.18);
       smooth(wind.rate,.77+speed*.43,.2);
       smooth(room.level,(.016+.21*speed)*moving*air,.034);
       smooth(room.frequency,180+speed*250,.15);
-      if(gear!=='ski'){wheelContact(s,gear);return}
+      if(flying){
+        for(const bed of [edge,scrape,pawls,steel])smooth(bed.level,0,.025);
+        return;
+      }
+      if(gear!=='ski'&&gear!=='snowboard'){wheelContact(s,gear);return}
       if(switching){smooth(pawls.level,0,.018);smooth(steel.level,0,.018)}
       const carveLevel=(.065+.16*speed+.46*load)*contact*(1-.37*slip)*(snow?.68:1);
       smooth(edge.level,carveLevel,s.grounded?.042:.012);
@@ -209,7 +214,12 @@
     function railTap(power){
       if(ctx&&!paused&&!muted&&ctx.state==='running')clack(.19+.32*power,1.45+.20*power);
     }
-    return {unlock,update,reset,setMuted,suspend,resume,railTap,get muted(){return muted;},get unlocked(){return !!ctx;}};
+    function prime(){
+      // Opening the native device can block for half a second on the first visit.
+      // Build the silent graph at the lodge. Only a play gesture raises the master.
+      if(!ctx&&!muted){try{open()}catch{ctx=null}}
+    }
+    return {prime,unlock,update,reset,setMuted,suspend,resume,railTap,get muted(){return muted;},get unlocked(){return !!ctx;}};
   }
   globalThis.ValleyAudio={create};
 })();

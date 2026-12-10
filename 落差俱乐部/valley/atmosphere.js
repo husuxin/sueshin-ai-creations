@@ -401,10 +401,10 @@
       };
       m.needsUpdate=true;return m;
     }
-    function update(s,dt,model){
+    function update(s,dt,model,lens=camera){
       const step=Math.max(0,Math.min(dt,.16));time+=step;
       if(info.dynamic&&step>0){phase=(phase+4*step/daySeconds)%4;sample()}
-      u.skyTime.value=time;dome.position.copy(camera.position);
+      u.skyTime.value=time;dome.position.copy(lens.position);
       const v=s.velocity,h=Math.hypot(v.x,v.z),p=s.position;
       focal.set(p.x+(h>1?v.x/h*10:0),p.y,p.z+(h>1?v.z/h*10:0));
       const texel=2*extent/resolution;

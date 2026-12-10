@@ -83,6 +83,10 @@
     const p=s.position,v=s.velocity,n=normalAt(terrain,p.x,p.z,s.normal);
     const kind=terrain.getSurfaceType(p.x,p.z),material=surfaces[kind]||surfaces.powder;
     s.surface=kind;
+    if(s.gear==='snowboard'&&input.fore>0&&!input.brake&&s.speed<3){
+      const axis=basis(n,s.heading,s._forward),kick=1.9*(1-s.speed/3)*input.fore*dt;
+      v.x+=axis.x*kick;v.y+=axis.y*kick;v.z+=axis.z*kick;
+    }
     project(v,n,true);
     let speed=mag(v);
     const load=normalLoad(s,terrain,Math.hypot(v.x,v.z));
@@ -104,11 +108,12 @@
     }
     s.contactTime+=dt;
     s.charge=input.charge&&s.stumble<.4?Math.min(1,s.charge+dt/0.70):0;
-    s.edge=approach(s.edge,steer,6.8,dt);
+    const board=s.gear==='snowboard',floating=board&&kind==='powder';
+    s.edge=approach(s.edge,steer,board?(floating?3.7:5.1):6.8,dt);
     let travel=speed>.28?Math.atan2(v.x,-v.z):s.heading;
     if(s.switchStance&&speed>.28)travel=wrap(travel+Math.PI);
     const slip=wrap(s.heading-travel),edge=Math.abs(s.edge);
-    const radius=20/(1+.48*s.fore)* (1-.25*edge);
+    const radius=(board?(s.edge>0?13.8:15.6):20)/(1+.48*s.fore)* (1-.25*edge);
     const yawLimit=gripLoad*material.edge/Math.max(3,speed);
     const carveRate=s.edge*Math.min(speed/radius+.11,yawLimit*1.12)+steer*.7/(1+speed*.65);
     if(Math.abs(steer)>.12)s.brakeSide=Math.sign(steer);
@@ -141,7 +146,7 @@
     const sideImpulse=clamp(currentSide,-grip*dt,grip*dt);
     v.x-=sideX*sideImpulse;v.y-=sideY*sideImpulse;v.z-=sideZ*sideImpulse;
     speed=mag(v);
-    const snowDrag=material.slide+material.skid*slipRatio*slipRatio*(.54+.46*brake)+s.stumble*.65;
+    const snowDrag=material.slide*(floating?.68:1)+material.skid*slipRatio*slipRatio*(.54+.46*brake)+s.stumble*.65;
     const airDrag=(.0034-.0011*s.charge)*speed*speed;
     // A set edge remains planted on a gentle slope when almost at rest.
     const planted=brake>.65&&speed<.26 ? .78*brake : 0;

@@ -3,9 +3,22 @@
   const byId=id=>document.getElementById(id);
   const times={noon:'正午蓝天',sunset:'黄金日落',alpenglow:'蓝调粉霞',aurora:'极光午夜'};
   const weathers={clear:'晴朗',flurries:'轻雪微风',storm:'大雪浓雾',inversion:'山谷云海'};
-  const gearNames={ski:'双板滑雪',bike:'山地车',skate:'街式滑板'};
-  const recommended={free:'ski',park:'ski',speed:'ski',timber:'bike',street:'skate'};
+  const gearNames={ski:'双板滑雪',bike:'山地车',skate:'街式滑板',snowboard:'单板滑雪',wingsuit:'高山翼装'};
+  const recommended={free:'ski',park:'ski',speed:'ski',timber:'bike',street:'skate',flight:'wingsuit'};
   const techniques={
+    wingsuit:[
+      [['5'],'从峰顶、陡崖或离地 3 米以上展翼。'],
+      [['W','S'],'W 俯冲积攒空速，S 拉起，用速度换高度。'],
+      [['A','D'],'倾翼转向。高速在离坡、岩壁或树冠 2–8 米内掠过可连续得分。'],
+      [['1–4'],'空中收翼换装，保留当前飞行速度着陆。']
+    ],
+    snowboard:[
+      [['A','D'],'切换脚尖刃、脚跟刃。深粉雪上逐渐压刃，让板尾漂移。'],
+      [['W','Shift'],'按 W 在缓坡移重提速，Shift 横板制动。'],
+      [['空格'],'蓄力后在雪槽唇或跳台松开。W / S 控制空翻。'],
+      [['X'],'腾空后按 X 抓板。单按 Indy，配 W / S 抓板头或尾，配 A 做 Melon，配 D 做 Method。'],
+      [['A','D'],'落在雪箱或铁杆顶面可横磨，左右微调平衡。']
+    ],
     ski:[
       [['A','D'],'左右压刃转向，快速换刃时内侧点杖。'],
       [['W','S'],'调整前后重心。按住 W，低速撑杖、高速收身。'],
@@ -153,7 +166,8 @@
       tab.type='button';tab.textContent=title;tab.onclick=()=>selectGuide(id);tabs.append(tab);guideTabs.set(id,tab);
       panel.className='guide-sport';panels.set(id,panel);
       const photo=document.createElement('div'),heading=document.createElement('h3'),list=document.createElement('dl');
-      photo.className='guide-photo';photo.style.backgroundPosition=(i*50)+'% 55%';photo.setAttribute('aria-hidden','true');
+      photo.className='guide-photo';if(i<3)photo.style.backgroundPosition=(i*50)+'% 55%';
+      else photo.classList.add('guide-'+id);photo.setAttribute('aria-hidden','true');
       heading.textContent=title;
       for(const [keys,description] of techniques[id]){
         const row=document.createElement('div'),keyGroup=document.createElement('dt'),action=document.createElement('dd');

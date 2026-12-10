@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const storageKey='sueshin.valley.wardrobe.v1';
-  const defaults=Object.freeze({outfit:'altai',ski:'pine',bike:'copper',skate:'sawmill',accessory:true});
+  const defaults=Object.freeze({outfit:'altai',ski:'pine',bike:'copper',skate:'sawmill',snowboard:'ibex',accessory:true});
   function item(id,name,detail,colors,goal=null){return Object.freeze({id,name,detail,colors:colors.split(' '),goal})}
   const catalog={
     outfit:[
@@ -29,6 +29,12 @@
       item('contour','等高线版画滑板','单色等高线版画环绕板底，配奶油白轮。','#26474b #dbd9c8 #efe5c8','park600'),
       item('checker','复古棋盘滑板','复古棋盘与拼色色块切开板底，配琥珀轮。','#d29370 #445b79 #dfb066','air600'),
       item('sticker','俱乐部贴纸滑板','俱乐部徽章与山地贴纸层叠，配薄荷绿轮。','#d7d1b9 #47675c #a2d9b9 #ba654e','streetFour')
+    ],
+    snowboard:[
+      item('ibex','赭岩 · 北山羊','赤砂色版画与一对弯曲的山羊角。','#ac583c #eee0b9 #263936'),
+      item('tide','潮线 · 冰川蓝','海蓝田野上流过层层雪浪。','#295365 #90d7d6 #e3e7cc','descent1000'),
+      item('eclipse','蚀日 · 黑金','圆形金箔日轮横跨墨黑板腰。','#252e35 #dab979 #aa6750','air600'),
+      item('birch','白桦 · 林地','白桦林的剪影沿象牙白板面延伸。','#ddd9bb #365b55 #8e513e','midnight')
     ]
   };
   const goals={

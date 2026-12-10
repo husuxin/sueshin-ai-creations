@@ -61,13 +61,17 @@
         gauge.style.setProperty('--balance',(50+balance*50)+'%');gauge.setAttribute('aria-valuenow',Math.round(balance*100));
         air.push('Manual '+s.manualTime.toFixed(1)+' s');
       }
+      if(s.gear==='wingsuit'){
+        if(s.proximity)air.push('贴地掠飞 · '+s.clearance.toFixed(1)+' m · ×'+(1+Math.min(4,s.flyChain*.42)).toFixed(1));
+        else air.push('翼装滑翔 · 离障 '+Math.round(s.clearance||0)+' m');
+      }
       if(s.switchStance)air.push('Switch');
       if(s.grinding){
         const balance=Math.max(-1,Math.min(1,s.railBalance||0));
         gauge.style.setProperty('--balance',(50+balance*50)+'%');gauge.setAttribute('aria-valuenow',Math.round(balance*100));
         air.push('磨杆 '+(s.railMeters||0).toFixed(1)+' m');
       }
-      else if(!s.grounded&&info.airtime>.14){air.push(info.airtime.toFixed(1)+' s');if(info.spin>20)air.push(info.spin+'°');
+      else if(s.gear!=='wingsuit'&&!s.grounded&&info.airtime>.14){air.push(info.airtime.toFixed(1)+' s');if(info.spin>20)air.push(info.spin+'°');
         const flip=Math.round(Math.abs(s.airFlip||0)*180/Math.PI);
         if(flip>20)air.push((Math.abs(s.airAxis)>.24?(s.airFlip>0?'Cork':'Rodeo'):(s.airFlip>0?'Frontflip':'Backflip'))+' '+flip+'°');
         if(s.trickId&&s.trickPose>.12)air.push(ValleyTricks.names[s.trickId]);

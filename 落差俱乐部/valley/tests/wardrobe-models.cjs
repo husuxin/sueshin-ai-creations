@@ -6,7 +6,7 @@ require('../skier.js');
 require('../gear-model.js');
 
 const {catalog, defaults} = ValleyWardrobe;
-for (const gear of ['ski', 'bike', 'skate']) {
+for (const gear of ['ski', 'bike', 'skate', 'snowboard', 'wingsuit']) {
   const rig = ValleyGearModel.create(T, gear), meshes = [];
   rig.root.traverse(object => { if (object.isMesh) meshes.push(object); });
   assert.equal(meshes.length, gear === 'ski' ? 1 : 2);
@@ -15,7 +15,7 @@ for (const gear of ['ski', 'bike', 'skate']) {
     return ['position', 'uv', 'color', 'kitFinish'].map(key => mesh.geometry.getAttribute(key).array.slice());
   }
   const original = meshes.map(channels);
-  for (const category of ['outfit', gear]) {
+  for (const category of (catalog[gear]?['outfit', gear]:['outfit'])) {
     for (const {id} of catalog[category]) {
       rig.applyAppearance({...defaults, [category]: id});
       if (id !== defaults[category]) assert.notDeepEqual(meshes.map(channels), original);
@@ -38,4 +38,4 @@ for (const gear of ['ski', 'bike', 'skate']) {
     assert.ok(material.transparent && !material.depthWrite);
   }
 }
-console.log('Five outfits and twelve gear prints reuse the original skinned geometry, including accessory and ghost changes.');
+console.log('Five outfits and sixteen gear prints reuse the original skinned geometry, including accessory and ghost changes.');

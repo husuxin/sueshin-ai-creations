@@ -71,3 +71,6 @@ body:has(#atlas[open]) #world{visibility:hidden}
 body.immersive[data-mode=running] :is(.mast,#hud,#map-card,.tint){display:none}
 body.immersive[data-mode=running] .stage{min-height:100vh;min-height:100dvh}
 body.immersive[data-mode=running] #restore-hud{display:block;position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));z-index:4;border:1px solid #ffffff68;border-radius:4px;background:#18313994;color:white;font-size:12px;padding:6px 9px}
+
+.flagship { pointer-events:auto; display:inline-block; margin:0 0 12px; padding:14px 18px; color:#172e32; background:#f5d691; border-left:4px solid #ba693f; border-radius:3px; text-decoration:none; font-weight:750; font-size:clamp(13px,1.3vw,18px); box-shadow:0 3px 18px #1a29352c; }
+.flagship:hover,.flagship:focus-visible {background:#fff0b8}

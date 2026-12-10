@@ -1,24 +1,24 @@
 # 落差俱乐部
 
-Sueshin 原创离线 3D 极限运动游戏 / 四个分区、十二条线路
+Sueshin 原创浏览器 3D 极限运动游戏。开放山谷支持五项空地接力，经典公园保留四个分区、十二条线路。
 
 从赤岩峡谷的风环飞向灯塔岛，在白桦林骑马跨栏，或潜入海湾采集声标。每条线路有自己的运动模型、操作、目标和完赛记录。雪场可另选双板或单板。
 
 [开始游戏](index.html) · [在线试玩](https://husuxin.github.io/sueshin-ai-creations/fallline/) · [十二项实机图鉴](公园实机图鉴.jpg) · [材质近景对照](材质近景对照.jpg) · [雪场视角对照](雪场实机对照.jpg) · [参考作品与数据出处](参考与借鉴.md)
 
-## 开放山谷 · 三项自由换装
+## 开放山谷 · 五项无缝自由探索
 
 [从雪冠峰开滑](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/) · [从林道骑车](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?gear=bike) · [从小镇玩滑板](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?gear=skate) · [离线入口](valley/index.html)
 
-首次进入山顶时是晴朗正午。可在环绕镜头里预览运动员和索道，选择自由滑行、公园跳台、极速速降、林道山地车或街区滑板，再点「出发」。[桌面山顶实拍](valley/shots/summit-stage6.jpg) · [手机竖屏](valley/shots/summit-mobile-stage6.jpg)
+首次进入山顶时是晴朗正午。可在环绕镜头里预览运动员和索道，选择自由滑行、公园跳台、极速速降、林道山地车、街区滑板或翼装峡谷掠飞，再点「出发」。[桌面山顶实拍](valley/shots/lodge-stage9.jpg) · [手机竖屏](valley/shots/summit-mobile-stage6.jpg)
 
 途中点右上角「山顶」可以暂离，点「继续滑行」会回到刚才的位置、装备和速度。
 
-在山顶、山图或滑行途中按 **B** 打开穿搭与涂装。拖动人物可环顾，切到滑板会拎起板身展示板底。初始可穿阿勒泰硬壳和街头工装，三种装备各开放一款。锁定款可试穿，选中后能看到解锁条件与当前进度。自由滑行累计下降 3,000 米可换上复古雪服；双板空翻抓板后干净落地可领取限定款；滑板在同一条 ×4 连击中接上 Manual 和磨杆可领取贴纸板。着装及进度保存在当前浏览器，旧林道完赛和技巧赛成绩自动计入。[进入山顶换装间](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?wardrobe=1) · [穿搭实拍](valley/shots/wardrobe-stage8.jpg) · [板底特写](valley/shots/deck-stage8.jpg)
+在山顶、山图或滑行途中按 **B** 打开穿搭与涂装。拖动人物可环顾，切到滑板会拎起板身展示板底。初始可穿阿勒泰硬壳和街头工装，双板、单板、山地车和滑板各开放一款涂装。锁定款可试穿，选中后能看到解锁条件与当前进度。自由滑行累计下降 3,000 米可换上复古雪服；双板空翻抓板后干净落地可领取限定款；滑板在同一条 ×4 连击中接上 Manual 和磨杆可领取贴纸板。着装及进度保存在当前浏览器，旧林道完赛和技巧赛成绩自动计入。[进入山顶换装间](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?wardrobe=1) · [穿搭实拍](valley/shots/wardrobe-stage8.jpg) · [板底特写](valley/shots/deck-stage8.jpg)
 
 山顶和 **M 山图** 都可分别选时段与天气。正午、日落、蓝调粉霞、极光午夜都能搭配晴朗、轻雪、大雪浓雾或山谷云海。打开「时间流逝」，约 8 分钟经过一轮昼夜。环境选择保存在当前浏览器。[正午晴天](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?time=noon&weather=clear) · [蓝调轻雪](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?time=alpenglow&weather=flurries) · [同一机位的 16 种天气与时段](valley/shots/weather-stage6.jpg)
 
-按 **H** 查看三项运动的图解键位，再按 H 或 Esc 继续。[操作指南实拍](valley/shots/guide-stage6.jpg)
+按 **H** 查看五项运动的图解键位，再按 H 或 Esc 继续。[操作指南实拍](valley/shots/guide-stage6.jpg)
 
 首次滑行的前 30 秒会根据装备、起跳和腾空状态显示单行提示。接近岔口、旗门或跳台时，右上角小图显示当前位置和方向。上部双峰和下部谷地共五处分岔立有木质路牌，跳台来向设有距离牌。
 
@@ -30,13 +30,35 @@ Sueshin 原创离线 3D 极限运动游戏 / 四个分区、十二条线路
 
 在镇口总站、雪线站或半山站附近按 **F**，也可点乘车提示。等下一只吊厢靠站，镜头会进入车厢，跟随同一只吊厢升回雪冠峰。途中再按 **F** 或点「直达峰顶」可跳过剩余路程，下车时保留装备。[从半山站体验索道](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?drop=ridge-lift) · [吊厢实拍](valley/shots/gondola-stage7.jpg)
 
-**1 双板滑雪，2 山地车，3 滑板。** 按数字直接换装，按 E 或点当前装备打开轮盘。换装的四分之一秒内，镜头轻收，雪晶或尘粒散开。运动员沿当前的位置、朝向和速度继续，在空中也能切换。
+**1 双板，2 山地车，3 滑板，4 单板，5 翼装。** 按数字直接换装，按 E 或点当前装备打开轮盘。换装的四分之一秒内，镜头轻收，雪晶或尘粒散开。运动员沿当前的位置、朝向和速度继续，在空中也能切换。
 
 | 项目 | 地面操控 | 腾空与落地 |
 | --- | --- | --- |
 | 双板滑雪 | A / D 压刃，W / S 调整重心，Shift 横板搓雪 | 按住空格预压，坡唇松开。空中左右转体，X 抓板，落地前松开收稳 |
 | 山地速降车 | A / D 压弯，W 踩踏，Shift 制动。进上坡前按住空格压车，坡唇松开，用前后避震回弹提速 | 空中按住 X 甩尾，左右选方向，落地前松开收车 |
 | 街式滑板 | A / D 转向，W 蹬地，Shift 减速。靠近扶手时对准杆头，按住空格再松开做 Ollie | 空中按 X 翻板。板落到杆上会自动吸附，左右轻点把平衡指针拉回中线；在杆上按住再松开空格可提前跳离 |
+| 单板滑雪 | A / D 换脚尖刃、脚跟刃，Shift 横板减速。缓坡停住时可按住 W 起步 | 在坡唇松开空格，空中抓板、转体或翻转。横板落在雪箱或铁杆顶面可接 Boardslide |
+| 高山翼装 | 在山顶、陡崖或离地至少 3 米时按 5 展翼 | W 俯冲、S 拉起、A / D 倾翼。超过约 61 km/h，离坡面、岩壁或树冠 2–8 米时持续加分。按 1–4 收翼，保留三维速度落地 |
+
+### 单板、翼装与定格摄影
+
+第一次飞行可在山顶选「翼装峡谷掠飞」，点「出发」就会从冰针峰展翼。穿过四角风标的开口自动计时。先用 W 俯冲积攒空速，接近地面时轻按 S 拉起。沿峡谷转向索道，终点要从缆绳下方穿过。途中收翼可随时回到自由探索。[冰针峰出发](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?route=flight) · [六门完赛和贴地计分回归](valley/tests/flight.cjs)
+
+单板选「自由滑行」即可从雪冠峰出发，也可直接进入 U 型槽。空中先按 X，即可看到后手伸向板刃的 Indy。要换抓法，在按下 X 时同时给方向，松手收回动作后再组合下一招。按 B 进入「单板」分页可立板查看北山羊、潮线、蚀日、白桦四款板底。[单板雪槽](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?drop=halfpipe&gear=snowboard) · [立板换装实拍](valley/shots/snowboard-stage9.jpg)
+
+按 **P** 或工具栏相机定格。鼠标拖动或 IJKL 绕人物取景，滚轮或 W / S 推近拉远，A / D 横移。可以调整视角、时段与天气，选择是否印入海拔、动作和时速。点「保存高清剧照 PNG」下载当前构图，导出时独立提高渲染分辨率。再按 P 或 Esc 从同一动作继续。[摄影界面实拍](valley/shots/photomode-stage9.jpg) · [游戏内导出的翼装原片](valley/shots/flight-stage9.png) · [粉雪双轨实拍](valley/shots/tracks-stage9.jpg)
+
+### 五项实机性能
+
+Apple M5，Chrome 158 的 Metal 后端，1440 × 900，设备像素比 1。每项从新页面进入山顶，记录出发后连续 12 秒的实际游戏渲染间隔，同时独立记录点击至第一帧的延迟。五次测试均保持 1440 像素内部宽度。不同电脑和手机的结果会随 GPU 与分辨率变化。[逐项原始数据](valley/shots/performance-stage9.json)
+
+| 场景 | 平均 FPS | P95 帧时间 | 最长帧 | 出发点击至首帧 |
+| --- | ---: | ---: | ---: | ---: |
+| 双板 · 正午晴朗 | 60.00 | 18.7 ms | 22.7 ms | 14.8 ms |
+| 山地车 · 日落轻雪 | 60.03 | 18.6 ms | 21.3 ms | 18.7 ms |
+| 滑板 · 午夜云海 | 59.98 | 17.9 ms | 21.2 ms | 37.8 ms |
+| 单板 · 蓝调大雪 | 60.00 | 18.0 ms | 21.3 ms | 14.4 ms |
+| 翼装 · 日落晴朗 | 59.96 | 17.9 ms | 26.2 ms | 21.9 ms |
 
 ### 空翻、磨杆与 Manual
 
@@ -45,6 +67,7 @@ Sueshin 原创离线 3D 极限运动游戏 / 四个分区、十二条线路
 | 空中组合 | 单按 X | X + W | X + S | X + A | X + D |
 | --- | --- | --- | --- | --- | --- |
 | 双板 | Indy | Nose Grab | Tail Grab | Mute | Method |
+| 单板 | Indy | Nose Grab | Tail Grab | Melon | Method |
 | 山地车 | Whip | Barspin | Superman | Toboggan | Whip |
 | 滑板 | Kickflip | 360 Flip | Pop Shuvit | Heelflip | Kickflip |
 
@@ -58,6 +81,7 @@ Sueshin 原创离线 3D 极限运动游戏 / 四个分区、十二条线路
 
 | 挑战线路 | 完赛条件 | 本机最佳 |
 | --- | --- | --- |
+| [翼装峡谷掠飞](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?route=flight) | 从冰针峰依次穿过六道空中门，从索道下方冲线 | 用时最短 |
 | [冰斗极速速降](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?route=speed) | 从东侧雪碗出发，顺序穿过分段门和终点 | 用时最短 |
 | [雪脊双台连击](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?route=park) | 依次通过两座桌台，在空中抓板或转体，顺坡落地 | 技巧分最高，同分比用时 |
 | [云杉野雪穿行](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?route=forest) | 在西侧林间依次穿过旗门，保持出弯速度 | 用时最短 |
@@ -69,7 +93,7 @@ Sueshin 原创离线 3D 极限运动游戏 / 四个分区、十二条线路
 
 冲过终点后，镜头用 1.2 秒向侧后方拉开。成绩条显示用时、技巧分，以及相对本机旧幽灵的时间差，负号表示更快。未留存幽灵时显示「暂无幽灵」。按移动键或在场地触控可以立即继续，成绩条也会在 3 秒后自行收起。
 
-低跳擦到扶手侧面会轻磕并冒出短促火星。被判为摔倒时，三种装备都在 0.05 秒撞击顿帧后进入侧倒、卸力和起身动作。雪地扬起粉雪，土坡扬起尘团。山地车压弯时，后轮会把浮尘和小石甩向弯外侧。
+低跳擦到扶手侧面会轻磕并冒出短促火星。被判为摔倒时，陆地装备都在 0.05 秒撞击顿帧后进入侧倒、卸力和起身动作。雪地扬起粉雪，土坡扬起尘团。山地车压弯时，后轮会把浮尘和小石甩向弯外侧。
 
 在站前街式线的起点转头，可以看到货柜装卸区、码放的原木、铁丝网和警示路墩。赛事彩旗横跨广场，弧形轮痕沿水泥板缝通向阶梯。日落时掠过湿斑，反光随视角移动。[街区、岩壁、摔倒与冲线实拍](valley/shots/field-stage5.jpg) · [角色造型与动作对照](valley/shots/poses-stage5.jpg)
 
@@ -181,7 +205,7 @@ Apple M5 MacBook Air（16 GB），Chrome 158 无头模式，Metal 硬件加速�
 
 攀岩的「赤湾岩针」有十三枚目标抓点。先横移到亮起的下一枚岩点下方，再按空格伸手。探身可以够到更远的点，休息和镁粉帮助恢复握力。
 
-## 操作、天气与画质
+## 经典十二项公园的操作、天气与画质
 
 每项的 W / S 或 ↑ / ↓、空格、X 都对应这项运动自己的动作。A / D 或 ← / → 控制横向移动，P 或 Esc 暂停。触屏按钮会随运动改变，拖动画面空白处可以环顾。
 

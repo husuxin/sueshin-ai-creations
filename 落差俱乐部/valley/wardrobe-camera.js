@@ -5,6 +5,7 @@
     outfit: {height: 2.22, width: 1.28, azimuth: .26, elevation: .09},
     ski:    {height: 1.25, width: 2.14, azimuth: .99, elevation: .77},
     bike:   {height: 1.32, width: 2.13, azimuth: 1.27, elevation: .13},
+    snowboard:{height:1.90,width:1.24,azimuth:-.09,elevation:.04},
     skate:  {height: 1.06, width: .67, azimuth: -.06, elevation: .06}
   };
   function create(T, camera, canvas, floor, reduced) {

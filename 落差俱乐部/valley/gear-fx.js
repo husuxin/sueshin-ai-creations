@@ -62,7 +62,7 @@
       kind[i]=type;age[i]=0;life[i]=lifetime;size[i]=r;seed[i]=rand();
     }
     function burst(s,gear){
-      const p=s.position,v=s.velocity,type=gear==='ski'?ice:gear==='bike'?brass:steel;
+      const p=s.position,v=s.velocity,type=(gear==='ski'||gear==='snowboard')?ice:gear==='bike'?brass:steel;
       for(let j=0;j<54;j++){
         const a=(j+rand()*.72)*Math.PI*2/54,c=Math.cos(a),t=Math.sin(a),radius=.38+.28*rand();
         const launch=2.1+3.4*rand();

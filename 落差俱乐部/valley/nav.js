@@ -173,11 +173,12 @@
         ctx.fillStyle='#d1dccb';ctx.font='15px system-ui';ctx.fillText('N ↑',10,20);
         caption.textContent=approach?jump.name+'  ·  '+Math.round(jump.distance)+' m':targetNear?'下一道门  ·  '+Math.round(distance(target,p))+' m':nearest.name+'  ·  '+(nearest.kind||'岔口');
       }
-      const action=!s.grounded?'air':approach&&s.gear!=='skate'?'jump':s.gear==='ski'&&s.speed*3.6<28?'pole':s.gear;
+      const action=s.gear==='wingsuit'?'flight':!s.grounded?'air':approach&&s.gear!=='skate'?'jump':s.gear==='ski'&&s.speed*3.6<28?'pole':s.gear;
       if(elapsed<30&&hintState!==action){
         hintState=action;
         const touch=matchMedia('(pointer:coarse)').matches;
-        if(action==='air')hint=touch?'空中轻点右上做特技，落地前收稳':'空中按 X 做特技，落地前收稳';
+        if(s.gear==='wingsuit')hint='W 俯冲，S 拉起，A / D 倾翼；按 1–4 收翼落地';
+        else if(action==='air')hint=touch?'空中轻点右上做特技，落地前收稳':'空中按 X 做特技，落地前收稳';
         else if(action==='jump')hint=touch?'按住右上蓄力，坡唇松开，腾空再点做特技':'长按空格蓄力，坡唇松开，空中用 X 配合方向键做特技';
         else if(action==='pole')hint=touch?'左侧上推撑杖，左右拖动压刃':'按住 W 双杖撑雪，A / D 压刃转向';
         else if(s.gear==='skate')hint=touch?'左侧上推蹬板，按住右上再松开做 Ollie':'按 W 蹬地，对准杆头蓄力并松开空格做 Ollie';

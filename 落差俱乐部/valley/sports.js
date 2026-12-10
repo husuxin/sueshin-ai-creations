@@ -2,6 +2,8 @@
 // disciplines carry the same contact point, 3D velocity and heading across a swap.
 (() => {
   'use strict';
+  if(typeof require==='function'&&!globalThis.ValleyFlight)require('./flight.js');
+  const snow=gear=>gear==='ski'||gear==='snowboard';
   const tricks=globalThis.ValleyTricks;
   const G=9.81, TAU=2*Math.PI;
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -34,9 +36,10 @@
 
   function create(terrain,skis){
     const front=vector(),back=vector(),forward=vector(),right=vector(),railPoint=vector(),tangent=vector(),before=vector();
+    const flight=ValleyFlight.create(terrain);
     let indexedRails=null;
     function getContactHeight(x,z,gear,state){
-      if(gear==='ski'||state?.underDeck||!terrain.park?.rideHeight)return terrain.getHeight(x,z);
+      if(snow(gear)||gear==='wingsuit'||state?.underDeck||!terrain.park?.rideHeight)return terrain.getHeight(x,z);
       return terrain.park.rideHeight(x,z);
     }
     function ground(s,x,z){return getContactHeight(x,z,s.gear,s)}
@@ -69,10 +72,16 @@
       return s;
     }
     function equip(s,gear){
-      if(s.gear===gear||!['ski','bike','skate'].includes(gear))return s;
+      if(s.gear===gear||!['ski','bike','skate','snowboard','wingsuit'].includes(gear))return s;
       const p=s.position;
+      if(gear==='wingsuit'){
+        if(!flight.allowed(s))return s;
+        flight.launch(s,s.gear);
+      }else if(s.gear==='wingsuit'){
+        s.airTrick=false;s.airOriginY=p.y;s.airtime=0;s.spinRate=s.turnRate=0;s.proximity=s.flyAward=s.flyChain=0;
+      }
       s.gear=gear;s.grinding=false;s.railBalance=0;s.railMeters=0;
-      s.underDeck=gear!=='ski'&&p.y+.12<getContactHeight(p.x,p.z,gear);
+      s.underDeck=!snow(gear)&&gear!=='wingsuit'&&p.y+.12<getContactHeight(p.x,p.z,gear);
       const floor=ground(s,p.x,p.z);
       if(s.grounded&&p.y>floor+.045){
         s.grounded=false;s.airtime=0;s.airOriginY=p.y;s.apex=0;
@@ -101,7 +110,7 @@
       const alignment=speed>2?Math.abs(wrap(s.heading-travel)):0;
       const incidence=Math.atan2(hit,Math.max(1,Math.sqrt(Math.max(0,speed*speed-hit*hit))));
       const flipMiss=s.gear==='skate'&&s.ride.flipTime>=0&&!s.ride.flipped;
-      const cross=s.gear==='ski'&&onRail?0:alignment+(s.gear==='bike'?Math.abs(s.whip)*.65:0);
+      const cross=snow(s.gear)&&onRail?0:alignment+(s.gear==='bike'?Math.abs(s.whip)*.65:0);
       const bike=s.gear==='bike',absorbed=hit<9.3||(bike&&hit<12.1&&incidence<.76&&cross<.42);
       const hard=tricks.unfinished(s)||hit>(bike?14:11.1)||(speed>3&&(cross>1.40||flipMiss));
       const clean=!hard&&tricks.status(s)<.43&&absorbed&&cross<.72;
@@ -137,7 +146,7 @@
       if((s.ride.flipTime>=0&&!s.ride.flipped)||tricks.unfinished(s))return false;
       let nearest=null,best=Infinity;
       for(const line of rails()){
-        if(line.snow!==(s.gear==='ski'))continue;
+        if(line.snow!==(snow(s.gear)))continue;
         const radius=line.rail.kind==='box'?line.rail.width*.5+.16:.52;
         if(x<line.minX-radius||x>line.maxX+radius||z<line.minZ-radius||z>line.maxZ+radius)continue;
         for(let i=0;i<line.count;i++){
@@ -157,7 +166,7 @@
       if(!nearest)return false;
       nearest.rail.sample(nearest.u,railPoint);nearest.rail.tangent(nearest.u,tangent);
       const drift=(x-railPoint.x)*(-tangent.z)+(z-railPoint.z)*tangent.x;
-      if(s.gear==='ski')s.railSide=Math.sign(s.lean||wrap(s.heading-Math.atan2(tangent.x,-tangent.z))||1);
+      if(snow(s.gear))s.railSide=Math.sign(s.lean||wrap(s.heading-Math.atan2(tangent.x,-tangent.z))||1);
       settle(s,{x:0,y:1,z:0},true);
       if(s.lastLanding==='crash'){s.grounded=false;s.ride.railLock=.3;return false}
       s.grinding=true;s.grab=0;s.manualWindow=0;
@@ -215,7 +224,7 @@
       const sign=r.railDirection;
       Object.assign(s.position,railPoint);s.position.y+=.025;
       Object.assign(s.velocity,tangent);scale(s.velocity,sign*r.railSpeed);
-      s.heading=wrap(Math.atan2(tangent.x*sign,-tangent.z*sign)+(s.gear==='ski'?(s.railSide||1)*1.44:0));s.pitch=Math.asin(clamp(tangent.y*sign,-1,1));
+      s.heading=wrap(Math.atan2(tangent.x*sign,-tangent.z*sign)+(snow(s.gear)?(s.railSide||1)*1.44:0));s.pitch=Math.asin(clamp(tangent.y*sign,-1,1));
       s.lean=s.railBalance*.46;
       s.normal.x=0;s.normal.y=1;s.normal.z=0;
     }
@@ -227,14 +236,14 @@
       s.railBalance+=dt*(s.railBalance*.64+.17*Math.sin(s.railMeters*.79)+.17+(input.steer||0)*1.58);
       s.balance=clamp(1-Math.abs(s.railBalance),0,1);
       if(input.charge)s.charge=Math.min(1,s.charge+dt*2.8);
-      railPose(s);s.surface=s.gear==='ski'?'groomed':'concrete';s.compression=.26+.34*s.charge;
+      railPose(s);s.surface=snow(s.gear)?'groomed':'concrete';s.compression=.26+.34*s.charge;
       const lost=Math.abs(s.railBalance)>=1,ollie=released&&s.charge>.055;
       if(!lost&&!ollie&&u>0&&u<1&&r.railSpeed>.65)return;
       if(!lost&&s.railMeters>.9){
-        const label=s.gear==='ski'?(r.rail.kind==='box'?'Snow Box 横板':'Ski Railslide 横板'):'磨杆';
-        tricks.award(s,label+' '+s.railMeters.toFixed(1)+' m',34+s.railMeters*(s.gear==='ski'?16:13),'grind');
+        const label=s.gear==='snowboard'?'Boardslide':snow(s.gear)?(r.rail.kind==='box'?'Snow Box 横板':'Ski Railslide 横板'):'磨杆';
+        tricks.award(s,label+' '+s.railMeters.toFixed(1)+' m',34+s.railMeters*(snow(s.gear)?16:13),'grind');
       }
-      if(s.gear==='ski'){s.heading=Math.atan2(s.velocity.x,-s.velocity.z);s.switchStance=false}
+      if(snow(s.gear)){s.heading=Math.atan2(s.velocity.x,-s.velocity.z);s.switchStance=false}
       s.grinding=false;r.railLock=.30;
       if(lost){s.stumble=.5;const sign=Math.sign(s.railBalance);s.velocity.x-=Math.cos(s.heading)*sign*1.15;s.velocity.z-=Math.sin(s.heading)*sign*1.15}
       const up=ollie?2.4+2.5*s.charge:.18;leave(s);s.velocity.y+=up;s.charge=0;s.railBalance=0;
@@ -386,7 +395,7 @@
       let remaining=Math.min(dt,.25);
       while(remaining>1e-8){
         const h=Math.min(skis.fixedStep,remaining);Object.assign(before,s.position);
-        if(s.gear==='ski'){
+        if(snow(s.gear)){
           s.ride.railLock=Math.max(0,s.ride.railLock-h);
           if(s.grinding){
             const released=s.held&&!input.charge;s.held=!!input.charge;
@@ -397,12 +406,15 @@
               catchRail(s,p.x+v.x*h,p.y+v.y*h-.5*G*h*h,p.z+v.z*h);
             if(!captured)skis.step(s,input,h,terrain);
           }
+        }else if(s.gear==='wingsuit'){
+          if(flight.step(s,input,h))equip(s,s.returnGear||'ski');
+          s.speed=length(s.velocity);remaining-=h;continue;
         }else tick(s,input,h);
         terrain.park?.resolveObstacle?.(s,before);s.speed=length(s.velocity);remaining-=h;
       }
       return s;
     }
-    return {create:createState,equip,step,getContactHeight};
+    return {prime:rails,create:createState,equip,step,getContactHeight,setCanopy:flight.setCanopy};
   }
   globalThis.ValleySports={create};
 })();

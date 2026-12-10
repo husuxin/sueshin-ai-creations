@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const names={ski:'双板滑雪',bike:'山地车',skate:'滑板'};
+  const names={ski:'双板滑雪',bike:'山地车',skate:'滑板',snowboard:'单板滑雪',wingsuit:'高山翼装'};
   const gearButton=document.getElementById('gear-control');
   function create(onChange){
     const wheel=document.getElementById('equipment-wheel'),choices=[...wheel.querySelectorAll('[data-gear]')];
@@ -20,7 +20,7 @@
     }
     function select(gear){
       if(!Object.hasOwn(names,gear))return;
-      onChange(gear);sync(gear);show(false);
+      if(onChange(gear)===false){hide();return}sync(gear);show(false);
     }
     function toggle(){if(pinned)hide();else{show(true);choices.find(button=>button.dataset.gear===selected)?.focus({preventScroll:true})}}
     for(const button of choices)button.onclick=()=>select(button.dataset.gear);

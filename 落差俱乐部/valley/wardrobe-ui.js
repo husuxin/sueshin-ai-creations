@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  const sections = {outfit:'人物穿搭', ski:'双板涂装', bike:'车架涂装', skate:'板底涂装'};
+  const sections = {outfit:'人物穿搭', ski:'双板涂装', bike:'车架涂装', skate:'板底涂装',snowboard:'单板涂装'};
   const byId = id => document.getElementById(id);
 
   function swatch(element, item) {

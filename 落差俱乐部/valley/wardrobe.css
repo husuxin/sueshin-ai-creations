@@ -39,7 +39,7 @@ body.fitting-open :is(#summit-lodge,#hud,#atlas,#cabin-status,#speed-lines,#swap
 .fitting-head h2 { font:600 clamp(26px,2.5vw,38px)/1.16 "Songti SC","STSong","Noto Serif CJK SC",serif; letter-spacing:.01em; margin:12px 0 0; }
 #fitting-close { padding:0; width:37px; height:37px; border:1px solid #75877d; border-radius:50%; font:300 25px/1 system-ui,sans-serif; }
 #fitting-close:hover { border-color:var(--brass); color:var(--brass); }
-.fitting-tabs { display:grid; grid-template-columns:repeat(4,1fr); margin:clamp(16px,3.2vh,36px) 0 0; border-bottom:1px solid var(--seam); }
+.fitting-tabs { display:grid; grid-template-columns:repeat(5,1fr); margin:clamp(16px,3.2vh,36px) 0 0; border-bottom:1px solid var(--seam); }
 .fitting-tabs button { padding:10px 0 9px; border-bottom:2px solid transparent; color:#c1cec3; font-size:13px; }
 .fitting-tabs button[aria-pressed=true] { color:#fff2cb; border-color:var(--brass); font-weight:650; }
 .fitting-section-head { display:flex; justify-content:space-between; align-items:center; margin:17px 0 8px; font-size:11px; letter-spacing:.055em; color:#c3cfbf; }

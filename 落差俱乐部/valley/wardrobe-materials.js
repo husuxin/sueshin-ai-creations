@@ -2,7 +2,7 @@
    attached to the unposed pieces, so artwork follows a flip or a moving sleeve. */
 ((scope)=>{
   'use strict';
-  const W=2048,H=2048,cache=new WeakMap();
+  const W=2048,H=3072,cache=new WeakMap();
   const skiIds=['pine','walnut','glacier','carbon'],bikeIds=['copper','alloy','carbon','tundra'];
   const skateIds=['sawmill','contour','checker','sticker'],outfitIds=['altai','street','retro','obsidian','club'];
   const defaults={outfit:'altai',ski:'pine',bike:'copper',skate:'sawmill',accessory:true};
@@ -160,6 +160,29 @@
       c.restore();
     }
   }
+  const snowIds=['ibex','tide','eclipse','birch'];
+  const snowRects=snowIds.map((_,i)=>[i*256,2048,256,1024]);
+  function snowPrint(c,i,base){
+    const palettes=[['#ae573d','#efe2bd','#293d39'],['#264d60','#91d4d0','#e0e5c8'],['#202c33','#d9b471','#af6552'],['#d9d7bb','#355850','#a25944']];
+    const [ground,ink,accent]=palettes[i];c.fillStyle=ground;c.fillRect(0,0,256,1024);
+    if(i===0){
+      for(let k=0;k<6;k++)poly(c,[[-10,600+k*40],[70,540+k*52],[145,620+k*22],[270,490+k*40],[270,670+k*44],[-10,740+k*39]],k%2?accent:ink);
+      for(const s of [-1,1]){c.strokeStyle=ink;c.lineWidth=11;c.beginPath();c.moveTo(128+s*16,420);c.bezierCurveTo(128+s*119,382,128+s*107,237,128+s*48,274);c.stroke()}
+      poly(c,[[88,388],[129,403],[167,383],[152,439],[128,474],[101,439]],accent);
+    }else if(i===1){
+      for(let k=-4;k<36;k++){c.beginPath();for(let x=-5;x<=260;x+=3){const y=k*35+42*Math.sin(x*.016+k*.21)+28*Math.sin(x*.006-k*.25);if(x===-5)c.moveTo(x,y);else c.lineTo(x,y)}c.strokeStyle=k%6?ink:accent;c.lineWidth=k%6?3:10;c.stroke()}
+    }else if(i===2){
+      for(let k=0;k<15;k++)ellipse(c,125,465,147-k*7,158-k*8,null,ink,2.5);
+      ellipse(c,162,436,86,89,ground);stripe(c,711,20,accent,83);stripe(c,755,4,ink,83);
+    }else{
+      const rand=seeded(590);for(let k=0;k<15;k++){const x=rand()*270,w=3+rand()*12;
+        poly(c,[[x,0],[x+w,0],[x+w-75,1024],[x-77,1024]],ink);
+        for(let j=0;j<17;j++){const y=rand()*1024,at=x-y*.075;poly(c,[[at,y],[at+32,y-40],[at+3,y+19]],j%3?ink:accent)}
+      }
+    }
+    if(!base){for(const z of [360,680]){c.fillStyle=accent;c.fillRect(88,z,80,4)}}
+    word(c,'SUESHIN',128,158,36,ink);word(c,['IBEX','TIDE','ECLIPSE','BIRCH'][i],128,887,31,ink);grain(c,256,1024,250+i,17500,.10);
+  }
   function atlas(T){
     if(cache.has(T))return cache.get(T);
     if(typeof document==='undefined'&&typeof OffscreenCanvas==='undefined')return null;
@@ -167,6 +190,7 @@
     canvas.width=W;canvas.height=H;
     const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);
     function proof(rect,draw){const [x,y,w,h]=rect;ctx.save();ctx.translate(x,y);ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();draw(ctx,w,h);ctx.restore()}
+    snowRects.forEach((r,i)=>{proof(r,c=>snowPrint(c,i,true));proof([r[0]+1024,r[1],r[2],r[3]],c=>snowPrint(c,i,false))});
     deckRects.forEach((r,i)=>proof(r,c=>deck(c,i)));skiRects.forEach((r,i)=>proof(r,c=>skiPrint(c,i)));clothRects.forEach((r,i)=>proof(r,c=>garment(c,i)));
     proof(gripRect,(c,w,h)=>{c.fillStyle='#353a39';c.fillRect(0,0,w,h);grain(c,w,h,161,17500,.45);
       poly(c,[[-5,h*.68],[w+5,h*.56],[w+5,h*.59],[-5,h*.71]],'#bb9066');poly(c,[[-5,h*.72],[w+5,h*.60],[w+5,h*.608],[-5,h*.728]],'#ad845e');summit(c,w*.5,h*.19,.31,'#a7a893')});
@@ -224,8 +248,8 @@
     };
     let applied='',ghost=false;
     function apply(appearance=defaults){
-      const {outfit=defaults.outfit,ski=defaults.ski,bike=defaults.bike,skate=defaults.skate,accessory=true}=appearance;
-      const key=[outfit,ski,bike,skate,accessory].join('/');if(applied===key)return;applied=key;
+      const {outfit=defaults.outfit,ski=defaults.ski,bike=defaults.bike,skate=defaults.skate,snowboard='ibex',accessory=true}=appearance;
+      const key=[outfit,ski,bike,skate,snowboard,accessory].join('/');if(applied===key)return;applied=key;
       const oi=Math.max(0,outfitIds.indexOf(outfit)),si=Math.max(0,skiIds.indexOf(ski));
       const bi=Math.max(0,bikeIds.indexOf(bike)),di=Math.max(0,skateIds.indexOf(skate));
       const k=kit[oi];
@@ -261,6 +285,11 @@
           case 'stanchion': shade=[0xa7aaa3,0xacb4b5,0xe0af55,0x989d8c][bi];rough=.21;metalness=.75;break;
           case 'sidewall': shade=[0x4b463c,0xc49b6a,0x3a3b37,0x4e4e3f][bi];rough=.89;break;
           case 'frameMark': shade=[0xeacba2,0x3d5c60,0xc9a761,0xddd3ab][bi];break;
+          case 'snowTop':case 'snowBase':{
+            rect=snowRects[Math.max(0,snowIds.indexOf(snowboard))];
+            if(role==='snowTop')rect=[rect[0]+1024,rect[1],rect[2],rect[3]];
+            kind='snowboard';shade=0xffffff;rough=role==='snowBase'?.32:.43;metalness=.12;break;
+          }
           case 'grip': rect=gripRect;kind='deck';shade=0xffffff;rough=.97;break;
           case 'deck': rect=deckRects[di];kind='deck';shade=0xffffff;rough=.41;metalness=.07;break;
           case 'wheel': shade=wheelColors[di];rough=.67;break;
@@ -278,6 +307,7 @@
           else color.setXYZ(i,initial[j],initial[j+1],initial[j+2]);
           let u=.5,v=.5;
           if(kind==='jacket'){u=clamp(x/.402+.5);v=clamp((.493-y)/.46)}
+          if(kind==='snowboard'){u=clamp((role==='snowBase'?-x:x)/.323+.5);v=clamp((z+.805)/1.61)}
           if(kind==='deck'){u=clamp((role==='deck'?-x:x)/.216+.5);v=clamp((z+.42)/.84)}
           if(kind==='ski'){u=clamp(x/.13+.5);v=clamp((z+.92)/1.695)}
           if(kind==='helmet'){u=clamp(x/.24+.5);v=clamp((.17-y)/.23)}

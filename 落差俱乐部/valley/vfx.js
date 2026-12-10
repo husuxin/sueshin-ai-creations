@@ -249,7 +249,7 @@
         up.copy(s.normal).normalize();back.set(-Math.sin(s.heading),0,Math.cos(s.heading)).projectOnPlane(up).normalize();side.crossVectors(up,back);
       }
       const speed=s.speed,slip=clamp(s.speedCheck,0,1),edge=Math.max(Math.abs(s.lean),Math.abs(s.edge)*.46);
-      const carving=s.grounded&&onSnow&&(s.normal?.y??1)>.826&&(!s.gear||s.gear==='ski');
+      const carving=s.grounded&&onSnow&&(s.normal?.y??1)>.826&&(!s.gear||s.gear==='ski'||s.gear==='snowboard');
       spindrift.update(s,elapsed,sky);
       fans.update(s,elapsed,edge,slip,carving,back,side,up,random,sky);
       if(carving){

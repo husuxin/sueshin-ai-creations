@@ -5,9 +5,9 @@
   const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
   const damp=(a,b,rate,dt)=>a+(b-a)*(-Math.expm1(-rate*dt));
   const names=['','Indy','Nose Grab','Tail Grab','Mute','Method','Whip 甩尾','Barspin','Superman','Toboggan',
-    'Kickflip 翻板','360 Flip','Pop Shuvit','Heelflip'];
-  const controls={ski:[1,2,3,4,5],bike:[6,7,8,9,6],skate:[10,11,12,13,10]};
-  const values=[0,76,105,105,120,145,108,165,190,162,165,230,135,173];
+    'Kickflip 翻板','360 Flip','Pop Shuvit','Heelflip','Melon'];
+  const controls={ski:[1,2,3,4,5],bike:[6,7,8,9,6],skate:[10,11,12,13,10],snowboard:[1,2,3,14,5]};
+  const values=[0,76,105,105,120,145,108,165,190,162,165,230,135,173,125];
   function init(s){
     Object.assign(s,{airFlip:0,airAxis:0,airFlipRate:0,airTrick:false,trickId:0,trickPose:0,barSpin:0,boardYaw:0,
       switchStance:false,switchTakeoff:false,lastSwitchTakeoff:false,trickKind:'',trickSerial:0,trickName:'',trickPoints:0,
@@ -67,7 +67,7 @@
     if(gear==='skate'){
       s.boardRoll=(s.trickId===10||s.trickId===11?1:s.trickId===13?-1:0)*tau*phase;
     }
-    if(s.trickId&&(gear==='ski'||(gear==='bike'&&s.trickId!==7)?f.peakPose>.55:spin>=1))f.bank=s.trickId;
+    if(s.trickId&&(gear==='ski'||gear==='snowboard'||(gear==='bike'&&s.trickId!==7)?f.peakPose>.55:spin>=1))f.bank=s.trickId;
     f.held=held;
   }
   function status(s){
@@ -85,7 +85,7 @@
     if(quality==='clean'&&seconds>.14){
       const turns=Math.round(Math.abs(s.airFlip)/tau),rotation=turns>0?(f.peakAxis>.24?(s.airFlip>0?'Cork':'Rodeo'):(s.airFlip>0?'Frontflip':'Backflip')):'';
       s.lastFlipTurns=turns;
-      if((s.gear||'ski')==='ski'&&f.bank>=1&&f.bank<=5)s.lastGrabId=f.bank;
+      if(((s.gear||'ski')==='ski'||s.gear==='snowboard')&&(f.bank>=1&&f.bank<=5||f.bank===14))s.lastGrabId=f.bank;
       const labels=[];let points=0;
       if(rotation){labels.push((turns>1?turns+' × ':'')+rotation);points+=turns*(f.peakAxis>.24?290:225)}
       if(f.bank){labels.push(names[f.bank]);points+=values[f.bank]+seconds*45}

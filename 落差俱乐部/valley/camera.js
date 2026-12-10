@@ -80,7 +80,7 @@
       const dt=clamp(elapsed,0,.15),p=s.position,v=s.velocity,r=rigs[mode],gentle=!!reduced?.matches;
       const chase=mode===0,goggles=mode===1,tips=mode===2,side=mode===3;
       const surfaceHeight=s.gear&&s.gear!=='ski'&&!s.underDeck&&terrain.park?terrain.park.rideHeight:terrain.getHeight;
-      if(tips)info.name=s.gear==='bike'?'前叉 GoPro':s.gear==='skate'?'板头 GoPro':rigs[mode].name;
+      if(tips)info.name=s.gear==='wingsuit'?'翼尖 GoPro':s.gear==='snowboard'?'单板 GoPro':s.gear==='bike'?'前叉 GoPro':s.gear==='skate'?'板头 GoPro':rigs[mode].name;
       const horiz=Math.hypot(v.x,v.z),speed=s.speed??Math.hypot(v.x,v.y,v.z);
       const effect=smoothUnit((speed*3.6-60)/65),motion=gentle?.19:1;
       speedFactor=ready?speedFactor+(effect-speedFactor)*ease(3.5,dt):effect;
@@ -139,8 +139,11 @@
           const bike=s.gear==='bike',skate=s.gear==='skate';
           const mountAhead=bike?.36:skate?.04:.45;
           wanted.copy(p).addScaledVector(forward,mountAhead).addScaledVector(right,bike?.24:skate?.09:.13);
+          if(s.gear==='wingsuit'&&model?.root){
+            wanted.set(.75,1.19,-.10);model.root.localToWorld(wanted);
+          }
           const deckHeight=s.grounded?surfaceHeight(wanted.x,wanted.z):p.y+Math.sin(s.pitch||0)*mountAhead;
-          wanted.y=deckHeight+(bike?.78:skate?.25:.36)-.075*fast;
+          if(s.gear!=='wingsuit')wanted.y=deckHeight+(bike?.78:skate?.25:.36)-.075*fast;
         }
         subject.copy(wanted).addScaledVector(forward,14);
         subject.y+=14*(grade*(goggles?.78:.86)-(goggles?.032:.061));
