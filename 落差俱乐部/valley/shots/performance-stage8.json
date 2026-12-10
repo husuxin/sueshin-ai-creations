@@ -1,0 +1,864 @@
+{
+  "device": "Apple M5, 16 GB; Metal-backed Chrome",
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+  "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "measuredAt": "2026-12-10T14:11:21.854565+00:00",
+  "viewport": [
+    1440,
+    900
+  ],
+  "deviceScaleFactor": 1,
+  "priorCommit": "7a468e616ef6ad760086d4e1df079b2a51c2edb1",
+  "drawCallMethod": "Matched fixed-clock snapshots on the summit, forest and street free rides. Native WebGLRenderer.info.render.calls for the scene, onBeforeRender on each visible SkinnedMesh for the rider and ghost. Includes a controlled ghost pose 3 m sideways and 5 m down-course. Five outfits including both ear-pad positions on the club kit are compared to the same stage 7 setup.",
+  "drawCallComparison": [
+    {
+      "gear": "ski",
+      "withGhost": false,
+      "base": {
+        "gear": "ski",
+        "ghost": false,
+        "playerBatches": 2,
+        "ghostBatches": 0,
+        "sceneCalls": 130,
+        "triangles": 454861
+      },
+      "customized": [
+        {
+          "gear": "ski",
+          "ghost": false,
+          "style": "altai",
+          "accessory": true,
+          "playerBatches": 1,
+          "ghostBatches": 0,
+          "sceneCalls": 129,
+          "triangles": 457885
+        },
+        {
+          "gear": "ski",
+          "ghost": false,
+          "style": "street",
+          "accessory": true,
+          "playerBatches": 1,
+          "ghostBatches": 0,
+          "sceneCalls": 129,
+          "triangles": 457885
+        },
+        {
+          "gear": "ski",
+          "ghost": false,
+          "style": "retro",
+          "accessory": true,
+          "playerBatches": 1,
+          "ghostBatches": 0,
+          "sceneCalls": 129,
+          "triangles": 457885
+        },
+        {
+          "gear": "ski",
+          "ghost": false,
+          "style": "obsidian",
+          "accessory": false,
+          "playerBatches": 1,
+          "ghostBatches": 0,
+          "sceneCalls": 129,
+          "triangles": 457885
+        },
+        {
+          "gear": "ski",
+          "ghost": false,
+          "style": "club",
+          "accessory": true,
+          "playerBatches": 1,
+          "ghostBatches": 0,
+          "sceneCalls": 129,
+          "triangles": 457885
+        },
+        {
+          "gear": "ski",
+          "ghost": false,
+          "style": "club",
+          "accessory": false,
+          "playerBatches": 1,
+          "ghostBatches": 0,
+          "sceneCalls": 129,
+          "triangles": 457885
+        }
+      ]
+    },
+    {
+      "gear": "ski",
+      "withGhost": true,
+      "base": {
+        "gear": "ski",
+        "ghost": true,
+        "playerBatches": 2,
+        "ghostBatches": 1,
+        "sceneCalls": 131,
+        "triangles": 464761
+      },
+      "customized": [
+        {
+          "gear": "ski",
+          "ghost": true,
+          "style": "altai",
+          "accessory": true,
+          "playerBatches": 1,
+          "ghostBatches": 1,
+          "sceneCalls": 130,
+          "triangles": 470809
+        },
+        {
+          "gear": "ski",
+          "ghost": true,
+          "style": "street",
+          "accessory": true,
+          "playerBatches": 1,
+          "ghostBatches": 1,
+          "sceneCalls": 130,
+          "triangles": 470809
+        },
+        {
+          "gear": "ski",
+          "ghost": true,
+          "style": "retro",
+          "accessory": true,
+          "playerBatches": 1,
+          "ghostBatches": 1,
+          "sceneCalls": 130,
+          "triangles": 470809
+        },
+        {
+          "gear": "ski",
+          "ghost": true,
+          "style": "obsidian",
+          "accessory": false,
+          "playerBatches": 1,
+          "ghostBatches": 1,
+          "sceneCalls": 130,
+          "triangles": 470809
+        },
+        {
+          "gear": "ski",
+          "ghost": true,
+          "style": "club",
+          "accessory": true,
+          "playerBatches": 1,
+          "ghostBatches": 1,
+          "sceneCalls": 130,
+          "triangles": 470809
+        },
+        {
+          "gear": "ski",
+          "ghost": true,
+          "style": "club",
+          "accessory": false,
+          "playerBatches": 1,
+          "ghostBatches": 1,
+          "sceneCalls": 130,
+          "triangles": 470809
+        }
+      ]
+    },
+    {
+      "gear": "bike",
+      "withGhost": false,
+      "base": {
+        "gear": "bike",
+        "ghost": false,
+        "playerBatches": 4,
+        "ghostBatches": 0,
+        "sceneCalls": 79,
+        "triangles": 436610
+      },
+      "customized": [
+        {
+          "gear": "bike",
+          "ghost": false,
+          "style": "altai",
+          "accessory": true,
+          "playerBatches": 2,
+          "ghostBatches": 0,
+          "sceneCalls": 77,
+          "triangles": 439790
+        },
+        {
+          "gear": "bike",
+          "ghost": false,
+          "style": "street",
+          "accessory": true,
+          "playerBatches": 2,
+          "ghostBatches": 0,
+          "sceneCalls": 77,
+          "triangles": 439790
+        },
+        {
+          "gear": "bike",
+          "ghost": false,
+          "style": "retro",
+          "accessory": true,
+          "playerBatches": 2,
+          "ghostBatches": 0,
+          "sceneCalls": 77,
+          "triangles": 439790
+        },
+        {
+          "gear": "bike",
+          "ghost": false,
+          "style": "obsidian",
+          "accessory": false,
+          "playerBatches": 2,
+          "ghostBatches": 0,
+          "sceneCalls": 77,
+          "triangles": 439790
+        },
+        {
+          "gear": "bike",
+          "ghost": false,
+          "style": "club",
+          "accessory": true,
+          "playerBatches": 2,
+          "ghostBatches": 0,
+          "sceneCalls": 77,
+          "triangles": 439790
+        },
+        {
+          "gear": "bike",
+          "ghost": false,
+          "style": "club",
+          "accessory": false,
+          "playerBatches": 2,
+          "ghostBatches": 0,
+          "sceneCalls": 77,
+          "triangles": 439790
+        }
+      ]
+    },
+    {
+      "gear": "bike",
+      "withGhost": true,
+      "base": {
+        "gear": "bike",
+        "ghost": true,
+        "playerBatches": 4,
+        "ghostBatches": 2,
+        "sceneCalls": 81,
+        "triangles": 467156
+      },
+      "customized": [
+        {
+          "gear": "bike",
+          "ghost": true,
+          "style": "altai",
+          "accessory": true,
+          "playerBatches": 2,
+          "ghostBatches": 2,
+          "sceneCalls": 79,
+          "triangles": 473516
+        },
+        {
+          "gear": "bike",
+          "ghost": true,
+          "style": "street",
+          "accessory": true,
+          "playerBatches": 2,
+          "ghostBatches": 2,
+          "sceneCalls": 79,
+          "triangles": 473516
+        },
+        {
+          "gear": "bike",
+          "ghost": true,
+          "style": "retro",
+          "accessory": true,
+          "playerBatches": 2,
+          "ghostBatches": 2,
+          "sceneCalls": 79,
+          "triangles": 473516
+        },
+        {
+          "gear": "bike",
+          "ghost": true,
+          "style": "obsidian",
+          "accessory": false,
+          "playerBatches": 2,
+          "ghostBatches": 2,
+          "sceneCalls": 79,
+          "triangles": 473516
+        },
+        {
+          "gear": "bike",
+          "ghost": true,
+          "style": "club",
+          "accessory": true,
+          "playerBatches": 2,
+          "ghostBatches": 2,
+          "sceneCalls": 79,
+          "triangles": 473516
+        },
+        {
+          "gear": "bike",
+          "ghost": true,
+          "style": "club",
+          "accessory": false,
+          "playerBatches": 2,
+          "ghostBatches": 2,
+          "sceneCalls": 79,
+          "triangles": 473516
+        }
+      ]
+    },
+    {
+      "gear": "skate",
+      "withGhost": false,
+      "base": {
+        "gear": "skate",
+        "ghost": false,
+        "playerBatches": 4,
+        "ghostBatches": 0,
+        "sceneCalls": 45,
+        "triangles": 323785
+      },
+      "customized": [
+        {
+          "gear": "skate",
+          "ghost": false,
+          "style": "altai",
+          "accessory": true,
+          "playerBatches": 2,
+          "ghostBatches": 0,
+          "sceneCalls": 43,
+          "triangles": 326353
+        },
+        {
+          "gear": "skate",
+          "ghost": false,
+          "style": "street",
+          "accessory": true,
+          "playerBatches": 2,
+          "ghostBatches": 0,
+          "sceneCalls": 43,
+          "triangles": 326353
+        },
+        {
+          "gear": "skate",
+          "ghost": false,
+          "style": "retro",
+          "accessory": true,
+          "playerBatches": 2,
+          "ghostBatches": 0,
+          "sceneCalls": 43,
+          "triangles": 326353
+        },
+        {
+          "gear": "skate",
+          "ghost": false,
+          "style": "obsidian",
+          "accessory": false,
+          "playerBatches": 2,
+          "ghostBatches": 0,
+          "sceneCalls": 43,
+          "triangles": 326353
+        },
+        {
+          "gear": "skate",
+          "ghost": false,
+          "style": "club",
+          "accessory": true,
+          "playerBatches": 2,
+          "ghostBatches": 0,
+          "sceneCalls": 43,
+          "triangles": 326353
+        },
+        {
+          "gear": "skate",
+          "ghost": false,
+          "style": "club",
+          "accessory": false,
+          "playerBatches": 2,
+          "ghostBatches": 0,
+          "sceneCalls": 43,
+          "triangles": 326353
+        }
+      ]
+    },
+    {
+      "gear": "skate",
+      "withGhost": true,
+      "base": {
+        "gear": "skate",
+        "ghost": true,
+        "playerBatches": 4,
+        "ghostBatches": 2,
+        "sceneCalls": 47,
+        "triangles": 339389
+      },
+      "customized": [
+        {
+          "gear": "skate",
+          "ghost": true,
+          "style": "altai",
+          "accessory": true,
+          "playerBatches": 2,
+          "ghostBatches": 2,
+          "sceneCalls": 45,
+          "triangles": 344525
+        },
+        {
+          "gear": "skate",
+          "ghost": true,
+          "style": "street",
+          "accessory": true,
+          "playerBatches": 2,
+          "ghostBatches": 2,
+          "sceneCalls": 45,
+          "triangles": 344525
+        },
+        {
+          "gear": "skate",
+          "ghost": true,
+          "style": "retro",
+          "accessory": true,
+          "playerBatches": 2,
+          "ghostBatches": 2,
+          "sceneCalls": 45,
+          "triangles": 344525
+        },
+        {
+          "gear": "skate",
+          "ghost": true,
+          "style": "obsidian",
+          "accessory": false,
+          "playerBatches": 2,
+          "ghostBatches": 2,
+          "sceneCalls": 45,
+          "triangles": 344525
+        },
+        {
+          "gear": "skate",
+          "ghost": true,
+          "style": "club",
+          "accessory": true,
+          "playerBatches": 2,
+          "ghostBatches": 2,
+          "sceneCalls": 45,
+          "triangles": 344525
+        },
+        {
+          "gear": "skate",
+          "ghost": true,
+          "style": "club",
+          "accessory": false,
+          "playerBatches": 2,
+          "ghostBatches": 2,
+          "sceneCalls": 45,
+          "triangles": 344525
+        }
+      ]
+    }
+  ],
+  "rideMethod": "One Chrome tab at a time, headless with native M5 Metal, adaptive resolution. Fresh browser contexts enter each scenario through the summit lodge. Sustained physical ride controlled with keyboard input, after 4.5 seconds of menu and 2.5 seconds of ride warm-up. Count completed scene renders / wall seconds and compute nearest-rank P95 / P99 of actual rAF intervals. A local fixture grants milestones to measure unlocked cosmetics without changing the simulation.",
+  "equipped": {
+    "ski": "club + glacier, ear pads on",
+    "bike": "obsidian + alloy/tan wall",
+    "skate": "retro + sticker/mint wheels"
+  },
+  "rides": [
+    {
+      "id": "crown",
+      "mode": "free",
+      "gear": "ski",
+      "time": "noon",
+      "weather": "clear",
+      "dynamic": false,
+      "attempt": 1,
+      "startedAt": "2026-12-10T14:09:19.558Z",
+      "longMainTasks": [
+        {
+          "at": 3.362,
+          "ms": 59
+        },
+        {
+          "at": 3.43,
+          "ms": 53
+        }
+      ],
+      "slowRendererCalls": [],
+      "seconds": 20.016,
+      "frames": 1189,
+      "rendered": 1189,
+      "fps": 59.4,
+      "p95ms": 16.8,
+      "p99ms": 16.8,
+      "worstMs": 66.6,
+      "over33ms": 4,
+      "slowFrames": [
+        {
+          "seconds": 3.417,
+          "ms": 66.6,
+          "width": 1440,
+          "surface": "groomed"
+        },
+        {
+          "seconds": 3.483,
+          "ms": 66.6,
+          "width": 1440,
+          "surface": "groomed"
+        },
+        {
+          "seconds": 3.533,
+          "ms": 50.1,
+          "width": 1440,
+          "surface": "groomed"
+        },
+        {
+          "seconds": 19.633,
+          "ms": 50.1,
+          "width": 1440,
+          "surface": "groomed"
+        }
+      ],
+      "internalWidths": [
+        1440
+      ],
+      "minBufferWidth": 1440,
+      "maxBufferWidth": 1440,
+      "maxDrawCalls": 231,
+      "maxTriangles": 424477,
+      "gears": [
+        "ski"
+      ],
+      "surfaces": [
+        "groomed"
+      ],
+      "renderedIdleFrames": 0,
+      "renderedPlayFrames": 1189,
+      "topSpeedKmh": 95.8,
+      "distanceM": 436.2,
+      "airFrames": 52,
+      "landings": 1,
+      "maxWhipRad": 0,
+      "maxFlipRad": 0,
+      "maxRailMeters": 0,
+      "maxGrab": 0.973,
+      "maxSuspension": 0,
+      "tricks": [
+        "Indy"
+      ],
+      "clockBegin": 0,
+      "clockEnd": 0,
+      "cameraDisplacementM": 433.025,
+      "timeOfDay": "noon",
+      "cycle": false,
+      "audioStateAtEnd": "running",
+      "audioRunningThroughout": true,
+      "start": {
+        "x": 0,
+        "y": 1000.04,
+        "z": 2766.29
+      },
+      "end": {
+        "x": -34.92,
+        "y": 873.4,
+        "z": 2353.65
+      },
+      "trace": [
+        {
+          "seconds": 0,
+          "position": {
+            "x": 0,
+            "y": 1000.04,
+            "z": 2766.29
+          },
+          "kmh": 27.7,
+          "width": 1440
+        },
+        {
+          "seconds": 5,
+          "position": {
+            "x": 2.9,
+            "y": 977.17,
+            "z": 2700.34
+          },
+          "kmh": 67.2,
+          "width": 1440
+        },
+        {
+          "seconds": 10,
+          "position": {
+            "x": 2.04,
+            "y": 946.87,
+            "z": 2600.82
+          },
+          "kmh": 84.3,
+          "width": 1440
+        },
+        {
+          "seconds": 15,
+          "position": {
+            "x": -15.5,
+            "y": 908.12,
+            "z": 2479.86
+          },
+          "kmh": 95.6,
+          "width": 1440
+        },
+        {
+          "seconds": 20,
+          "position": {
+            "x": -34.92,
+            "y": 873.4,
+            "z": 2353.65
+          },
+          "kmh": 92.8,
+          "width": 1440
+        }
+      ],
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "inputError": null,
+      "browserErrors": []
+    },
+    {
+      "id": "forest",
+      "mode": "timber",
+      "gear": "bike",
+      "time": "sunset",
+      "weather": "flurries",
+      "dynamic": false,
+      "attempt": 1,
+      "startedAt": "2026-12-10T14:09:50.085Z",
+      "longMainTasks": [],
+      "slowRendererCalls": [],
+      "seconds": 20.016,
+      "frames": 1201,
+      "rendered": 1201,
+      "fps": 60,
+      "p95ms": 16.7,
+      "p99ms": 16.8,
+      "worstMs": 16.8,
+      "over33ms": 0,
+      "slowFrames": [],
+      "internalWidths": [
+        1440
+      ],
+      "minBufferWidth": 1440,
+      "maxBufferWidth": 1440,
+      "maxDrawCalls": 91,
+      "maxTriangles": 451061,
+      "gears": [
+        "bike"
+      ],
+      "surfaces": [
+        "dirt",
+        "powder",
+        "groomed"
+      ],
+      "renderedIdleFrames": 0,
+      "renderedPlayFrames": 1201,
+      "topSpeedKmh": 81.4,
+      "distanceM": 277.6,
+      "airFrames": 43,
+      "landings": 1,
+      "maxWhipRad": 0,
+      "maxFlipRad": 0,
+      "maxRailMeters": 0,
+      "maxGrab": 0,
+      "maxSuspension": 0.473,
+      "tricks": [],
+      "clockBegin": 1,
+      "clockEnd": 1,
+      "cameraDisplacementM": 197.625,
+      "timeOfDay": "sunset",
+      "cycle": false,
+      "audioStateAtEnd": "running",
+      "audioRunningThroughout": true,
+      "start": {
+        "x": -56.99,
+        "y": 231.01,
+        "z": 110.07
+      },
+      "end": {
+        "x": 12.82,
+        "y": 178.57,
+        "z": -62.68
+      },
+      "trace": [
+        {
+          "seconds": 0,
+          "position": {
+            "x": -56.99,
+            "y": 231.01,
+            "z": 110.07
+          },
+          "kmh": 12.2,
+          "width": 1440
+        },
+        {
+          "seconds": 5,
+          "position": {
+            "x": -13.02,
+            "y": 223.15,
+            "z": 82.17
+          },
+          "kmh": 55,
+          "width": 1440
+        },
+        {
+          "seconds": 10,
+          "position": {
+            "x": 56.92,
+            "y": 208.24,
+            "z": 32.36
+          },
+          "kmh": 73.8,
+          "width": 1440
+        },
+        {
+          "seconds": 15,
+          "position": {
+            "x": 61.27,
+            "y": 184.43,
+            "z": -37.57
+          },
+          "kmh": 35.1,
+          "width": 1440
+        },
+        {
+          "seconds": 20,
+          "position": {
+            "x": 12.82,
+            "y": 178.57,
+            "z": -62.68
+          },
+          "kmh": 50.5,
+          "width": 1440
+        }
+      ],
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "inputError": null,
+      "browserErrors": []
+    },
+    {
+      "id": "town",
+      "mode": "street",
+      "gear": "skate",
+      "time": "aurora",
+      "weather": "inversion",
+      "dynamic": false,
+      "attempt": 1,
+      "startedAt": "2026-12-10T14:10:19.024Z",
+      "longMainTasks": [],
+      "slowRendererCalls": [],
+      "seconds": 20.016,
+      "frames": 1201,
+      "rendered": 1201,
+      "fps": 60,
+      "p95ms": 16.7,
+      "p99ms": 16.8,
+      "worstMs": 16.8,
+      "over33ms": 0,
+      "slowFrames": [],
+      "internalWidths": [
+        1440
+      ],
+      "minBufferWidth": 1440,
+      "maxBufferWidth": 1440,
+      "maxDrawCalls": 45,
+      "maxTriangles": 335857,
+      "gears": [
+        "skate"
+      ],
+      "surfaces": [
+        "concrete"
+      ],
+      "renderedIdleFrames": 0,
+      "renderedPlayFrames": 1201,
+      "topSpeedKmh": 38.7,
+      "distanceM": 138.6,
+      "airFrames": 73,
+      "landings": 2,
+      "maxWhipRad": 0,
+      "maxFlipRad": 6.283,
+      "maxRailMeters": 10.9,
+      "maxGrab": 0,
+      "maxSuspension": 0.65,
+      "tricks": [
+        "360 Flip"
+      ],
+      "clockBegin": 3,
+      "clockEnd": 3,
+      "cameraDisplacementM": 137.577,
+      "timeOfDay": "aurora",
+      "cycle": false,
+      "audioStateAtEnd": "running",
+      "audioRunningThroughout": true,
+      "start": {
+        "x": 8,
+        "y": 23.57,
+        "z": -706
+      },
+      "end": {
+        "x": 12.82,
+        "y": 22.45,
+        "z": -843.72
+      },
+      "trace": [
+        {
+          "seconds": 0,
+          "position": {
+            "x": 8,
+            "y": 23.57,
+            "z": -706
+          },
+          "kmh": 0,
+          "width": 1440
+        },
+        {
+          "seconds": 5,
+          "position": {
+            "x": 7.99,
+            "y": 23.9,
+            "z": -725.86
+          },
+          "kmh": 19.1,
+          "width": 1440
+        },
+        {
+          "seconds": 10,
+          "position": {
+            "x": 8.7,
+            "y": 23.17,
+            "z": -753.63
+          },
+          "kmh": 26.5,
+          "width": 1440
+        },
+        {
+          "seconds": 15,
+          "position": {
+            "x": 10.66,
+            "y": 22.83,
+            "z": -796.51
+          },
+          "kmh": 34.4,
+          "width": 1440
+        },
+        {
+          "seconds": 20,
+          "position": {
+            "x": 12.82,
+            "y": 22.45,
+            "z": -843.72
+          },
+          "kmh": 38.6,
+          "width": 1440
+        }
+      ],
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "inputError": null,
+      "browserErrors": []
+    }
+  ]
+}

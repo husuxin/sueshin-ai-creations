@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="hud.css?v=7">
 <link rel="stylesheet" href="gear.css?v=5">
 <link rel="stylesheet" href="lodge.css?v=7">
+<link rel="stylesheet" href="wardrobe.css?v=8">
 </head>
 <body>
 <canvas id="slope" tabindex="0" aria-label="开放山地运动公园。1 滑雪、2 山地车、3 滑板。方向键操控，空格蓄力或压车，X 空中特技。V 切机位，M 山图，T 天气。"></canvas>
@@ -15,7 +16,10 @@
 <section id="summit-lodge" class="summit-lodge" aria-labelledby="summit-title" hidden>
   <header class="summit-mast">
     <h1 id="summit-title"><i lang="en">Sueshin</i><span><b aria-hidden="true">·</b> 落差俱乐部</span></h1>
-    <button type="button" class="summit-guide-trigger" data-open-guide aria-haspopup="dialog" aria-controls="guide-book"><span aria-hidden="true" class="guide-glyph">?</span>操作指南 <kbd>H</kbd></button>
+    <nav class="summit-utilities" aria-label="山顶工具">
+      <button type="button" class="summit-guide-trigger summit-closet-trigger" data-open-wardrobe aria-haspopup="dialog" aria-controls="wardrobe-drawer"><i aria-hidden="true" class="weave-mark"></i>穿搭与涂装 <kbd>B</kbd></button>
+      <button type="button" class="summit-guide-trigger" data-open-guide aria-haspopup="dialog" aria-controls="guide-book"><span aria-hidden="true" class="guide-glyph">?</span>操作指南 <kbd>H</kbd></button>
+    </nav>
   </header>
   <div class="summit-dock">
     <div class="summit-routes" role="group" aria-label="出发模式">
@@ -40,6 +44,7 @@
     <button id="gear-control" type="button" aria-controls="equipment-wheel" aria-expanded="false" title="打开装备轮盘"><kbd>E</kbd><span>双板滑雪</span></button>
     <button id="camera-control" type="button" title="切换机位"><kbd>V</kbd><span id="camera-name">动态追尾</span></button>
     <button id="map-control" type="button" title="打开雪山全图"><kbd>M</kbd>山图</button>
+    <button type="button" id="wardrobe-control" data-open-wardrobe aria-haspopup="dialog" aria-controls="wardrobe-drawer" title="穿搭与涂装"><kbd>B</kbd><span>穿搭</span></button>
     <button id="summit-home" type="button" title="返回山顶主界面，可继续原处滑行">山顶</button>
     <button id="sound-control" type="button" title="切换声音"><kbd>N</kbd><span id="sound-name">开启声音</span></button>
     <button id="guide-control" type="button" data-open-guide aria-haspopup="dialog" aria-controls="guide-book" title="操作指南"><kbd>H</kbd>指南</button>
@@ -76,7 +81,8 @@
     <h2>自由出发点</h2><div id="peak-list"></div>
     <div class="depart"><div class="destination"><strong id="destination-name"></strong><span id="destination-height"></span></div><p id="destination-detail"></p><button type="button" id="depart-button">从这里出发 <span aria-hidden="true">↗</span></button></div>
     <div class="atlas-conditions" data-conditions aria-label="雪山环境"></div>
-    <button class="atlas-guide" type="button" data-open-guide aria-haspopup="dialog" aria-controls="guide-book">操作指南 <kbd>H</kbd></button>
+    <div class="atlas-fitting-tools"><button class="atlas-guide" type="button" data-open-wardrobe aria-haspopup="dialog" aria-controls="wardrobe-drawer">穿搭与涂装</button>
+    <button class="atlas-guide" type="button" data-open-guide aria-haspopup="dialog" aria-controls="guide-book">操作指南 <kbd>H</kbd></button></div>
   </aside>
   <div class="map-guide">拖动旋转 · 滚轮或双指缩放 · 点选雪面</div>
 </section>
@@ -84,13 +90,40 @@
   <header class="guide-heading"><h2 id="guide-title">操作指南</h2><button id="guide-close" type="button" aria-label="关闭操作指南">关闭 <kbd>Esc</kbd></button></header>
   <div class="guide-tabs" role="group" aria-label="选择运动"></div>
   <div class="guide-sports"></div>
-  <div class="guide-shared"><section><h3>机位与装备</h3><p><kbd>V</kbd> 切换机位　<kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> 或右键拖动环顾</p><p><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 切换装备　<kbd>M</kbd> 山图　<kbd>T</kbd> 换天气　<kbd>F</kbd> 乘索道 / 直达峰顶</p></section><section><h3>空翻与连击</h3><p>起跳后重新按 W / S 前翻或后翻，配 A / D 斜轴转体。接近完整一圈时松开收平。磨杆与 Manual 可续接 ×10 连击。</p></section><section><h3>触屏操作</h3><p>左侧拖动转向，上推前压或发力。右侧上方按住蓄力、松开起跳，腾空后再点施展特技。右下按住制动。空中左侧上下拖动可翻转，配合右上抓板选择招式。</p></section></div>
+  <div class="guide-shared"><section><h3>机位与装备</h3><p><kbd>V</kbd> 切换机位　<kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> 或右键拖动环顾</p><p><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 切换装备　<kbd>B</kbd> 穿搭与涂装　<kbd>M</kbd> 山图　<kbd>T</kbd> 换天气　<kbd>F</kbd> 乘索道 / 直达峰顶</p></section><section><h3>空翻与连击</h3><p>起跳后重新按 W / S 前翻或后翻，配 A / D 斜轴转体。接近完整一圈时松开收平。磨杆与 Manual 可续接 ×10 连击。</p></section><section><h3>触屏操作</h3><p>左侧拖动转向，上推前压或发力。右侧上方按住蓄力、松开起跳，腾空后再点施展特技。右下按住制动。空中左侧上下拖动可翻转，配合右上抓板选择招式。</p></section></div>
 </dialog>
+<dialog id="wardrobe-drawer" class="fitting-dialog" aria-labelledby="wardrobe-title">
+  <div id="fitting-stage" tabindex="0" role="group" aria-label="实时三维展示。拖动或用方向键旋转。">
+    <div class="fitting-orbit"><button type="button" data-orbit="-1" aria-label="向左旋转">⟲</button><span>拖动环顾</span><button type="button" data-orbit="1" aria-label="向右旋转">⟳</button></div>
+  </div>
+  <section class="fitting-rack">
+    <header class="fitting-head">
+      <div><span class="fitting-brand" lang="en">Sueshin</span><h2 id="wardrobe-title">穿搭与涂装</h2></div>
+      <button type="button" id="fitting-close" aria-label="关闭穿搭与涂装" title="返回（Esc）">×</button>
+    </header>
+    <nav class="fitting-tabs" aria-label="穿搭与装备类别">
+      <button type="button" data-fitting-tab="outfit" aria-pressed="true">穿搭</button>
+      <button type="button" data-fitting-tab="ski" aria-pressed="false">双板</button>
+      <button type="button" data-fitting-tab="bike" aria-pressed="false">山地车</button>
+      <button type="button" data-fitting-tab="skate" aria-pressed="false">滑板</button>
+    </nav>
+    <div class="fitting-section-head"><span id="fitting-category">人物穿搭</span><span id="fitting-count"></span></div>
+    <div class="fitting-list" role="group" aria-labelledby="fitting-category"></div>
+    <section class="fitting-detail" aria-labelledby="fitting-name">
+      <div class="fitting-selection"><h3 id="fitting-name"></h3><span id="fitting-state"></span></div>
+      <p id="fitting-fabric"></p>
+      <label class="fitting-accessory" hidden><input type="checkbox" id="fitting-accessory"><span>佩戴复古护耳</span></label>
+      <div class="fitting-milestone" hidden><p id="fitting-condition"></p><span id="fitting-progress-text"></span><progress id="fitting-progress" max="1" value="0" aria-labelledby="fitting-condition" aria-describedby="fitting-progress-text"></progress></div>
+      <button type="button" id="fitting-apply">装备此款</button>
+    </section>
+  </section>
+</dialog>
+<aside id="wardrobe-unlock" role="status" aria-live="polite" aria-atomic="true" hidden><i class="unlock-swatch" aria-hidden="true"></i><div><small></small><strong></strong></div></aside>
 <p id="error" role="alert" hidden></p>
 <script src="../vendor/three.min.js"></script>
-<script src="parkland.js?v=7"></script><script src="terrain.js?v=7"></script><script src="tricks.js?v=7"></script><script src="physics.js?v=7"></script><script src="sports.js?v=7"></script><script src="skier.js?v=7"></script><script src="gear-model.js?v=7"></script>
+<script src="parkland.js?v=7"></script><script src="terrain.js?v=7"></script><script src="tricks.js?v=8"></script><script src="physics.js?v=7"></script><script src="sports.js?v=7"></script><script src="wardrobe.js?v=8"></script><script src="wardrobe-materials.js?v=8"></script><script src="skier.js?v=8"></script><script src="gear-model.js?v=8"></script>
 <script src="../park-scans.js"></script><script src="../alpine-maps.js"></script><script src="../relief.js"></script><script src="forest-atlas.js"></script>
 <script src="atmosphere.js?v=7"></script><script src="snow.js?v=7"></script><script src="cableway.js?v=7"></script><script src="ecology.js?v=7"></script><script src="snowfall.js?v=6"></script><script src="breath.js?v=6"></script>
 <script src="ranges.js?v=7"></script><script src="camera.js?v=5"></script><script src="vfx.js?v=7"></script><script src="gear-fx.js?v=6"></script><script src="audio.js?v=5"></script><script src="gear-wheel.js"></script>
-<script src="challenges.js?v=7"></script><script src="course-view.js?v=7"></script><script src="map.js?v=7"></script><script src="hud.js?v=7"></script><script src="view.js?v=7"></script><script src="presentation.js?v=5"></script><script src="nav.js?v=7"></script><script src="lodge.js?v=7"></script><script src="main.js?v=7"></script>
+<script src="challenges.js?v=8"></script><script src="course-view.js?v=8"></script><script src="map.js?v=7"></script><script src="hud.js?v=7"></script><script src="wardrobe-camera.js?v=8"></script><script src="view.js?v=8"></script><script src="presentation.js?v=5"></script><script src="nav.js?v=7"></script><script src="lodge.js?v=7"></script><script src="wardrobe-ui.js?v=8"></script><script src="main.js?v=8"></script>
 </body></html>

@@ -2,6 +2,7 @@
 (function (scope) {
   'use strict';
 
+  const finishLibrary=scope.ValleyWardrobeMaterials||(typeof require==='function'&&(require('./wardrobe-materials.js'),scope.ValleyWardrobeMaterials));
   const smooth=(lo,hi,x)=>{
     const t=Math.max(0,Math.min(1,(x-lo)/(hi-lo)));
     return t*t*(3-2*t);
@@ -64,8 +65,10 @@
       strap: 0x404947, ski: 0x274e52, edge: 0x909d9e, trim: 0xd5ad72, pole: 0x9aa6a6
     };
     const winter=gear==='ski',street=gear==='skate';
-    if(street)Object.assign(palette,{coat:0x667c72,shoulder:0x62786f,cuff:0xd3c6a7,
-      trousers:0x3b4d58,knee:0x40525d,glove:0xb88c6e});
+    const slots=new Map(Object.entries(palette).map(([role,hex])=>[hex,role]));
+    const pieces=[];
+    let tag='';
+    function treatment(role,build){tag=role;build();tag=''}
 
     // Rigid regions share one skinned geometry. Each vertex belongs to exactly one bone.
     const bones = [], pos = [], nor = [], rgb = [], joints = [], weights = [], indices = [[], []];
@@ -95,6 +98,10 @@
         joints.push(b.userData.index, 0, 0, 0);
         weights.push(1, 0, 0, 0);
       }
+      let role=tag||slots.get(color)||'fixed';
+      if(!tag&&role==='coat')role=b.name==='pelvis / jacket'&&geometry!==sphere?'jacket':'sleeve';
+      if(!tag&&role==='shoulder'&&b.name==='pelvis / jacket')role='jacket';
+      pieces.push({start,end:pos.length/3,role,metal:!!material});
       const ix = geometry.index;
       for (let i = 0; i < (ix ? ix.count : points.count); i++) indices[material].push(start + (ix ? ix.getX(i) : i));
     }
@@ -158,7 +165,7 @@
       geo.setAttribute('color', new T.Float32BufferAttribute(c, 3));
       geo.setIndex(ix);
       geo.computeVertexNormals();
-      bake(b, geo, 0xffffff, [0, 0, 0], [1, 1, 1], null, 1);
+      treatment('ski',()=>bake(b, geo, 0xffffff, [0, 0, 0], [1, 1, 1], null, 1));
       geo.dispose();
       oval(b, palette.shoulder, [0, .056, -.11], [.059, .037, .079]);
       oval(b, palette.shoulder, [0, .061, .146], [.058, .048, .055]);
@@ -180,21 +187,37 @@
       loft(torso, [[.469,.089,.086],[.519,.088,.084],[.549,.070,.067]],palette.cuff);
       oval(torso,palette.coat,[0,.404,.085],[.147,.120,.069],[-.12,0,0]);
     }
+    // Sewn relief and optional trim share the body batch and its bone transforms.
+    for(const side of [-1,1]){
+      treatment('vestPocket',()=>oval(torso,palette.coat,[side*.108,.203,-.116],[.062,.064,.020],[.04,side*.35,side*.04]));
+      treatment('vestFlap',()=>oval(torso,palette.coat,[side*.108,.247,-.124],[.065,.016,.020],[.04,side*.36,side*.04]));
+      treatment('piping',()=>oval(torso,palette.trim,[side*.148,.325,-.094],[.003,.059,.005],[.03,0,side*.49]));
+    }
     if(winter){
-      oval(head,palette.glove,[0,-.033,-.004],[.101,.115,.096]);
+      treatment('face',()=>{
+        oval(head,palette.glove,[0,-.031,-.001],[.100,.115,.098]);
+        oval(head,palette.glove,[0,-.049,-.099],[.023,.029,.025]);
+      });
+      treatment('eye',()=>{for(const side of [-1,1])oval(head,palette.cuff,[side*.041,-.007,-.091],[.015,.006,.009])});
       loft(head, [[-.018,.112,.108],[.016,.119,.120],[.077,.121,.131,.005],
         [.124,.106,.115,.011],[.154,.073,.080,.013],[.164,.036,.042,.012]],palette.shell);
-      loft(head, [[.019,.119,.123,.005],[.046,.121,.125,.005]],palette.strap);
-      oval(head,palette.cuff,[0,.032,-.096],[.109,.056,.045]);
+      treatment('streetRib',()=>loft(head,[[-.015,.112,.116,.002],[.00,.119,.123,.004],[.043,.120,.124,.003],[.05,.117,.121,.004]],palette.shell));
+      treatment('winterStrap',()=>loft(head, [[.019,.119,.123,.005],[.046,.121,.125,.005]],palette.strap));
+      treatment('glasses',()=>oval(head,palette.cuff,[0,.032,-.096],[.109,.056,.045]));
       oval(head,palette.lens,[0,.031,-.110],[.103,.047,.037],null,1);
       for(const side of [-1,1]){
-        oval(head,palette.strap,[side*.070,.139,.015],[.010,.008,.046],[.16,0,-side*.60]);
-        oval(head,palette.strap,[side*.068,.110,.087],[.009,.009,.027],[-.60,0,-side*.53]);
-        oval(torso,palette.cuff,[side*.138,.284,.092],[.012,.120,.012],[.04,0,-side*.12]);
-        oval(torso,palette.trim,[side*.139,.291,.104],[.010,.022,.006],[0,0,-side*.12]);
+        treatment('helmVent',()=>{
+          oval(head,palette.strap,[side*.070,.139,.015],[.010,.008,.046],[.16,0,-side*.60]);
+          oval(head,palette.strap,[side*.068,.110,.087],[.009,.009,.027],[-.60,0,-side*.53]);
+        });
+        treatment('clubEar',()=>oval(head,palette.shell,[side*.101,-.029,.008],[.037,.064,.054],[.15,0,0]));
+        treatment('clubPin',()=>oval(head,palette.trim,[side*.135,-.026,.005],[.008,.021,.022],null,1));
       }
-      oval(head,palette.cuff,[0,.098,-.119],[.044,.027,.025]);
-      oval(head,0xd6e4df,[0,.099,-.141],[.028,.018,.006],null,1);
+      treatment('lampPart',()=>{
+        oval(head,palette.cuff,[0,.098,-.119],[.044,.027,.025]);
+        oval(head,0xd6e4df,[0,.099,-.141],[.028,.018,.006],null,1);
+      });
+      treatment('streetPatch',()=>oval(head,palette.trim,[.047,.018,-.111],[.020,.012,.006],[0,-.32,0]));
     }
 
     for (const s of [-1, 1]) {
@@ -207,7 +230,7 @@
       loft(shin, [[-.020,.065,.072],[.044,.076,.082],[.161,.072,.075],[.300,.058,.063],
         [.404,.063,.066],[.438,.060,.059]],palette.knee);
       loft(arm, [[-.024,.068,.070],[.012,.080,.077],[.088,.078,.075],[.208,.060,.058],[.289,.054,.055]],palette.coat);
-      loft(forearm, [[-.014,.054,.056],[.054,.060,.061],[.190,.047,.051],[.248,.042,.044]],street?palette.glove:palette.coat);
+      loft(forearm, [[-.014,.054,.056],[.054,.060,.061],[.190,.047,.051],[.248,.042,.044]],palette.coat);
       if(street)loft(arm,[[.202,.067,.066],[.232,.067,.066],[.247,.064,.062]],palette.shoulder);
       oval(forearm,palette.glove,[0,.262,0],[.048,.067,.048]);
       if(winter)loft(pole, [[0,.014,.014],[.100,.013,.013],[.125,.005,.005],[.990,.004,.004],
@@ -222,28 +245,8 @@
     geom.setAttribute('skinIndex', new T.Uint16BufferAttribute(joints, 4));
     geom.setAttribute('skinWeight', new T.Float32BufferAttribute(weights, 4));
     geom.setIndex(indices[0].concat(indices[1]));
-    geom.addGroup(0, indices[0].length, 0);
-    geom.addGroup(indices[0].length, indices[1].length, 1);
-    const fabric = new T.MeshStandardMaterial({vertexColors:true, roughness:.86, metalness:.015});
-    const equipment = new T.MeshStandardMaterial({vertexColors:true, roughness:.37, metalness:.22});
-    fabric.onBeforeCompile=shader=>{
-      shader.vertexShader='varying vec3 clothRest;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nclothRest=position;');
-      shader.fragmentShader='varying vec3 clothRest;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-        vec2 cell=vec2(clothRest.x+.56*clothRest.z,clothRest.y+clothRest.z*.17)*145.;
-        vec2 footprint=max(fwidth(cell),vec2(.002));
-        vec2 seam=(1.-smoothstep(vec2(.05),vec2(.05)+footprint,abs(fract(cell)-.5)))*(1.-smoothstep(vec2(.3),vec2(.85),footprint));
-        diffuseColor.rgb*=1.+.07*(seam.x+seam.y);`);
-    };
-    const reflectedSky={value:new T.Color()};
-    equipment.onBeforeCompile=shader=>{
-      shader.uniforms.gearSky=reflectedSky;
-      shader.fragmentShader='uniform vec3 gearSky;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
-        vec3 refl=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
-        float grazing=pow(1.-max(.0,dot(normal,normalize(vViewPosition))),2.);
-        outgoingLight+=gearSky*(.035+.19*grazing)*smoothstep(-.13,.24,refl.y);
-        #include <opaque_fragment>`);
-    };
-    const mesh = new T.SkinnedMesh(geom, [fabric, equipment]);
+    const finish=finishLibrary.bind(T,geom,pieces,'Sueshin / outerwear and skis');
+    const mesh = new T.SkinnedMesh(geom,finish.material);
     mesh.name = 'Skier / clothing and equipment';
     for (const b of bones) mesh.add(b);
     mesh.bind(new T.Skeleton(bones));
@@ -433,8 +436,11 @@
       if(down>0)tumble.ground(root,state,normal,contacts);
     }
     return {root,update,headAnchor:head,lampMount,mouthAnchor,reset(){lastX=NaN;},
-      setAtmosphere(info){
-        reflectedSky.value.copy(info.fogColor).lerp(info.skyColor,.32);
+      applyAppearance:finish.apply,setAtmosphere:finish.setAtmosphere,setFittingLighting:finish.setFittingLighting,
+      setGhost(opacity,atmosphere){mesh.castShadow=mesh.receiveShadow=false;finish.setGhost(opacity,atmosphere)},
+      focusAnchor(category,target){
+        target.set(0,category==='ski'?.12:.91,category==='ski'?-.18:0);
+        return root.localToWorld(target);
       }};
   }
   scope.ValleySkier = {create,fallPose};

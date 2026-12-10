@@ -9,9 +9,11 @@
     shell:0xd6d7c9,skin:0xad795a,leather:0x484b43,grip:0x323937};
 
   // Each rigid component is weighted to one bone. The tread, spokes, tubes,
-  // clothing and flip graphic use three batches independent of part count.
+  // clothing and flip graphic share the existing geometry batches.
   function workshop(T,rig){
-    const pos=[],norm=[],rgb=[],weight=[],skin=[],layers=[[],[]];
+    const pos=[],norm=[],rgb=[],weight=[],skin=[],layers=[[],[]],pieces=[];
+    let tag='';
+    function treatment(role,build){tag=role;build();tag=''}
     const bones=[...rig.skeleton.bones],index=new Map(bones.map((b,i)=>[b,i]));
     const v=new T.Vector3(),n=new T.Vector3(),yAxis=new T.Vector3(0,1,0),m=new T.Matrix4(),nm=new T.Matrix3(),q=new T.Quaternion(),col=new T.Color();
     const ball=new T.SphereGeometry(1,16,10),cylinder=new T.CylinderGeometry(1,1,1,12),box=new T.BoxGeometry(1,1,1);
@@ -30,6 +32,22 @@
         pos.push(v.x,v.y,v.z);norm.push(n.x,n.y,n.z);rgb.push(col.r,col.g,col.b);
         skin.push(index.get(b),0,0,0);weight.push(1,0,0,0);
       }
+      let role=tag||'fixed';
+      if(!tag){
+        if(b.name==='helmet'){
+          if(color===paint.shell||color===0x455d58)role='shell';
+          else if(color===0x768e94)role='lens';
+          else if(color===0x253331)role='glasses';
+          else if(color===paint.teal||color===0x424945)role='helmetGuard';
+        }else if(b.name==='Skateboard'){
+          if(color===paint.cream)role='wheel';
+        }else if(color===paint.frame)role='frame';
+        else if(color===paint.teal)role='frameAccent';
+        else if(color===paint.gold)role='stanchion';
+        else if(color===0x705c48)role='sidewall';
+        else if(color===paint.cream)role='frameMark';
+      }
+      pieces.push({start:base,end:pos.length/3,role,metal});
       const face=geo.index,layer=layers[metal?1:0];
       for(let i=0;i<(face?face.count:a.count);i++)layer.push(base+(face?face.getX(i):i));
     }
@@ -49,13 +67,13 @@
       const geo=new T.BufferGeometry();
       geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('normal',new T.Float32BufferAttribute(norm,3));
       geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));geo.setAttribute('skinIndex',new T.Uint16BufferAttribute(skin,4));geo.setAttribute('skinWeight',new T.Float32BufferAttribute(weight,4));
-      geo.setIndex(layers[0].concat(layers[1]));geo.addGroup(0,layers[0].length,0);geo.addGroup(layers[0].length,layers[1].length,1);
-      const skinCoat=new T.MeshStandardMaterial({vertexColors:true,roughness:.81,metalness:.035});
-      const hardware=new T.MeshStandardMaterial({vertexColors:true,roughness:.35,metalness:.53});
-      const mesh=new T.SkinnedMesh(geo,[skinCoat,hardware]);mesh.name='Equipment and protective gear';mesh.bind(new T.Skeleton(bones));
+      geo.setIndex(layers[0].concat(layers[1]));
+      const finish=ValleyWardrobeMaterials.bind(T,geo,pieces,'Sueshin / bicycle and skate hardware');
+      const mesh=new T.SkinnedMesh(geo,finish.material);mesh.name='Equipment and protective gear';mesh.bind(new T.Skeleton(bones));
       mesh.frustumCulled=false;mesh.castShadow=mesh.receiveShadow=true;rig.parent.add(mesh);
+      return {finish,mesh};
     }
-    return {bone,piece,oval,block,bar,pipe,finish};
+    return {bone,piece,oval,block,bar,pipe,finish,treatment};
   }
 
   function helmetAndShoes(T,f,head,sides,bike){
@@ -65,10 +83,15 @@
     f.oval(head,p.skin,[0,-.048,-.101],[.026,.032,.027]);
     f.oval(head,p.carbon,[0,.020,.008],[.123,.106,.128]);
     f.oval(head,bike?p.shell:0x455d58,[0,.038,.007],[.125,.117,.133]);
+    f.treatment('streetRib',()=>f.oval(head,p.shell,[0,.022,.008],[.128,.044,.137]));
     for(const side of [-1,1]){
+      f.treatment('clubEar',()=>f.oval(head,p.shell,[side*.109,-.035,.01],[.035,.060,.050]));
+      f.treatment('clubPin',()=>f.oval(head,p.gold,[side*.139,-.031,.007],[.008,.022,.023],null,true));
       f.oval(head,p.skin,[side*.094,-.03,.011],[.013,.032,.021]);
-      f.oval(head,p.carbon,[side*.045,.141,.007],[.010,.006,.045],[.08,0,-side*.4]);
-      f.oval(head,p.carbon,[side*.091,.110,.033],[.008,.006,.037],[.07,0,-side*.80]);
+      f.treatment('helmVent',()=>{
+        f.oval(head,p.carbon,[side*.045,.141,.007],[.010,.006,.045],[.08,0,-side*.4]);
+        f.oval(head,p.carbon,[side*.091,.110,.033],[.008,.006,.037],[.07,0,-side*.80]);
+      });
       f.pipe(head,p.carbon,[[side*.113,.008,-.032],[side*.091,-.070,.001],[side*.065,-.115,-.027]],.008);
       f.oval(head,p.carbon,[side*.039,-.008,-.102],[.013,.007,.005]);
     }
@@ -79,7 +102,10 @@
       for(const s of [-1,1])f.bar(head,p.teal,[s*.106,.002,-.066],[s*.070,-.111,-.130],.017);
       f.oval(head,p.teal,[0,-.101,-.126],[.089,.027,.027]);
     }
-    f.oval(head,p.carbon,[0,.087,-.121],[.032,.022,.018]);f.oval(head,0xe0e8d6,[0,.089,-.138],[.020,.012,.004],null,true);
+    f.treatment('lampPart',()=>{
+      f.oval(head,p.carbon,[0,.087,-.121],[.032,.022,.018]);f.oval(head,0xe0e8d6,[0,.089,-.138],[.020,.012,.004],null,true);
+    });
+    f.treatment('streetPatch',()=>f.block(head,p.cream,[.042,.021,-.12],[.038,.025,.007],[0,-.28,0]));
     for(const {foot} of sides){
       f.oval(foot,bike?p.carbon:0xccb89c,[0,.011,-.034],[.058,.023,.133]);
       f.oval(foot,bike?0x5d5946:0x47504b,[0,.045,-.041],[.054,.043,.116]);
@@ -175,7 +201,7 @@
       if(offset<0)idx.reverse();
       const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();f.piece(b,g,c);g.dispose();
     }
-    sheet(.003,p.grip);sheet(-.012,p.teal);
+    f.treatment('grip',()=>sheet(.003,p.grip));f.treatment('deck',()=>sheet(-.012,p.teal));
     for(const side of [-1,1]){
       const rim=profile.map(r=>[side*r.w,r.y+.008,r.z]);f.pipe(b,p.grain,rim,.006);
       for(const z of [-.237,-.19,.19,.237])f.oval(b,p.alloy,[side*.025,.085,z],[.004,.002,.004],null,true);
@@ -187,9 +213,6 @@
         f.bar(b,p.cream,[side*.084,.03,z],[side*.112,.03,z],.030);f.bar(b,p.alloy,[side*.112,.03,z],[side*.116,.03,z],.010,true);
       }
     }
-    // Bottom graphic follows the deck so the flip is visible from either side.
-    for(const z of [-.125,-.078,.126])f.block(b,p.frame,[0,.065,z],[.164,.003,.017],[0,.35,0]);
-    for(const z of [-.364,.364]){const r=profile.reduce((a,b)=>Math.abs(a.z-z)<Math.abs(b.z-z)?a:b);f.oval(b,p.cream,[0,r.y+.005,z],[.032,.003,.007]);}
     return b;
   }
 
@@ -205,7 +228,7 @@
     });
     const f=workshop(T,skin);helmetAndShoes(T,f,head,limbs,bike);
     const cycle=bike?makeBike(T,f):null,board=bike?null:makeBoard(T,f);
-    f.finish();
+    const {finish,mesh}=f.finish();
     root.name=bike?'Sueshin / downhill bike':'Sueshin / street deck';
     const up=vec(0,1,0),Y=vec(0,1,0),forward=vec(),right=vec(),back=vec(),chord=vec(),bend=vec(),aim=vec(),normal=vec(),point=vec(),hint=vec(),h=vec(),knee=vec(),ankle=vec(),shoulder=vec(),hand=vec(),elbow=vec();
     const axes=new T.Matrix4(),q=new T.Quaternion(),euler=new T.Euler();
@@ -213,7 +236,7 @@
     const contacts=[[body,.13],[head,.13]];
     for(const limb of limbs)contacts.push([limb.shin,.07],[limb.forearm,.061],[limb.foot,.04]);
     const deckSurface=new T.Quaternion();
-    let ready=false,wheelAngle=0;
+    let ready=false,wheelAngle=0,showcase=null;
     function segment(b,start,end,length){
       aim.subVectors(end,start);const d=aim.length();b.position.copy(start);b.scale.y=d/length;
       b.quaternion.setFromUnitVectors(Y,aim.multiplyScalar(1/Math.max(.001,d)));
@@ -226,6 +249,7 @@
     }
     function update(s,terrain,dt=1/60){
       const p=s.position,heading=s.heading,air=!s.grounded&&!s.grinding;
+      const handCarry=!bike&&(s.showcase==='skate'||showcase==='skate');
       const lean=clamp(s.lean||0,-1.15,1.15),load=clamp(s.compression||0,0,1),drive=clamp(s.drive||0,0,1),cadence=s.cadence||0;
       const n=s.normal||terrain.getContactNormal(p.x,p.z,normal),pitch=clamp(s.pitch||0,-1.22,1.22);
       root.position.set(p.x,p.y,p.z);forward.set(Math.sin(heading),0,-Math.cos(heading));
@@ -271,6 +295,11 @@
         const push=drive>.02&&s.grounded&&!s.grinding?drive*(.5-.5*Math.cos(cadence)):0;
         body.position.set(.104*bank-.055*push,.903-.265*load-.077*lift,.025+.083*load);
         body.rotation.set(-.22-.36*load-.14*manual,1.22+.09*bank,-.24*bank,'YXZ');
+        if(handCarry){
+          // Tilt the printed underside toward a viewer standing in front of the rider.
+          board.rotation.set(Math.PI*.51,-.13,.075,'YXZ');board.position.set(.303,.63,-.245);
+          body.position.set(-.015,.91,.005);body.rotation.set(-.05,.09,-.025,'YXZ');
+        }
       }
       body.position.x-=fallSide*.12*down;body.position.y-=.24*down;body.position.z+=.10*down;
       body.rotation.x-=.40*down;body.rotation.y-=fallSide*.21*down;
@@ -303,6 +332,11 @@
           hint.set(-1+.40*bank,0,-side*.22);
           const spread=.12*Number(air)+.12*Number(!!s.grinding);
           hand.set(side*(.377+spread+.13*manual)+.10*bank,.915-.27*load+.19*Number(air)+.15*manual-side*.16*bank,-side*(.276+.12*spread));
+          if(handCarry){
+            l.foot.position.set(side*.126,.019,side*.04);l.foot.rotation.set(0,-side*.12,0);
+            hand.set(side>0?.315:-.247,side>0?1.03:.862,side>0?-.196:-.065);
+            hint.set(side*.12,0,-1);
+          }
           aim.subVectors(hand,shoulder);if(aim.lengthSq()>.57*.57)hand.copy(shoulder).add(aim.setLength(.57));
         }
         if(down>0){
@@ -329,7 +363,18 @@
       }
       ready=true;
     }
-    return {...rider,update,reset(){ready=false;wheelAngle=0;tumble.reset()}};
+    return {...rider,update,reset(){ready=false;wheelAngle=0;tumble.reset()},
+      applyAppearance(look){rider.applyAppearance(look);finish.apply(look)},
+      setAtmosphere(info){rider.setAtmosphere(info);finish.setAtmosphere(info)},
+      setFittingLighting(strength){rider.setFittingLighting(strength);finish.setFittingLighting(strength)},
+      setGhost(opacity,atmosphere){rider.setGhost(opacity,atmosphere);mesh.castShadow=mesh.receiveShadow=false;finish.setGhost(opacity,atmosphere)},
+      setShowcase(category){showcase=category},
+      focusAnchor(category,target){
+        if(category==='skate'&&board)return board.localToWorld(target.set(0,.065,0));
+        if(category==='bike'&&cycle)return cycle.frame.localToWorld(target.set(0,.53,0));
+        return rider.focusAnchor(category,target);
+      }};
+
   }
   globalThis.ValleyGearModel={create};
 })();

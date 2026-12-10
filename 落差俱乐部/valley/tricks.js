@@ -11,6 +11,7 @@
   function init(s){
     Object.assign(s,{airFlip:0,airAxis:0,airFlipRate:0,airTrick:false,trickId:0,trickPose:0,barSpin:0,boardYaw:0,
       switchStance:false,switchTakeoff:false,lastSwitchTakeoff:false,trickKind:'',trickSerial:0,trickName:'',trickPoints:0,
+      lastFlipTurns:0,lastGrabId:0,
       manual:0,manualBalance:0,manualTime:0,manualActive:false,manualWindow:0});
     s._style={groundFore:0,lockFore:0,yaw:0,peakAxis:0,peakPose:0,pressAge:0,held:false,spinTime:-1,bank:0,
       manualHeld:false,manualArmed:false,clock:0};
@@ -80,8 +81,11 @@
   function finish(s,quality,seconds){
     const f=s._style;
     s.lastSwitchTakeoff=s.switchTakeoff;
+    s.lastFlipTurns=0;s.lastGrabId=0;
     if(quality==='clean'&&seconds>.14){
       const turns=Math.round(Math.abs(s.airFlip)/tau),rotation=turns>0?(f.peakAxis>.24?(s.airFlip>0?'Cork':'Rodeo'):(s.airFlip>0?'Frontflip':'Backflip')):'';
+      s.lastFlipTurns=turns;
+      if((s.gear||'ski')==='ski'&&f.bank>=1&&f.bank<=5)s.lastGrabId=f.bank;
       const labels=[];let points=0;
       if(rotation){labels.push((turns>1?turns+' × ':'')+rotation);points+=turns*(f.peakAxis>.24?290:225)}
       if(f.bank){labels.push(names[f.bank]);points+=values[f.bank]+seconds*45}

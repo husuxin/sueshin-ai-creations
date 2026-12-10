@@ -102,11 +102,12 @@
   function create(T,terrain,scene,atmosphere,routes){
     buildGates(T,terrain,scene,atmosphere,routes);
     const rigs={};
-    let ghost,wasVisible=false,activeGear='';
+    let ghost,appearance,wasVisible=false,activeGear='';
     const ghostState={position:new T.Vector3(),velocity:new T.Vector3(),normal:new T.Vector3(),lastNormalImpact:0};
-    const material=new T.MeshStandardMaterial({color:0xc9f5ee,emissive:0x6fb8bd,emissiveIntensity:.54,
-      roughness:.82,transparent:true,opacity:.36,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
-    atmosphere.applyMaterial(material);
+    function setAppearance(next){
+      appearance=next;
+      for(const rig of Object.values(rigs))rig.applyAppearance(next);
+    }
     function update(s,game,dt,idle,snow){
       const playing=!idle&&game.sampleGhost(ghostState);
       const distance=playing?ghostState.position.distanceTo(s.position):Infinity;
@@ -123,15 +124,13 @@
         ghost=gear==='ski'?ValleySkier.create(T):ValleyGearModel.create(T,gear);
         rigs[gear]=ghost;
         ghost.root.name='Personal best ghost';
-        ghost.root.traverse(o=>{
-          if(!o.isMesh)return;
-          for(const source of [].concat(o.material))source.dispose();
-          o.material=material;o.castShadow=o.receiveShadow=false;
-        });
+        if(appearance)ghost.applyAppearance(appearance);
+        ghost.setGhost(.36,atmosphere);
         scene.add(ghost.root);
       }
       if(!wasVisible)ghost.reset();
-      material.opacity=(.11+.29*T.MathUtils.smoothstep(distance,.32,2.8))*(1-T.MathUtils.smoothstep(distance,245,340));
+      const opacity=(.11+.29*T.MathUtils.smoothstep(distance,.32,2.8))*(1-T.MathUtils.smoothstep(distance,245,340));
+      ghost.setGhost(opacity,atmosphere);
       const {x,y,z}=ghostState.position,park=terrain.park;
       if(gear!=='ski'&&park&&ghostState.grounded&&Math.abs(y-park.rideHeight(x,z))<.18)park.rideNormal(x,z,ghostState.normal);
       else terrain.getContactNormal(x,z,ghostState.normal);
@@ -141,7 +140,7 @@
       }
       ghost.root.visible=true;ghost.update(ghostState,terrain,dt);wasVisible=true;
     }
-    return {update};
+    return {update,setAppearance};
   }
   globalThis.ValleyCourseView={create};
 })();

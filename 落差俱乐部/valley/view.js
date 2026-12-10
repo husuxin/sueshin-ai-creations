@@ -80,8 +80,19 @@
     const flurries=ValleyFlurries.create(T,scene),breath=ValleyBreath.create(T,scene),chase=ValleyCamera.create(T,opticalTerrain,camera);
     const powder=ValleyVFX.create(T,scene,terrain,snow);
     ValleyNav.buildSigns(T,scene,terrain,atmosphere,snow.relief);
-    let course,game,hiddenRider=false,current='ski';
+    let course,game,appearance,hiddenRider=false,current='ski';
     const quietLens=matchMedia('(prefers-reduced-motion: reduce)');
+    const fitting=ValleyWardrobeCamera.create(T,camera,canvas,opticalTerrain.getHeight,quietLens);
+    function setAppearance(next){
+      appearance=next;
+      for(const rig of Object.values(models))rig.applyAppearance(next);
+      course?.setAppearance(next);
+    }
+    function previewAppearance(next,category,gear){
+      fitting.select(category);
+      showGear(gear);
+      models[gear].applyAppearance(next);
+    }
     function showGear(id){
       if(current===id)return;
       models[current].root.visible=false;current=id;models[id].root.visible=true;
@@ -90,6 +101,7 @@
     function switchGear(s){showGear(s.gear);gearFX.burst(s,s.gear)}
     function setGame(challenges){
       game=challenges;course=ValleyCourseView.create(T,terrain,scene,atmosphere,game.routes);
+      if(appearance)course.setAppearance(appearance);
     }
     function syncAtmosphere(){
       const info=atmosphere.info;snow.setAtmosphere(info);breath.setAtmosphere(info);flurries.setAtmosphere(info);
@@ -124,6 +136,7 @@
     function draw(s,dt,transition=0,idle=false){
       inCabin=false;showGear(s.gear||'ski');
       const model=models[current];
+      model.setFittingLighting(fitting.active ? .34 + .66 * atmosphere.info.daylight : 0);
       if(!idle&&wasIdle)camera.clearViewOffset();
       const zoom=1+(quietLens.matches?0:transition*.055);
       if(Math.abs(camera.zoom-zoom)>.0001){camera.zoom=zoom;camera.updateProjectionMatrix()}
@@ -135,7 +148,9 @@
       foot.y+=snow.visualOffset(s,dt);
       Object.assign(pose,s);pose.position=foot;
       land.update(foot);model.update(pose,terrain,dt);
-      if(idle)summitCamera(foot,dt);else chase.update(pose,dt,model);
+      if(fitting.active)fitting.update(pose,model,dt);
+      else if(idle)summitCamera(foot,dt);
+      else chase.update(pose,dt,model);
       wasIdle=idle;
       const hide=!idle&&chase.info.hideRider;
       if(hide!==hiddenRider){
@@ -180,6 +195,8 @@
       breath.reset();powder.reset();gearFX.reset();
     }
     resize();return {draw,drawCabin,cableway:ecology.cableway,resize,setScale,reset,setPreset,setConditions,setGame,switchGear,cameraInfo:chase.info,climate:atmosphere.info,
+      setAppearance,previewAppearance,openFitting:fitting.open,rotateFitting:fitting.rotate,
+      closeFitting(){fitting.close();wasIdle=false;stageWidth=stageHeight=0;},
       look:chase.look,crash:gearFX.crash,railTap:gearFX.tap,
       cycleCamera:chase.cycle,setCamera:chase.setMode,drawMap:atlas=>atlas.render(renderer)};
   }

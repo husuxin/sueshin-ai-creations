@@ -14,6 +14,8 @@ Sueshin 原创离线 3D 极限运动游戏 / 四个分区、十二条线路
 
 途中点右上角「山顶」可以暂离，点「继续滑行」会回到刚才的位置、装备和速度。
 
+在山顶、山图或滑行途中按 **B** 打开穿搭与涂装。拖动人物可环顾，切到滑板会拎起板身展示板底。初始可穿阿勒泰硬壳和街头工装，三种装备各开放一款。锁定款可试穿，选中后能看到解锁条件与当前进度。自由滑行累计下降 3,000 米可换上复古雪服；双板空翻抓板后干净落地可领取限定款；滑板在同一条 ×4 连击中接上 Manual 和磨杆可领取贴纸板。着装及进度保存在当前浏览器，旧林道完赛和技巧赛成绩自动计入。[进入山顶换装间](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?wardrobe=1) · [穿搭实拍](valley/shots/wardrobe-stage8.jpg) · [板底特写](valley/shots/deck-stage8.jpg)
+
 山顶和 **M 山图** 都可分别选时段与天气。正午、日落、蓝调粉霞、极光午夜都能搭配晴朗、轻雪、大雪浓雾或山谷云海。打开「时间流逝」，约 8 分钟经过一轮昼夜。环境选择保存在当前浏览器。[正午晴天](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?time=noon&weather=clear) · [蓝调轻雪](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?time=alpenglow&weather=flurries) · [同一机位的 16 种天气与时段](valley/shots/weather-stage6.jpg)
 
 按 **H** 查看三项运动的图解键位，再按 H 或 Esc 继续。[操作指南实拍](valley/shots/guide-stage6.jpg)

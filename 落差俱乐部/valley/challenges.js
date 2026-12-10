@@ -98,10 +98,12 @@
     const prev={x:0,y:0,z:0};
     let ready=false,wasAir=false,landings=0,prevHeading=0,takeoffX=0,takeoffZ=0;
     let twist=0,held=0,comboWindow=0,landingWindow=0,noticeWindow=0,seenTrick=0;
-    let run=null;
+    let run=null,progressObserver=null;
+    function observeProgress(observer){progressObserver=observer}
     function tell(message,seconds=4){info.notice=message;info.noticeId++;noticeWindow=seconds}
     function best(id){const b=records[id];return b?{time:b.time,points:b.points}:null}
     function reset(s){
+      progressObserver?.reset(s);
       run=null;wasAir=!s.grounded;landings=s.landingCount;prevHeading=s.heading;
       twist=held=comboWindow=landingWindow=noticeWindow=0;Object.assign(prev,s.position);
       takeoffX=prev.x;takeoffZ=prev.z;ready=true;
@@ -110,6 +112,7 @@
         airtime:0,spin:0,comboLeft:0,grabTime:0,landing:'',notice:'',best:null,result:null,peakSpeed:0});info.noticeId++;
     }
     function start(route,s){
+      progressObserver?.breakChain();
       run={route,next:1,frames:[],style:[],nextSample:samplePeriod,clock:0,outside:0,awarded:new Set(),ghostFrame:0,ghostTakeoff:0,gear:s.gear||'ski'};
       record(run,0,s);
       comboWindow=landingWindow=0;
@@ -119,6 +122,7 @@
     }
     function cancel(reason='已退出挑战 · 自由滑行'){
       if(!run)return;
+      progressObserver?.breakChain();
       run=null;comboWindow=landingWindow=0;
       Object.assign(info,{active:null,elapsed:0,progress:0,gate:0,totalGates:0,runScore:0,combo:0,comboLeft:0,landing:'',best:null,result:null});tell(reason);
     }
@@ -138,6 +142,7 @@
         }
       }
       run=null;info.result={route,time,points,improved,ghostDelta:reference==null?null:Math.round((time-reference)*1000)/1000};info.active=null;info.best=best(route.id);
+      progressObserver?.finish(route,points);
       info.gate=info.totalGates;info.progress=1;info.elapsed=time;
       noticeWindow=0;info.notice='';
     }
@@ -155,7 +160,7 @@
       if(info.combo){
         if(s.grinding||s.manual>.05)comboWindow=Math.max(comboWindow,4);
         else if(!air)comboWindow=Math.max(0,comboWindow-dt);
-        if(!comboWindow)info.combo=0;
+        if(!comboWindow){info.combo=0;progressObserver?.breakChain()}
       }
       if(landingWindow>0){landingWindow-=dt;if(landingWindow<=0)info.landing='';}
       if(air){
@@ -178,7 +183,7 @@
         const airBase=airScore?baseScore(s.lastAirtime,twist,held)*quality:0;
         const separate=hasEvent&&(s.trickKind==='grind'||s.trickKind==='manual'||!landed);
         const scored=countable||separate;
-        if(crash||(landed&&!clean)){info.combo=0;comboWindow=0;}
+        if(crash||(landed&&!clean)){info.combo=0;comboWindow=0;progressObserver?.breakChain()}
         else if(scored&&(clean&&airScore||hasEvent)){
           info.combo=Math.min(10,info.combo+1);
           comboWindow=isPark?32:5;
@@ -186,6 +191,12 @@
         const stance=landed&&s.lastSwitchTakeoff?1.5:1;
         const bonus=hasEvent&&!crash?(s.trickPoints||0):0;
         const points=Math.round((airBase+bonus)*Math.max(1,info.combo)*stance);
+        if(progressObserver&&scored&&!crash){
+          const kind=hasEvent?s.trickKind:'';
+          const styled=kind==='air'||held>=.25||Math.abs(twist)>Math.PI*.83;
+          const airPoints=clean&&airScore&&styled?Math.round((airBase+(separate?0:bonus))*Math.max(1,info.combo)*stance):0;
+          progressObserver.award(s,kind,info.combo,airPoints,clean&&kind==='air');
+        }
         info.score+=points;
         if(run&&scored){
           info.runScore+=points;
@@ -205,6 +216,7 @@
     function step(s,dt){
       if(!ready){reset(s);return}
       if(dt<=0)return;
+      const wasFree=!run;
       noticeWindow-=dt;if(noticeWindow<=0)info.notice='';
       tricks(s,dt);
       let remaining=dt;
@@ -222,7 +234,7 @@
         info.elapsed=run.clock;info.peakSpeed=Math.max(info.peakSpeed,s.speed*3.6);
         if(f>=0){
           run.next++;info.gate=run.next;
-          if(finishGate){finish(s);Object.assign(prev,p);return}
+          if(finishGate){finish(s);progressObserver?.travel(s,dt,false);Object.assign(prev,p);return}
         }
         const dx=b.x-a.x,dz=b.z-a.z,len=b.distance-a.distance;
         const along=clamp(((p.x-a.x)*dx+(p.z-a.z)*dz)/len,0,len);
@@ -235,6 +247,7 @@
           if(run.clock>=run.nextSample)run.nextSample+=samplePeriod;
         }
       }
+      progressObserver?.travel(s,dt,wasFree&&!run);
       Object.assign(prev,s.position);
     }
     function sampleGhost(out){
@@ -277,7 +290,7 @@
       if(out.grounded&&!out.grinding&&out.gear==='ski')p.y=terrain.getHeight(p.x,p.z);
       return true;
     }
-    return {routes,info,best,reset,step,cancel,sampleGhost};
+    return {routes,info,best,reset,step,cancel,sampleGhost,observeProgress};
   }
   globalThis.ValleyChallenges={create};
 })();
