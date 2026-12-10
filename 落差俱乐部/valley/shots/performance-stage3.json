@@ -1,0 +1,274 @@
+{
+  "measuredAt": "2026-12-10T11:54:08.046Z",
+  "device": "MacBook Air, Apple M5, 16 GB",
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+  "agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "headless": true,
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "devicePixelRatio": 1,
+  "warmupSeconds": 2.5,
+  "method": "Native Chrome with hardware Metal WebGL. One fresh page per sky, default main ridge. Real pointer/keyboard input unlocks Web Audio. Hold Space, release at the first lip, hold X during the jump. V cycles through the four camera positions twice per run. Native requestAnimationFrame gaps and actual skier scene draws after warmup, including entry through the park challenge arch and landing. The normal adaptive resolution stays active.",
+  "runs": [
+    {
+      "preset": "sunset",
+      "seconds": 35.015,
+      "frames": 2101,
+      "drawn": 2101,
+      "fps": 60,
+      "p95ms": 16.7,
+      "p99ms": 16.8,
+      "worstMs": 16.8,
+      "over33ms": 0,
+      "minBufferWidth": 1440,
+      "maxBufferWidth": 1440,
+      "minBufferHeight": 900,
+      "maxBufferHeight": 900,
+      "maxDrawCalls": 102,
+      "maxTriangles": 284568,
+      "cameras": {
+        "chase": 614,
+        "goggles": 498,
+        "tips": 480,
+        "side": 510
+      },
+      "realAudioRunningThroughout": true,
+      "synthesizedImpacts": 1,
+      "challengeIds": [
+        "park"
+      ],
+      "landings": 1,
+      "airborneFrames": 200,
+      "maxGrab": 1,
+      "topSpeedKmh": 104,
+      "startZ": 812.4,
+      "endZ": 58.8,
+      "routeTrace": [
+        {
+          "seconds": 0,
+          "x": 0,
+          "y": 457.3,
+          "z": 812.4
+        },
+        {
+          "seconds": 5,
+          "x": 0,
+          "y": 444,
+          "z": 764.1
+        },
+        {
+          "seconds": 10,
+          "x": 0,
+          "y": 420,
+          "z": 673.8
+        },
+        {
+          "seconds": 15,
+          "x": 0,
+          "y": 391.2,
+          "z": 590.9
+        },
+        {
+          "seconds": 20,
+          "x": 0,
+          "y": 338.6,
+          "z": 460.5
+        },
+        {
+          "seconds": 25,
+          "x": 0,
+          "y": 292.9,
+          "z": 323.8
+        },
+        {
+          "seconds": 30,
+          "x": -2.2,
+          "y": 249.9,
+          "z": 188.2
+        },
+        {
+          "seconds": 35,
+          "x": -14.6,
+          "y": 211.7,
+          "z": 58.8
+        }
+      ],
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+    },
+    {
+      "preset": "overcast",
+      "seconds": 35.015,
+      "frames": 2101,
+      "drawn": 2101,
+      "fps": 60,
+      "p95ms": 16.7,
+      "p99ms": 16.8,
+      "worstMs": 16.8,
+      "over33ms": 0,
+      "minBufferWidth": 1440,
+      "maxBufferWidth": 1440,
+      "minBufferHeight": 900,
+      "maxBufferHeight": 900,
+      "maxDrawCalls": 103,
+      "maxTriangles": 284568,
+      "cameras": {
+        "chase": 614,
+        "goggles": 498,
+        "tips": 480,
+        "side": 510
+      },
+      "realAudioRunningThroughout": true,
+      "synthesizedImpacts": 1,
+      "challengeIds": [
+        "park"
+      ],
+      "landings": 1,
+      "airborneFrames": 200,
+      "maxGrab": 1,
+      "topSpeedKmh": 104,
+      "startZ": 813.2,
+      "endZ": 62.9,
+      "routeTrace": [
+        {
+          "seconds": 0,
+          "x": 0,
+          "y": 457.5,
+          "z": 813.2
+        },
+        {
+          "seconds": 5,
+          "x": 0,
+          "y": 444.8,
+          "z": 766.4
+        },
+        {
+          "seconds": 10,
+          "x": 0,
+          "y": 419.7,
+          "z": 677.2
+        },
+        {
+          "seconds": 15,
+          "x": 0,
+          "y": 393,
+          "z": 594.8
+        },
+        {
+          "seconds": 20,
+          "x": 0,
+          "y": 340.1,
+          "z": 465
+        },
+        {
+          "seconds": 25,
+          "x": 0,
+          "y": 294.3,
+          "z": 328.3
+        },
+        {
+          "seconds": 30,
+          "x": -1.8,
+          "y": 251.3,
+          "z": 192.7
+        },
+        {
+          "seconds": 35,
+          "x": -14.2,
+          "y": 212.7,
+          "z": 62.9
+        }
+      ],
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+    },
+    {
+      "preset": "aurora",
+      "seconds": 35.015,
+      "frames": 2101,
+      "drawn": 2101,
+      "fps": 60,
+      "p95ms": 16.8,
+      "p99ms": 16.8,
+      "worstMs": 16.8,
+      "over33ms": 0,
+      "minBufferWidth": 1440,
+      "maxBufferWidth": 1440,
+      "minBufferHeight": 900,
+      "maxBufferHeight": 900,
+      "maxDrawCalls": 103,
+      "maxTriangles": 284648,
+      "cameras": {
+        "chase": 614,
+        "goggles": 498,
+        "tips": 480,
+        "side": 510
+      },
+      "realAudioRunningThroughout": true,
+      "synthesizedImpacts": 1,
+      "challengeIds": [
+        "park"
+      ],
+      "landings": 1,
+      "airborneFrames": 200,
+      "maxGrab": 1,
+      "topSpeedKmh": 104,
+      "startZ": 813.3,
+      "endZ": 63.4,
+      "routeTrace": [
+        {
+          "seconds": 0,
+          "x": 0,
+          "y": 457.5,
+          "z": 813.3
+        },
+        {
+          "seconds": 5,
+          "x": 0,
+          "y": 444.8,
+          "z": 766.7
+        },
+        {
+          "seconds": 10,
+          "x": 0,
+          "y": 419.7,
+          "z": 677.5
+        },
+        {
+          "seconds": 15,
+          "x": 0,
+          "y": 393.1,
+          "z": 595.2
+        },
+        {
+          "seconds": 20,
+          "x": 0,
+          "y": 340.3,
+          "z": 465.5
+        },
+        {
+          "seconds": 25,
+          "x": 0,
+          "y": 294.5,
+          "z": 328.8
+        },
+        {
+          "seconds": 30,
+          "x": -1.8,
+          "y": 251.4,
+          "z": 193.2
+        },
+        {
+          "seconds": 35,
+          "x": -14.2,
+          "y": 212.8,
+          "z": 63.4
+        }
+      ],
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+    }
+  ]
+}

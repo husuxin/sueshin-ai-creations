@@ -2,32 +2,46 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#bcbcbc"><title>Sueshin 落差俱乐部 · 开放雪谷</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23252525'/%3E%3Cpath d='M23 8H13l-5 8h15l-5 8H8' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
-<style>
-*{box-sizing:border-box}[hidden]{display:none!important}html,body{margin:0;height:100%;overflow:hidden;background:#bcbcbc}
-#slope{width:100%;height:100%;display:block;touch-action:none;outline:none;user-select:none}
-.hud{position:fixed;left:max(22px,env(safe-area-inset-left));bottom:max(20px,env(safe-area-inset-bottom));display:flex;gap:20px;align-items:baseline;color:#fff;user-select:none;pointer-events:none;font-family:system-ui,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 1px 4px #171717d9}
-.hud:before{content:"";position:absolute;pointer-events:none;z-index:-1;inset:-24px -48px -36px -32px;background:radial-gradient(ellipse at 25% 75%,#1119,transparent 73%)}
-.reading{display:grid;align-items:baseline;grid-template-columns:auto auto;gap:1px 4px}
-.reading b{font:500 30px/.98 Georgia,'Times New Roman',serif;letter-spacing:-1.2px;min-width:2ch;text-align:right}
-.reading small{font-size:10px;font-weight:600}.reading span{grid-column:1/-1;font-size:10px;letter-spacing:1px;opacity:.9}
-#speed-read{pointer-events:auto;touch-action:manipulation;cursor:default;padding:0;background:none;border:0;color:inherit;text-shadow:inherit;text-align:left}
-#speed-read b{font-size:39px}#speed-read:focus-visible{outline:1px solid white;outline-offset:4px}
-#error{position:fixed;inset:44% 20px auto;margin:0;text-align:center;color:#171717;font:15px/1.5 system-ui,sans-serif}
-@media(max-width:520px){.hud{left:max(14px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));gap:13px}.reading b{font-size:23px}#speed-read b{font-size:30px}}
-</style>
+<meta name="theme-color" content="#162923"><title>Sueshin 落差俱乐部 · 开放雪谷</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23232d28'/%3E%3Cpath d='M23 8H13l-5 8h15l-5 8H8' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="hud.css">
 </head>
 <body>
-<canvas id="slope" tabindex="0" aria-label="开放雪谷。左右转向，上下调重心，Shift 搓雪，按住空格蓄力，松开起跳，空中 X 抓板，R 回雪脊。"></canvas>
-<div class="hud" aria-label="滑雪遥测">
-  <button type="button" class="reading" id="speed-read" aria-label="速度，双击重回雪脊"><b id="speed">0</b><small>km/h</small><span>速度</span></button>
-  <div class="reading"><b id="slope-angle">0</b><small>°</small><span>坡度</span></div>
-  <div class="reading"><b id="air-time">0.0</b><small>s</small><span>腾空</span></div>
-</div><p id="error" role="alert" hidden></p>
+<canvas id="slope" tabindex="0" aria-label="开放雪谷。方向键压刃与调重心，Shift 搓雪，空格蓄力后松开起跳，空中 X 抓板。V 切换机位，M 打开山图。"></canvas>
+<div id="speed-lines" aria-hidden="true"></div>
+<main id="hud" class="hud" aria-label="滑行遥测">
+  <div class="location"><i aria-hidden="true"></i><span id="trail-name">自由滑行</span><span class="slope-value"><b id="slope-angle">0</b>°</span></div>
+  <nav class="ride-tools" aria-label="滑行工具">
+    <button id="camera-control" type="button" title="切换机位"><kbd>V</kbd><span id="camera-name">动态追尾</span></button>
+    <button id="map-control" type="button" title="打开雪山全图"><kbd>M</kbd>山图</button>
+    <button id="sound-control" type="button" title="切换声音"><kbd>N</kbd><span id="sound-name">开启声音</span></button>
+  </nav>
+  <div class="speed-block"><button id="speed-read" type="button" title="双击回到出发点" aria-label="速度，双击重回出发点"><b id="speed">0</b><span>km/h</span></button><div class="hairline" aria-hidden="true"><i id="speed-fill"></i></div><div id="run-clock" hidden></div></div>
+  <div class="run-data"><div class="air-detail" id="air-detail" hidden></div><div class="metrics"><span>落差 <b id="drop-read">0</b> m</span><span>技巧 <b id="points-read">0</b></span></div></div>
+  <div id="ride-notice" role="status" aria-live="polite"></div>
+</main>
+<section id="atlas" role="dialog" aria-modal="true" aria-labelledby="atlas-title" hidden>
+  <header class="atlas-header"><span class="wordmark">Sueshin<span class="wordmark-slash"> / </span>落差俱乐部</span><button id="atlas-close" type="button">返回滑行 <kbd>Esc</kbd></button></header>
+  <div id="map-plate" tabindex="0" aria-label="三维雪山地形。拖动或按方向键旋转，滚轮或加减键缩放，点选雪面设置出发点。">
+    <div id="map-pins"><span id="map-current">当前位置</span></div>
+    <div id="map-compass" aria-hidden="true"><i></i><span>N</span></div>
+    <div class="map-scale"><span></span><small id="map-scale-read">200 m</small></div>
+    <div class="map-zoom"><button type="button" id="zoom-out" aria-label="缩小">−</button><button type="button" id="zoom-in" aria-label="放大">+</button></div>
+  </div>
+  <aside class="atlas-side">
+    <h1 id="atlas-title">开放雪谷</h1>
+    <h2>挑战线路</h2><div id="route-list"></div>
+    <h2>自由出发点</h2><div id="peak-list"></div>
+    <div class="depart"><div class="destination"><strong id="destination-name"></strong><span id="destination-height"></span></div><p id="destination-detail"></p><button type="button" id="depart-button">从这里出发 <span aria-hidden="true">↗</span></button></div>
+    <details class="ride-help"><summary>滑行操作</summary><p>左右压刃，上下移重心，Shift 搓雪。空格蓄力，松开起跳；空中按 X 抓板，左右转体，落地前松手。Esc 退出挑战，R 重回出发点。</p><p>触屏左侧拖动压刃和移动重心。按住右上再松开起跳，空中再按抓板。按住右下搓雪。</p></details>
+  </aside>
+  <div class="map-guide">拖动旋转 · 滚轮或双指缩放 · 点选雪面</div>
+</section>
+<p id="error" role="alert" hidden></p>
 <script src="../vendor/three.min.js"></script>
 <script src="terrain.js"></script><script src="physics.js"></script><script src="skier.js"></script>
 <script src="../park-scans.js"></script><script src="../alpine-maps.js"></script><script src="../relief.js"></script><script src="forest-atlas.js"></script>
 <script src="atmosphere.js"></script><script src="snow.js"></script><script src="ecology.js"></script><script src="snowfall.js"></script><script src="breath.js"></script>
-<script src="ranges.js"></script><script src="camera.js"></script><script src="view.js"></script><script src="main.js"></script>
+<script src="ranges.js"></script><script src="camera.js"></script><script src="vfx.js"></script><script src="audio.js"></script>
+<script src="challenges.js"></script><script src="course-view.js"></script><script src="map.js"></script><script src="hud.js"></script><script src="view.js"></script><script src="main.js"></script>
 </body></html>

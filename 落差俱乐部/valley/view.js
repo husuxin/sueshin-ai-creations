@@ -71,6 +71,12 @@
     });
     const ecology=ValleyEcology.create(T,terrain,scene,atmosphere);
     const flurries=ValleyFlurries.create(T,scene),breath=ValleyBreath.create(T,scene),chase=ValleyCamera.create(T,terrain,camera);
+    const powder=ValleyVFX.create(T,scene),riderMaterials=new Set();
+    model.root.traverse(item=>{if(item.isMesh)for(const mat of [].concat(item.material))riderMaterials.add(mat)});
+    let course,game,hiddenRider=false;
+    function setGame(challenges){
+      game=challenges;course=ValleyCourseView.create(T,terrain,scene,atmosphere,game.routes);
+    }
     function setPreset(id){
       atmosphere.set(id);snow.setAtmosphere(atmosphere.info);breath.setAtmosphere(atmosphere.info);model.setAtmosphere(atmosphere.info);flurries.setAtmosphere(atmosphere.info);
     }
@@ -84,15 +90,22 @@
     }
     function setScale(value){if(Math.abs(value-resolution)>.001){resolution=value;resize()}}
     function draw(s,dt){
-      land.update(s.position);model.update(s,terrain,dt);chase.update(s,dt);
+      land.update(s.position);model.update(s,terrain,dt);chase.update(s,dt,model);
+      if(chase.info.hideRider!==hiddenRider){
+        hiddenRider=chase.info.hideRider;
+        for(const m of riderMaterials){m.colorWrite=m.depthWrite=!hiddenRider}
+      }
       atmosphere.update(s,dt,model);
       snow.update(s,dt);ecology.update(s,dt);flurries.update(dt,camera,canvas.height);breath.update(s,dt,model,camera,canvas.height);
+      powder.update(s,dt,model,camera,canvas.height,atmosphere.info);
+      if(course)course.update(s,game,dt);
       renderer.render(scene,camera);
     }
     function reset(){
-      chase.reset();model.reset();snow.reset();breath.reset();
+      chase.reset();model.reset();snow.reset();breath.reset();powder.reset();
     }
-    resize();return {draw,resize,setScale,reset,setPreset};
+    resize();return {draw,resize,setScale,reset,setPreset,setGame,cameraInfo:chase.info,
+      cycleCamera:chase.cycle,setCamera:chase.setMode,drawMap:atlas=>atlas.render(renderer)};
   }
   globalThis.ValleyView={create};
 })();

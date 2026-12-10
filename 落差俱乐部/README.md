@@ -8,19 +8,35 @@ Sueshin 原创离线 3D 极限运动游戏 / 四个分区、十二条线路
 
 ## 开放雪谷
 
-[黄金日落](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?sky=sunset) · [清冷阴雪天](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?sky=overcast) · [极光午夜](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?sky=aurora) · [东侧野雪碗](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?drop=cirque) · [离线入口](valley/index.html)
+[从主雪脊开滑](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/) · [清冷阴雪天](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?sky=overcast) · [极光午夜](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?sky=aurora) · [离线入口](valley/index.html)
 
-主雪脊与东侧野雪碗位于同一块 2 km × 2 km 的连续山地上。主雪脊正前方约 156 米是第一座桌台。坡唇两侧的青蓝色雪线标出起跳边缘，索道顺着主谷伸向雪线以下的云杉林。进入后从静止随坡起滑，可以横切、回山、停车或绕开跳台。
+从主雪脊和东侧雪碗都可以进入这座 2 km × 2 km 的连续山谷。左右或 A / D 压刃，上下或 W / S 调整前后重心，Shift 横板搓雪。按住空格蓄力，在坡唇松开起跳。空中左右转体，按 X 抓板，落地前松开收稳。R 重回这次出发点。
 
-按 **1 / 2 / 3** 可在同一次滑行中切换光照。日落时太阳仰角 14°，横切时可以看到雪纹上的晶光，以及双板在身后压出的沟槽。阴雪天可沿近处的树带和蓝线辨认坡形。午夜的头灯跟着头盔转动，照亮前方雪面。
+**V 切换四个机位**，依次为动态追尾、护目镜、板尖 GoPro 与远景侧拍。超过 60 km/h 时镜头逐渐下沉并拓宽视野。按 1 / 2 / 3 切换日落、阴雪、极光。点击雪面或按滑行键开启程序合成声景，N 切换静音。
+
+**M 打开三维山图**。拖动或按方向键旋转，滚轮、双指或加减按钮缩放。可选挑战线、山峰，也可直接点选任意雪面，按「从这里出发」传送。打开山图时滑行和计时暂停；点「返回滑行」或按 Esc 可从原处继续。
+
+| 挑战线路 | 完赛条件 | 本机最佳 |
+| --- | --- | --- |
+| [冰斗极速速降](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?route=speed) | 从东侧雪碗出发，顺序穿过分段门和终点 | 用时最短 |
+| [雪脊双台连击](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?route=park) | 依次通过两座桌台，在空中抓板或转体，顺坡落地 | 技巧分最高，同分比用时 |
+| [云杉野雪穿行](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?route=forest) | 在西侧林间依次穿过旗门，保持出弯速度 | 用时最短 |
+
+穿过起点拱门自动开表。滑偏离开线路或按 Esc 即回到自由滑行。空中 HUD 显示滞空、转体和预计技巧分，落地按对齐程度结算。每条线的个人最佳和滑手动作保存在当前浏览器，下次过同一起点会出现半透明幽灵。公园线每座桌台结算一次，连续干净落地可叠加连击。
+
+触屏左侧拖动控制压刃和重心。右上按住、松开起跳，空中再按抓板；右下按住搓雪。轻触画面唤回机位、山图与声音按钮。双击左下速度读数重回出发点。
+
+在 16 GB Apple M5 MacBook Air 上用 Chrome 以 1440 × 900 渲染，日落、阴雪、午夜各采样 35 秒，平均均为 60.00 FPS，P95 帧间隔依次为 16.7 / 16.7 / 16.8 毫秒。每轮都启动合成声景，循环切换四机位两次，并经过公园起点、抓板和落地。
+
+[四机位实机对照](valley/shots/cameras-stage3.jpg) · [三维雪山全图](valley/shots/map-stage3.jpg) · [本阶段三套天气帧率数据](valley/shots/performance-stage3.json)
+
+### 地形与光影
+
+主雪脊正前方约 156 米是第一座桌台。青蓝色雪线标出坡唇，索道顺着主谷伸向云杉林。日落时太阳仰角 14°，横切可看到晶光和双板压出的雪槽。阴雪天近处树带勾勒坡形。午夜的头灯随头盔转动，照亮前方落坡。
 
 ![同一次起跳，依次为日落、阴雪和极光](valley/shots/presets.jpg)
 
-[日落实机原图](valley/shots/sunset.jpg) · [阴雪实机原图](valley/shots/overcast.jpg) · [极光实机原图](valley/shots/aurora.jpg) · [实测帧率与渲染分辨率](valley/shots/performance.json)
-
-在 16 GB Apple M5 MacBook Air 上，以 Chrome、1440 × 900 实际渲染分辨率，从主雪脊沿同一路线下滑，每种天气连续采样 42 秒。日落平均 60.00 FPS，阴雪 59.84 FPS，午夜 60.00 FPS。阴雪样本中最慢一帧为 50.0 毫秒。
-
-键盘左右或 A / D 压刃，上下或 W / S 调整前后重心，Shift 横板搓雪。按住空格屈膝蓄力，在坡唇松开起跳。空中左右转体，按 X 抓板，落地前提前松手收稳。R 回到这次出发点。触屏左半边拖动控制转向与重心，右上区域按住再松开起跳、空中再按抓板；按住右下区域搓雪，双击速度数字重回出发点。
+[日落实机原图](valley/shots/sunset.jpg) · [阴雪实机原图](valley/shots/overcast.jpg) · [极光实机原图](valley/shots/aurora.jpg) · [阶段 2 光影版帧率](valley/shots/performance.json)
 
 ## 选线路
 

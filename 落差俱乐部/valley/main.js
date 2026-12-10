@@ -2,29 +2,67 @@
   'use strict';
   const canvas=document.getElementById('slope'),terrain=ValleyTerrain,physics=ValleyPhysics;
   const query=new URLSearchParams(location.search),presets=['sunset','overcast','aurora'];
-  const drop=query.get('drop')==='cirque'?terrain.cirqueSpawn:terrain.spawn;
-  let state=physics.create(terrain,drop),view;
-  const keys=new Set(),pointers=new Map(),values=['speed','slope-angle','air-time'].map(id=>document.getElementById(id));
+  const game=ValleyChallenges.create(terrain),audio=ValleyAudio.create();
+  let drop=game.routes.find(r=>r.id===query.get('route'))?.spawn||(query.get('drop')==='cirque'?terrain.cirqueSpawn:terrain.spawn);
+  let state=physics.create(terrain,drop),view,atlas,hud,hasGesture=false;
+  const keys=new Set(),pointers=new Map();
   const input={steer:0,fore:0,spin:0,brake:0,charge:false,grab:false};
   const previous={x:0,y:0,z:0,heading:0},drawPoint={x:0,y:0,z:0},display={};
-  let last=0,debt=0,hudClock=0,landingHold=0,frameCount=0,slowFrames=0,windowTime=0,scale=1,cleanWindows=0;
+  let last=0,debt=0,frameCount=0,slowFrames=0,windowTime=0,scale=1,cleanWindows=0;
   function capture(){
     const p=state.position;
     previous.x=p.x;previous.y=p.y;previous.z=p.z;previous.heading=state.heading;
   }
-  function reset(){
+  function closeMap(){
+    atlas.hide();document.getElementById('hud').hidden=false;document.getElementById('speed-lines').hidden=false;
+    clear();last=debt=0;hud.wake();audio.resume();canvas.focus({preventScroll:true});
+  }
+  function reset(spawn){
     if(!view)return;
-    state=physics.create(terrain,drop);clear();capture();view.reset();last=debt=hudClock=landingHold=0;
-    paintNumbers();
+    if(spawn?.x!==undefined)drop=spawn;
+    if(atlas.isOpen)closeMap();
+    state=physics.create(terrain,drop);clear();capture();game.reset(state);view.reset();audio.reset();hud.reset(state);
+    last=debt=0;
   }
-  function paintNumbers(){
-    const readings=[String(Math.round(state.speed*3.6)),String(Math.round(state.slope)),(state.grounded?(landingHold>0?state.lastAirtime:0):state.airtime).toFixed(1)];
-    readings.forEach((value,i)=>{if(values[i].textContent!==value)values[i].textContent=value});
+  function toggleMap(){
+    if(!view)return;
+    if(atlas.isOpen)closeMap();
+    else{
+      clear();last=debt=0;audio.suspend();atlas.show(state);
+      document.getElementById('hud').hidden=true;document.getElementById('speed-lines').hidden=true;
+      view.drawMap(atlas);
+    }
   }
+  function unlock(){
+    if(!hasGesture&&!audio.muted&&!atlas?.isOpen){audio.unlock();hasGesture=audio.unlocked;hud.sound(true,hasGesture)}
+  }
+  function sound(){
+    if(!hasGesture&&!audio.muted){unlock();return}
+    audio.setMuted(!audio.muted);if(!audio.muted){audio.unlock();hasGesture=audio.unlocked}
+    hud.wake();hud.sound(!audio.muted,hasGesture);
+  }
+  function camera(){if(view)hud.cameraLabel(view.cycleCamera())}
   function clear(){keys.clear();pointers.clear();state.held=false;state.charge=0;}
   const bound=new Set(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS','KeyX','ShiftLeft','ShiftRight','Space','KeyR']);
   addEventListener('keydown',e=>{
-    if(view&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&/^Digit[1-3]$/.test(e.code)){
+    if(e.metaKey||e.ctrlKey||e.altKey||!view)return;
+    if(atlas.isOpen&&e.key==='Tab'){
+      const nodes=[...document.querySelectorAll('#atlas button:not([hidden]),#map-plate')].filter(el=>el.getClientRects().length);
+      const first=nodes[0],end=nodes[nodes.length-1];
+      if(e.shiftKey&&document.activeElement===first){e.preventDefault();end.focus()}
+      else if(!e.shiftKey&&document.activeElement===end){e.preventDefault();first.focus()}
+      return;
+    }
+    if(e.code==='KeyM'||(e.code==='Escape'&&atlas.isOpen)){
+      e.preventDefault();if(!e.repeat){toggleMap();if(!atlas.isOpen)unlock()}return;
+    }
+    if(atlas.isOpen)return;
+    if(e.code==='KeyN'){e.preventDefault();if(!e.repeat)sound();return}
+    if(e.code==='Tab'||(e.code==='Space'||e.code==='Enter')&&e.target.closest?.('button'))return;
+    unlock();
+    if(e.code==='KeyV'){e.preventDefault();if(!e.repeat)camera();return}
+    if(e.code==='Escape'){if(game.info.active){e.preventDefault();game.cancel()}return}
+    if(/^Digit[1-3]$/.test(e.code)){
       e.preventDefault();
       if(!e.repeat){
         const preset=presets[Number(e.code.slice(-1))-1];view.setPreset(preset);
@@ -33,7 +71,7 @@
       }
       return;
     }
-    if(e.metaKey||e.ctrlKey||e.altKey||!bound.has(e.code))return;
+    if(!bound.has(e.code))return;
     e.preventDefault();
     if(e.code==='KeyR'){if(!e.repeat)reset();return;}
     keys.add(e.code);
@@ -41,6 +79,7 @@
   addEventListener('keyup',e=>{if(bound.has(e.code)){e.preventDefault();keys.delete(e.code)}});
   canvas.addEventListener('contextmenu',e=>e.preventDefault());
   canvas.addEventListener('pointerdown',e=>{
+    if(!view||atlas.isOpen)return;unlock();
     if(e.pointerType==='mouse')return;
     const rect=canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
     const role=x<rect.width*.54?'steer':y>rect.height*.70?'brake':state.grounded?'pop':'grab';
@@ -56,12 +95,9 @@
     if(p?.role==='pop'){state.held=false;state.charge=0}
   }
   canvas.addEventListener('pointercancel',cancelPointer);canvas.addEventListener('lostpointercapture',cancelPointer);
-  let tapAt=-1000;
-  document.getElementById('speed-read').addEventListener('click',e=>{
-    if(e.detail===0||performance.now()-tapAt<370){reset();tapAt=-1000}else tapAt=performance.now();
-  });
-  window.addEventListener('blur',()=>{clear();last=debt=0});
-  document.addEventListener('visibilitychange',()=>{clear();last=debt=0});
+  window.addEventListener('blur',()=>{clear();audio.suspend();last=debt=0});
+  window.addEventListener('focus',()=>{if(!atlas?.isOpen&&!document.hidden)audio.resume()});
+  document.addEventListener('visibilitychange',()=>{clear();last=debt=0;if(document.hidden)audio.suspend();else if(!atlas?.isOpen)audio.resume()});
   function readInput(){
     const pressed=(a,b)=>Number(keys.has(a)||keys.has(b));
     let turn=pressed('ArrowRight','KeyD')-pressed('ArrowLeft','KeyA'),weight=pressed('ArrowUp','KeyW')-pressed('ArrowDown','KeyS');
@@ -87,13 +123,14 @@
   }
   function frame(now){
     if(document.hidden){last=debt=0;requestAnimationFrame(frame);return}
+    if(atlas.isOpen){view.drawMap(atlas);last=debt=0;requestAnimationFrame(frame);return}
     const elapsed=last?Math.max(0,(now-last)/1000):0;last=now;
     const dt=Math.min(elapsed,.15);
     readInput();debt+=dt;
     while(debt+1e-10>=physics.fixedStep){
-      capture();const count=state.landingCount;
+      capture();
       physics.step(state,input,physics.fixedStep,terrain);
-      if(count!==state.landingCount)landingHold=2;
+      game.step(state,physics.fixedStep);
       debt-=physics.fixedStep;
     }
     const alpha=Math.max(0,Math.min(1,debt/physics.fixedStep)),p=state.position;
@@ -104,12 +141,16 @@
     Object.assign(display,state);display.position=drawPoint;
     const dh=state.heading-previous.heading;display.heading=previous.heading+Math.atan2(Math.sin(dh),Math.cos(dh))*alpha;
     view.draw(display,dt);
-    landingHold=Math.max(0,landingHold-dt);hudClock+=dt;if(hudClock>=.055){paintNumbers();hudClock=0}
+    audio.update(display,dt);hud.update(display,game.info,view.cameraInfo,dt);
     adjustResolution(elapsed);
     requestAnimationFrame(frame);
   }
-  try{view=ValleyView.create(canvas,terrain);view.setPreset(presets.includes(query.get('sky'))?query.get('sky'):'sunset');
-    capture();paintNumbers();new ResizeObserver(()=>view.resize()).observe(canvas);requestAnimationFrame(frame);}
+  try{view=ValleyView.create(canvas,terrain);view.setGame(game);game.reset(state);
+    atlas=ValleyMap.create(THREE,terrain,game,reset);
+    hud=ValleyHUD.create({map:toggleMap,camera:()=>{unlock();camera()},sound,reset:()=>reset()});
+    if(query.get('cam'))view.setCamera(query.get('cam'));hud.reset(state);hud.sound(!audio.muted,false);
+    view.setPreset(presets.includes(query.get('sky'))?query.get('sky'):'sunset');
+    capture();new ResizeObserver(()=>{view.resize();atlas.markDirty()}).observe(canvas);requestAnimationFrame(frame);}
   catch(e){
     document.querySelector('.hud').hidden=true;
     const error=document.getElementById('error');error.hidden=false;error.textContent='雪谷未能开始绘制。请在支持 WebGL 的浏览器中打开，并启用硬件加速。';

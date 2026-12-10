@@ -1,0 +1,56 @@
+(() => {
+  'use strict';
+  const byId=id=>document.getElementById(id);
+  function streaks(){
+    const canvas=document.createElement('canvas');canvas.width=1200;canvas.height=800;
+    const ctx=canvas.getContext('2d');let seed=1071;
+    const rand=()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296};
+    for(let i=0;i<112;i++){
+      const a=i*2*Math.PI/112+rand()*.023,dx=Math.cos(a),dy=Math.sin(a);
+      const r=1/Math.max(Math.abs(dx),Math.abs(dy)),start=r*(.79+rand()*.20),end=start+.016+rand()*.085;
+      const x=600+600*dx*start,y=400+400*dy*start,ex=600+600*dx*end,ey=400+400*dy*end;
+      const g=ctx.createLinearGradient(x,y,ex,ey);g.addColorStop(0,'transparent');g.addColorStop(.72,'rgba(255,254,247,.72)');g.addColorStop(1,'transparent');
+      ctx.strokeStyle=g;ctx.lineWidth=.5+rand()*.45;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(ex,ey);ctx.stroke();
+    }
+    byId('speed-lines').style.setProperty('--streaks','url('+canvas.toDataURL()+')');
+  }
+  function create(actions){
+    const nodes=Object.fromEntries(['hud','trail-name','slope-angle','camera-name','sound-name','speed','speed-fill','run-clock','drop-read','points-read','air-detail','ride-notice','speed-lines'].map(id=>[id,byId(id)]));
+    let from=0,elapsed=0,idle=0,cameraToast='',toastLeft=0,oldStrength=-1,selectedRoute='';
+    const surface={groomed:'压雪主道',powder:'道外野雪',rock:'道外岩坡',dirt:'林间土路',concrete:'山脚街区'};
+    function write(id,value){const el=nodes[id],s=String(value);if(el.textContent!==s)el.textContent=s}
+    function wake(){idle=0;nodes.hud.classList.remove('tools-hidden')}
+    function cameraLabel(c){write('camera-name',c.name);cameraToast=c.name;toastLeft=1.55;wake()}
+    function sound(enabled,unlocked){write('sound-name',enabled?(unlocked?'声音开':'开启声音'):'已静音');byId('sound-control').setAttribute('aria-pressed',String(enabled&&unlocked))}
+    function reset(s){from=s.position.y;elapsed=1;toastLeft=0;wake()}
+    function update(s,info,cam,dt){
+      if(s.speed>1.5)idle+=dt;else idle=0;
+      const hide=idle>3;nodes.hud.classList.toggle('tools-hidden',hide);
+      const intensity=Math.round((cam.speedLines||0)*35)/100;
+      if(oldStrength!==intensity){nodes['speed-lines'].style.opacity=intensity;oldStrength=intensity}
+      toastLeft-=dt;elapsed+=dt;if(elapsed<.065)return;elapsed=0;
+      write('camera-name',cam.name);write('speed',Math.round(s.speed*3.6));write('slope-angle',Math.round(s.slope));
+      write('drop-read',Math.round(Math.max(0,from-s.position.y)));write('points-read',info.active?.kind==='tricks'?info.runScore:info.score);
+      write('trail-name',info.active?.name||surface[s.surface]||'自由滑行');
+      const now=info.active?.id||'';if(now!==selectedRoute){selectedRoute=now;nodes.hud.style.setProperty('--route-color',info.active?.color||'#f4cd87')}
+      const bar=info.active?info.progress:Math.min(1,s.speed*3.6/140);
+      nodes['speed-fill'].style.transform='scaleX('+bar.toFixed(3)+')';
+      const timer=nodes['run-clock'];timer.hidden=!info.active;
+      if(info.active){const seconds=info.elapsed,min=Math.floor(seconds/60);write('run-clock',min+'′ '+(seconds%60).toFixed(1).padStart(4,'0')+'″  ·  '+Math.round(info.progress*100)+'%')}
+      const air=[];
+      if(!s.grounded&&info.airtime>.14){air.push(info.airtime.toFixed(1)+' s');if(info.spin>20)air.push(info.spin+'°');if(info.grabTime>.10)air.push('抓板');if(info.airScore)air.push('预估 '+info.airScore)}
+      else if(info.landing)air.push(info.landing);
+      if(info.combo>1)air.push('连击 ×'+info.combo);
+      nodes['air-detail'].hidden=!air.length;write('air-detail',air.join(' · '));
+      const note=toastLeft>0?cameraToast:info.notice;nodes['ride-notice'].classList.toggle('shown',!!note);write('ride-notice',note||'');
+    }
+    function rideButton(action){return e=>{action();if(e.detail)byId('slope').focus({preventScroll:true})}}
+    byId('camera-control').onclick=rideButton(actions.camera);byId('map-control').onclick=actions.map;byId('sound-control').onclick=rideButton(actions.sound);
+    let tapAt=-1000;byId('speed-read').onclick=e=>{if(e.detail===0||performance.now()-tapAt<370){actions.reset();tapAt=-1000}else tapAt=performance.now()};
+    byId('atlas-close').onclick=actions.map;
+    document.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')wake()},{passive:true});
+    document.addEventListener('pointerdown',wake,{passive:true});
+    streaks();return {update,reset,wake,cameraLabel,sound};
+  }
+  globalThis.ValleyHUD={create};
+})();
