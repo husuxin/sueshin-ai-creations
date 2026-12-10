@@ -54,7 +54,8 @@
     function createState(spawn,gear='ski'){
       const s=skis.create(terrain,spawn);
       Object.assign(s,{gear:'ski',trickSerial:0,trickName:'',trickPoints:0,frontTravel:0,rearTravel:0,
-        whip:0,boardRoll:0,drive:0,cadence:0,grinding:false,railBalance:0,railMeters:0,underDeck:false});
+        whip:0,boardRoll:0,drive:0,cadence:0,grinding:false,railBalance:0,railMeters:0,underDeck:false,
+        railHitCount:0,railHitPower:0,railHitPoint:vector()});
       if(gear!=='ski'){
         // A chosen map start is on the uppermost rideable surface. An in-place swap below a deck is different.
         s.position.y=getContactHeight(s.position.x,s.position.z,gear);
@@ -74,7 +75,7 @@
       s.held=false;s.charge=0;s.popAvailable=false;s.flexEnergy=0;s.landingEnergy=0;
       s.whip=s.boardRoll=s.frontTravel=s.rearTravel=s.drive=s.cadence=0;
       s.grab=0;s.ride={peakWhip:0,flipTime:-1,flipped:false,trickHeld:false,rail:null,railU:0,
-        railDirection:1,railSpeed:0,railLock:0,pumpWork:0,previousGrade:0};
+        railDirection:1,railSpeed:0,railLock:0,sideContact:null,pumpWork:0,previousGrade:0};
       return s;
     }
     function award(s,name,points){
@@ -141,7 +142,7 @@
           line.rail.sample(u,railPoint);line.rail.tangent(u,tangent);
           const longitudinal=dot(v,tangent),relativeFall=v.y-longitudinal*tangent.y;
           if(Math.abs(longitudinal)<Math.max(1.6,length(v)*.63)||relativeFall>.68)continue;
-          if(p.y<railPoint.y-.085||y>railPoint.y+.105)continue;
+          if(p.y<railPoint.y-.035||y>railPoint.y+.105)continue;
           if((u<.006&&longitudinal<0)||(u>.994&&longitudinal>0))continue;
           best=d;nearest={rail:line.rail,u,signed:longitudinal};
         }
@@ -154,6 +155,49 @@
       s.ride.railSpeed=Math.abs(nearest.signed)*.94;s.railBalance=clamp(drift*.55,-.32,.32);s.railMeters=0;
       railPose(s);
       return true;
+    }
+    // Sweep the short edge of the airborne deck against each nearby tube. A top
+    // landing is handled by catchRail first. A side hit only removes inward motion.
+    const swept={x:0,z:0};
+    function clipRailSide(s,dx,dy,dz){
+      const p=s.position,r=s.ride,radius=.16;
+      swept.x=dx;swept.z=dz;
+      let near=false;
+      for(const line of rails()){
+        if(Math.max(p.x,p.x+dx)<line.minX-radius||Math.min(p.x,p.x+dx)>line.maxX+radius||
+          Math.max(p.z,p.z+dz)<line.minZ-radius||Math.min(p.z,p.z+dz)>line.maxZ+radius)continue;
+        const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz,dy)/.075));
+        for(let step=0;step<=steps;step++){
+          const t=step/steps,x=p.x+dx*t,y=p.y+dy*t,z=p.z+dz*t;
+          for(let i=0;i<line.count;i++){
+            const a=line.vertices[i],b=line.vertices[i+1],sx=b.x-a.x,sz=b.z-a.z;
+            const u=clamp(((x-a.x)*sx+(z-a.z)*sz)/(sx*sx+sz*sz),0,1);
+            const rx=a.x+sx*u,rz=a.z+sz*u,top=a.y+(b.y-a.y)*u;
+            if(y>top-.029||y<top-.27)continue;
+            const nx=x-rx,nz=z-rz,dist=Math.hypot(nx,nz);
+            if(dist>=radius)continue;
+            near=true;
+            // At a sampled joint, the previous segment's cap is inside the next tube.
+            if((u===0&&i>0)||(u===1&&i<line.count-1))continue;
+            if(dist<1e-7)continue;
+            const ax=nx/dist,az=nz/dist;
+            const inward=-(s.velocity.x*ax+s.velocity.z*az);
+            if(inward<=.015)continue;
+            const left=(1-t)*(dx*ax+dz*az);
+            swept.x=dx+ax*(radius-dist-Math.min(0,left));
+            swept.z=dz+az*(radius-dist-Math.min(0,left));
+            s.velocity.x+=1.05*inward*ax;s.velocity.z+=1.05*inward*az;
+            if(r.sideContact!==line.rail){
+              s.railHitCount++;s.railHitPower=clamp(.18+inward*.11,0,1);
+              Object.assign(s.railHitPoint,{x:rx,y:top-.04,z:rz});
+            }
+            r.sideContact=line.rail;r.railLock=Math.max(r.railLock,.12);
+            return swept;
+          }
+        }
+      }
+      if(!near)r.sideContact=null;
+      return swept;
     }
     function railPose(s){
       const r=s.ride;r.rail.sample(r.railU,railPoint);r.rail.tangent(r.railU,tangent);
@@ -198,12 +242,16 @@
       r.trickHeld=held;
       s.spinRate=damp(s.spinRate,steer*(bike?(held?.70:2.15):3.64),4.4,dt);s.heading=wrap(s.heading+s.spinRate*dt);
       const oldY=v.y;scale(v,1/(1+.0028*length(v)*dt));v.y-=G*dt;
-      const dx=v.x*dt,dz=v.z*dt,dy=(oldY+v.y)*.5*dt;
+      let dx=v.x*dt,dz=v.z*dt;
+      const dy=(oldY+v.y)*.5*dt;
       s.airtime+=dt;s.apex=Math.max(s.apex,p.y+dy-s.airOriginY);
       s.pitch=damp(s.pitch,clamp(Math.atan2(v.y,Math.max(1,Math.hypot(v.x,v.z)))-s.fore*.15,-.83,.86),3.2,dt);
       s.compression=damp(s.compression,bike?.19:.25+.31*(r.flipTime>=0&&!r.flipped),8,dt);
       s.frontTravel=damp(s.frontTravel,0,13,dt);s.rearTravel=damp(s.rearTravel,0,12,dt);
       if(catchRail(s,p.x+dx,p.y+dy,p.z+dz))return;
+      if(!bike){
+        const sweep=clipRailSide(s,dx,dy,dz);dx=sweep.x;dz=sweep.z;
+      }
       const samples=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.40));let fraction=1,hit=false;
       for(let i=1;i<=samples;i++){
         const t=i/samples;

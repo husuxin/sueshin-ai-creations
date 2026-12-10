@@ -10,7 +10,9 @@
   const startKey=query.get('drop');
   let drop=route?.spawn||(Object.hasOwn(sites,startKey)?sites[startKey]:sportStart);
   let state=sports.create(drop,firstGear),view,atlas,hud,wheel,hasGesture=false;
-  let sky=presets.includes(query.get('sky'))?query.get('sky'):'sunset',swapLeft=0;
+  let sky=presets.includes(query.get('sky'))?query.get('sky'):'sunset';
+  const moments=ValleyPresentation.create(),mouseLook={id:null,x:0,y:0,dx:0,dy:0};
+  const vignette=document.getElementById('swap-vignette');let lastPulse=0;
   const keys=new Set(),pointers=new Map();
   const input={steer:0,fore:0,spin:0,brake:0,charge:false,grab:false};
   const previous={x:0,y:0,z:0,heading:0},drawPoint={x:0,y:0,z:0},display={};
@@ -27,7 +29,7 @@
     if(!view)return;
     if(spawn?.x!==undefined)drop=spawn;
     if(atlas.isOpen)closeMap();
-    state=sports.create(drop,spawn?.gear||state.gear);wheel.hide();wheel.sync(state.gear);swapLeft=0;
+    state=sports.create(drop,spawn?.gear||state.gear);wheel.hide();wheel.sync(state.gear);moments.reset();
     clear();capture();game.reset(state);view.reset();audio.reset();hud.reset(state);
     last=debt=0;
   }
@@ -56,10 +58,15 @@
   }
   function equip(id){
     if(id===state.gear)return;
-    sports.equip(state,id);swapLeft=.25;view.switchGear(state);hud.wake();
+    sports.equip(state,id);moments.switchGear();view.switchGear(state);hud.wake();
   }
-  function clear(){keys.clear();pointers.clear();state.held=false;state.charge=0;}
+  function clear(){
+    keys.clear();pointers.clear();state.held=false;state.charge=0;
+    if(mouseLook.id!==null&&canvas.hasPointerCapture(mouseLook.id))canvas.releasePointerCapture(mouseLook.id);
+    mouseLook.id=null;mouseLook.dx=mouseLook.dy=0;
+  }
   const bound=new Set(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS','KeyX','ShiftLeft','ShiftRight','Space','KeyR']);
+  const lookKeys=new Set(['KeyI','KeyJ','KeyK','KeyL']);
   addEventListener('keydown',e=>{
     if(e.metaKey||e.ctrlKey||e.altKey||!view)return;
     if(atlas.isOpen&&e.key==='Tab'){
@@ -73,6 +80,7 @@
       e.preventDefault();if(!e.repeat){toggleMap();if(!atlas.isOpen)unlock()}return;
     }
     if(atlas.isOpen)return;
+    if(lookKeys.has(e.code)){e.preventDefault();keys.add(e.code);return}
     if(e.code==='KeyE'){e.preventDefault();if(!e.repeat){unlock();wheel.toggle()}return}
     if(e.code==='Escape'&&wheel.visible){e.preventDefault();wheel.hide();return}
     if(e.code==='KeyN'){e.preventDefault();if(!e.repeat)sound();return}
@@ -92,23 +100,40 @@
     if(!bound.has(e.code))return;
     e.preventDefault();
     if(e.code==='KeyR'){if(!e.repeat)reset();return;}
+    if(!e.repeat)moments.dismiss();
     keys.add(e.code);
   });
-  addEventListener('keyup',e=>{if(bound.has(e.code)){e.preventDefault();keys.delete(e.code)}});
+  addEventListener('keyup',e=>{if(bound.has(e.code)||lookKeys.has(e.code)){e.preventDefault();keys.delete(e.code)}});
   canvas.addEventListener('contextmenu',e=>e.preventDefault());
   canvas.addEventListener('pointerdown',e=>{
     if(!view||atlas.isOpen)return;unlock();
-    if(e.pointerType==='mouse')return;
+    if(e.pointerType==='mouse'){
+      if(e.button===2){
+        e.preventDefault();mouseLook.id=e.pointerId;mouseLook.x=e.clientX;mouseLook.y=e.clientY;
+        canvas.setPointerCapture(e.pointerId);
+      }
+      return;
+    }
+    moments.dismiss();
     const rect=canvas.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
     const role=x<rect.width*.54?'steer':y>rect.height*.70?'brake':state.grounded?'pop':'grab';
     pointers.set(e.pointerId,{role,x:e.clientX,y:e.clientY,dx:0,dy:0});canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener('pointermove',e=>{
+    if(e.pointerId===mouseLook.id){
+      if(!(e.buttons&2)){mouseLook.id=null;return}
+      mouseLook.dx+=e.clientX-mouseLook.x;mouseLook.dy+=e.clientY-mouseLook.y;
+      mouseLook.x=e.clientX;mouseLook.y=e.clientY;return;
+    }
     const p=pointers.get(e.pointerId);if(!p)return;
     p.dx=e.clientX-p.x;p.dy=e.clientY-p.y;
   });
-  canvas.addEventListener('pointerup',e=>pointers.delete(e.pointerId));
+  canvas.addEventListener('pointerup',e=>{
+    if(e.pointerId===mouseLook.id)mouseLook.id=null;
+    pointers.delete(e.pointerId);
+  });
   function cancelPointer(e){
+    if(e.pointerId===mouseLook.id)mouseLook.id=null;
     const p=pointers.get(e.pointerId);pointers.delete(e.pointerId);
     if(p?.role==='pop'){state.held=false;state.charge=0}
   }
@@ -143,15 +168,21 @@
     if(document.hidden){last=debt=0;requestAnimationFrame(frame);return}
     if(atlas.isOpen){view.drawMap(atlas);last=debt=0;requestAnimationFrame(frame);return}
     const elapsed=last?Math.max(0,(now-last)/1000):0;last=now;
-    const wallDt=Math.min(elapsed,.15),slow=Math.min(wallDt,swapLeft);
-    swapLeft=Math.max(0,swapLeft-wallDt);
-    const dt=wallDt-.67*slow;
+    const wallDt=Math.min(elapsed,.15),dt=Math.min(.15,moments.advance(elapsed));
     readInput();debt+=dt;
     while(debt+1e-10>=physics.fixedStep){
       capture();
+      const landings=state.landingCount,speed=state.speed,lastTap=state.railHitCount,result=game.info.result;
       sports.step(state,input,physics.fixedStep);
       game.step(state,physics.fixedStep);
       debt-=physics.fixedStep;
+      if(game.info.result&&game.info.result!==result)moments.complete(game.info.result);
+      if(state.railHitCount!==lastTap){
+        moments.railStrike(state.railHitPower);view.railTap(state,state.railHitPower);audio.railTap(state.railHitPower);
+      }
+      if(state.landingCount!==landings&&state.lastLanding==='crash'){
+        view.crash(state,moments.impact(state,speed));debt=0;capture();break;
+      }
     }
     const alpha=Math.max(0,Math.min(1,debt/physics.fixedStep)),p=state.position;
     drawPoint.x=previous.x+(p.x-previous.x)*alpha;
@@ -160,7 +191,15 @@
     if(state.grounded&&!state.grinding)drawPoint.y=sports.getContactHeight(drawPoint.x,drawPoint.z,state.gear,state);
     Object.assign(display,state);display.position=drawPoint;
     const dh=state.heading-previous.heading;display.heading=previous.heading+Math.atan2(Math.sin(dh),Math.cos(dh))*alpha;
-    view.draw(display,dt,swapLeft>0?Math.sin(Math.PI*swapLeft/.25):0);
+    display.pushHeld=input.fore>.05;display.brakeHeld=input.brake>.05;
+    const pulse=moments.sample(display);
+    if(pulse!==lastPulse){vignette.style.opacity=(pulse*.46).toFixed(3);lastPulse=pulse}
+    const horizontal=Number(keys.has('KeyL'))-Number(keys.has('KeyJ'));
+    const vertical=Number(keys.has('KeyI'))-Number(keys.has('KeyK'));
+    const lookHeld=mouseLook.id!==null||keys.has('KeyL')||keys.has('KeyJ')||keys.has('KeyI')||keys.has('KeyK');
+    view.look(horizontal,vertical,mouseLook.dx,mouseLook.dy,lookHeld,wallDt);
+    mouseLook.dx=mouseLook.dy=0;
+    view.draw(display,dt,pulse);
     audio.update(display,dt);hud.update(display,game.info,view.cameraInfo,wallDt);
     adjustResolution(elapsed);
     requestAnimationFrame(frame);

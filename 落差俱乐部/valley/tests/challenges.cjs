@@ -40,17 +40,18 @@ function descend(game,route,{grab=true,takeFirst=true,ghost=false}={}){
 }
 const game=makeGame(),summary={};
 for(const r of game.routes.filter(route=>!route.spawn.gear)){
-  const run=descend(game,r);assert.ok(run.result.improved);
+  const run=descend(game,r);assert.ok(run.result.improved);assert.equal(run.result.ghostDelta,null);
   assert.deepEqual(game.best(r.id),{time:run.result.time,points:run.result.points});
   if(r.id==='speed')assert.ok(run.top>105);
   if(r.kind==='tricks'){assert.deepEqual(run.clean,['clean','clean']);assert.equal(run.combo,2);assert.ok(run.result.points>550);}
-  const replay=descend(makeGame(),r,{ghost:true});assert.ok(replay.ghostSamples>100);assert.equal(replay.result.improved,false);
+  const replay=descend(makeGame(),r,{ghost:true});assert.ok(replay.ghostSamples>100);assert.equal(replay.result.improved,false);assert.equal(replay.result.ghostDelta,0);
   summary[r.id]={time:run.result.time,points:run.result.points,topKmh:+run.top.toFixed(1)};
 }
 // A faster but lower-scoring park run cannot overwrite the better trick line.
 const park=game.routes.find(r=>r.kind==='tricks'),original=game.best(park.id);
 const worse=descend(game,park,{takeFirst:false,grab:false,ghost:true});assert.ok(worse.result.points<original.points);
 assert.equal(worse.result.improved,false);assert.deepEqual(game.best(park.id),original);
+assert.equal(worse.result.ghostDelta,Math.round((worse.result.time-original.time)*1000)/1000);
 
 // Cross the -π/π heading boundary during an actual grab. The landing judge sees
 // the entire turn, then uses the unchanged impact verdict when banking points.

@@ -68,7 +68,7 @@
     geometry.setAttribute('gully',new T.BufferAttribute(concavity,1));
     geometry.setIndex(new T.Uint16BufferAttribute(cells,1));geometry.computeBoundingSphere();
     const material=new T.MeshStandardMaterial({color:0xffffff,roughness:.89,metalness:0});
-    material.customProgramCacheKey=()=>'usgs-exterior-divides-1';
+    material.customProgramCacheKey=()=>'usgs-folded-divides-2';
     material.onBeforeCompile=shader=>{
       shader.vertexShader='attribute float gully;varying float drainage;varying vec3 mountainPos,mountainNormal;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
         drainage=gully;mountainPos=position;mountainNormal=normal;`);
@@ -84,9 +84,17 @@
           float snow=smoothstep(.67,.90,deposit);
           float wall=mountainPos.y*.0014;
           vec3 stone=mix(vec3(.081,.089,.106),vec3(.235,.230,.238),.62*coarse+.38*broken);
-          stone*=1.-.21*smoothstep(.77,.96,bed);
+          float longFold=mountainPos.y*.24+rockUV.x*.065+5.*sin(rockUV.x*.020+mountainPos.y*.011)+4.*coarse;
+          float smallFold=longFold*3.6+.85*sin(rockUV.x*.28);
+          float aa1=1.-smoothstep(.45,2.9,fwidth(longFold)),aa2=1.-smoothstep(.45,2.9,fwidth(smallFold));
+          float dike=rockUV.x*.094-mountainPos.y*.081+broken*2.4;
+          stone*=1.-.23*smoothstep(.77,.96,bed)-.22*aa1*smoothstep(.60,1.,cos(longFold))
+            -.14*aa2*smoothstep(.62,1.,cos(smallFold))-.12*smoothstep(.76,1.,cos(dike));
           vec3 ice=mix(vec3(.60,.70,.79),vec3(.83,.875,.90),.15+.56*coarse+.29*smoothstep(.12,1.,wall));
-          diffuseColor.rgb*=mix(stone,ice,snow);`);
+          diffuseColor.rgb*=mix(stone,ice,snow);`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+          vec3 ridges=vec3(.19,.95,.15)*(aa1*.45*sin(longFold)+aa2*.22*sin(smallFold))
+            +vec3(.47,-.65,.36)*.16*sin(dike);
+          normal=normalize(normal-mat3(viewMatrix)*(ridges-n*dot(n,ridges))*(1.-snow));`);
     };
     atmosphere.applyMaterial(material,true);
     const mesh=new T.Mesh(geometry,material);mesh.name='圣胡安外山 · 双重分水岭';mesh.receiveShadow=false;mesh.castShadow=false;scene.add(mesh);

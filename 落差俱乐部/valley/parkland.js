@@ -197,10 +197,10 @@
       batches.get(key).entries.push({matrix:matrix.clone(),color:new T.Color(color)});
     }
     const box=(m,c,x,y,z,w,h,d,rx=0,ry=0,rz=0)=>place(boxGeo,m,c,x,y,z,w,h,d,rx,ry,rz);
-    function rod(a,b,r,m,c){
+    function rod(a,b,r,m,c,geometry=rodGeo){
       dir.set(b.x-a.x,b.y-a.y,b.z-a.z);const len=dir.length();if(len<.001)return;
       o.position.set((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);
-      o.quaternion.setFromUnitVectors(up,dir.multiplyScalar(1/len));o.scale.set(r,len,r);o.updateMatrix();add(rodGeo,m,c,o.matrix);
+      o.quaternion.setFromUnitVectors(up,dir.multiplyScalar(1/len));o.scale.set(r,len,r);o.updateMatrix();add(geometry,m,c,o.matrix);
     }
     const P=(x,y,z)=>({x,y,z}),ground=(x,z)=>terrain.getHeight(x,z);
     // Wayfinding is painted on enamel blades and on the mill's own gable.
@@ -289,6 +289,8 @@
     }
     const gableVertices=[],gableColors=[];
     for(const b of blocks){
+      // The eastern loading yards occupy the old block footprints.
+      if(b.x===30||b.z===-810)continue;
       const {x,z,w,d,h,style}=b,y=floor(z),wall=style===1?wood:stone,
         c=['#bdb6a1','#ad8861','#996c54'][style],frame=style===2?'#495851':'#4a4d46';
       box(stone,'#858780',x,y+.42,z,w+.32,1.1,d+.32);
@@ -336,8 +338,8 @@
     // The near block houses the workshop and station office. Rusticated
     // plinths, shop glazing and shed awnings give the street a pedestrian scale.
     sign('SUESHIN',-12,floor(-722)+3.55,-721.90,6.4,.95,'#947858','#e6dfc4','BOARD WORKS');
-    sign('林场驿站',30,floor(-718)+3.03,-717.90,6.2,1.10,'#405c51','#eddfbc','PINE DEPOT');
-    for(const [x,z] of [[-12,-721.8],[30,-717.8]]){
+    {
+      const x=-12,z=-721.8;
       const base=floor(z);
       for(const side of [-1,1]){
         box(metal,'#48514a',x+side*2.3,base+1.54,z,2.1,1.64,.14);
@@ -388,10 +390,149 @@
     // A rounded steel coping follows the kidney-shaped pool rim.
     function coping(a){const u=Math.sin(a),x=bowl.x+2.5*Math.sin(u*2.8)+Math.cos(a)*bowl.rx*(1+.12*u),z=bowl.z+bowl.rz*u;return P(x,ground(x,z)+.047,z)}
     for(let i=0;i<110;i++)rod(coping(i/110*Math.PI*2),coping((i+1)/110*Math.PI*2),.079,railMetal,'#aab2a7');
-    for(const [x,z] of [[-15,-736],[-17,-765],[-17,-796],[102,-781],[97,-835],[-12,-838]]){
-      const y=floor(z);box(stone,'#979d91',x,y+.2,z,3.8,.4,1.05);
-      box(wood,'#997455',x,y+.46,z,4.0,.15,1.1);
+    function bench(x,z){
+      const y=floor(z);
+      for(const side of [-1,1]){
+        const xx=x+side*1.13;box(stone,'#858b82',xx,y+.19,z,.28,.38,.69);
+        rod(P(xx,y+.3,z-.14),P(xx,y+.93,z-.33),.044,metal,'#425950');
+      }
+      for(let i=0;i<4;i++)box(wood,'#b68b60',x,y+.43,z-.18+.13*i,3.1,.088,.106);
+      for(let i=0;i<2;i++)box(wood,'#ae8058',x,y+.68+.14*i,z-.22-.04*i,3.1,.11,.075,-.17);
     }
+    for(const [x,z] of [[-15,-736],[-17,-765],[-17,-796],[102,-781],[97,-835],[-12,-838],[31,-765]])bench(x,z);
+    // Ribbed freight boxes have cast corner blocks, locking bars and door seals.
+    const enamel=std({roughness:.72,metalness:.12});
+    function container(x,z,length,paint,level=0){
+      const y=floor(z)+level*2.62,w=2.48,h=2.59,iron='#586760',rim='#a3987c';
+      box(enamel,paint,x,y+h/2,z,w,h,length);
+      for(const side of [-1,1]){
+        const edge=x+side*w*.5;
+        for(let k=.3;k<length-.1;k+=.26)box(enamel,paint,edge,y+1.31,z-length*.5+k,.085,2.22,.075);
+        for(const yy of [.09,h-.09])box(enamel,paint,edge,y+yy,z,.13,.16,length+.05);
+        for(const end of [-1,1])for(const yy of [.10,h-.10])
+          box(metal,rim,edge,y+yy,z+end*(length*.5-.07),.19,.20,.18);
+        const doorZ=z+length*.5+.035,xx=x+side*.59;
+        box(enamel,paint,xx,y+1.31,doorZ,1.13,2.29,.06);
+        for(const off of [-.37,.37]){
+          const cx=xx+off;rod(P(cx,y+.16,doorZ+.07),P(cx,y+2.45,doorZ+.07),.029,metal,iron);
+          for(const cy of [.36,1.58,2.14])box(metal,rim,cx,y+cy,doorZ+.079,.14,.068,.094);
+        }
+        box(metal,iron,xx,y+.93,doorZ+.103,.56,.056,.12);
+      }
+    }
+    // Slots fit inside the old station/loading blocks; the through line, street rail
+    // and approaches to the stair set and slide bowl stay open.
+    for(const [x,z,len,paint,level] of [[26.4,-723,9.4,'#4f827f',0],[29.18,-723,9.4,'#c28a45',0],
+      [32.7,-723,9.4,'#986453',0],[29.18,-723,9.4,'#628982',1],[110.7,-809,12,'#99624c',0],
+      [113.4,-809,12,'#527576',0],[110.7,-809,12,'#b69554',1],[127,-816,12,'#75847a',0]])container(x,z,len,paint,level);
+    sign('MILL 07',29.18,floor(-718)+4.13,-718.22,1.87,.44,'#d1c49c','#324947');
+    sign('PINE FREIGHT',25.09,floor(-723)+1.63,-724.9,3.8,.62,'#3e6260','#dfd5b7','SUESHIN  /  YARD 07',-Math.PI/2);
+    // Cut ends and longitudinal bark grooves occupy different faces of each log.
+    const logMat=new T.MeshStandardMaterial({roughness:.96});
+    logMat.onBeforeCompile=s=>{
+      s.vertexShader='varying vec3 logLocal;varying float logCut;\n'+s.vertexShader.replace('#include <begin_vertex>',
+        '#include <begin_vertex>\n logLocal=position;logCut=abs(normal.y);');
+      s.fragmentShader='varying vec3 logLocal;varying float logCut;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+        if(logCut>.85){
+          vec2 p=logLocal.xz-vec2(.06,-.04);float a=atan(p.y,p.x);float r=length(p)+.024*sin(3.*a);
+          float rings=sin(r*67.+.54*sin(a*4.)+.23*sin(r*19.));float aa=1.-smoothstep(.12,.45,fwidth(r)*67.);
+          diffuseColor.rgb=vec3(.55,.365,.195)*(.88+.12*rings*aa)*(1.-.42*smoothstep(.92,1.,r));
+        }else{
+          float flute=abs(sin(atan(logLocal.x,logLocal.z)*19.+1.2*sin(logLocal.y*5.)));
+          diffuseColor.rgb*=.64+.55*smoothstep(.025,.47,flute);
+        }`);
+    };
+    logMat.customProgramCacheKey=()=>'yard-cedar-1';finish(logMat);
+    const logGeo=new T.CylinderGeometry(1,1,1,14);
+    function logPile(x,z,n){
+      const y=floor(z),r=.33,spacing=.685;
+      for(let h=0;h<n;h++)for(let i=0;i<n-h;i++){
+        const xx=x+(i+.5*h-(n-1)*.5)*spacing,cy=y+.19+r+h*.585;
+        const dz=random()*.40,rad=r*(.95+.06*random());
+        rod(P(xx,cy,z-3.1+dz),P(xx+.045,cy,z+3.28+random()*.24),rad,logMat,['#725039','#815d40','#604d3b'][i%3],logGeo);
+      }
+      for(const zz of [-2.35,2.35])box(wood,'#624a37',x,y+.09,z+zz,n*spacing+.39,.18,.27);
+    }
+    logPile(-15,-741,5);logPile(-24.3,-752,4);logPile(115.8,-815,5);
+    function crate(x,z,w,level=0){
+      const y=floor(z)+level,d=w*.84,h=w*.86;
+      box(wood,'#b5936d',x,y+h/2,z,w,h,d);
+      for(const side of [-1,1]){
+        const front=z+side*(d/2+.035);
+        for(const xx of [-1,1])box(wood,'#876746',x+xx*(w/2-.06),y+h*.5,front,.124,h,.074);
+        for(const yy of [.08,h-.08])box(wood,'#997753',x,y+yy,front,w,.13,.085);
+        box(wood,'#d0af7c',x,y+h*.5,front+.018*side,Math.hypot(w,h)*.86,.12,.081,0,0,side*Math.atan2(h,w));
+      }
+    }
+    crate(-6,-726.7,1.38);crate(-7.4,-727.3,1.52);crate(-7.4,-727.3,1.12,1.31);
+    crate(34.7,-752,1.15);crate(35.3,-753.4,1.55);
+    // This loading ramp leans against a crate outside the stair run-in.
+    for(let i=0;i<12;i++)box(wood,i%3?'#ab8861':'#bea077',34.7,floor(-751)+.10+i*.066,-749.3-i*.23,1.50,.095,.24,.28);
+    const barrierMat=new T.MeshStandardMaterial({roughness:.92});
+    barrierMat.onBeforeCompile=s=>{
+      s.vertexShader='varying vec3 barrierLocal;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nbarrierLocal=position;');
+      s.fragmentShader='varying vec3 barrierLocal;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+        float belt=smoothstep(.45,.46,barrierLocal.y)*(1.-smoothstep(.83,.84,barrierLocal.y));
+        float slash=sin((barrierLocal.x+barrierLocal.y*.61)*11.);
+        vec3 paint=mix(vec3(.055,.065,.058),vec3(.77,.47,.105),smoothstep(-.09,.09,slash));
+        diffuseColor.rgb=mix(diffuseColor.rgb,paint,belt*.88);`);
+    };
+    barrierMat.customProgramCacheKey=()=>'yard-hazard-1';finish(barrierMat);
+    const section=new T.Shape();section.moveTo(-.42,0);section.lineTo(.42,0);section.lineTo(.42,.23);
+    section.lineTo(.18,.64);section.lineTo(.15,.89);section.lineTo(-.15,.89);section.lineTo(-.18,.64);section.lineTo(-.42,.23);section.closePath();
+    const jersey=new T.ExtrudeGeometry(section,{depth:2.95,bevelEnabled:false});jersey.translate(0,0,-2.95/2);jersey.rotateY(Math.PI/2);
+    for(const [x,z,yaw] of [[19.6,-722,-.31],[23.6,-723,-.11],[-14,-747,.19],[37.5,-758,.55],
+      [91,-772,-.55],[95,-774,-.26],[21,-844,-.15]])place(jersey,barrierMat,'#acafa2',x,floor(z),z,1,1,1,0,yaw);
+    const fenceCanvas=document.createElement('canvas');fenceCanvas.width=fenceCanvas.height=128;
+    const fc=fenceCanvas.getContext('2d');fc.strokeStyle='#a7b5ae';fc.lineWidth=5;fc.lineCap='round';
+    for(const x of [-128,0,128]){
+      fc.beginPath();fc.moveTo(x,0);fc.lineTo(x+128,128);fc.moveTo(x+128,0);fc.lineTo(x,128);fc.stroke();
+    }
+    const chain=new T.CanvasTexture(fenceCanvas);chain.wrapS=chain.wrapT=T.RepeatWrapping;chain.repeat.set(16,8);chain.colorSpace=T.SRGBColorSpace;chain.anisotropy=4;
+    const meshFence=std({map:chain,alphaTest:.28,side:T.DoubleSide,roughness:.68}),panelGeo=new T.PlaneGeometry(1,1);
+    function fence(ax,az,bx,bz){
+      const length=Math.hypot(bx-ax,bz-az),count=Math.ceil(length/4.1),yaw=-Math.atan2(bz-az,bx-ax);
+      for(let i=0;i<=count;i++){
+        const x=blend(ax,bx,i/count),z=blend(az,bz,i/count),y=floor(z);
+        rod(P(x,y,z),P(x,y+2.26,z),.052,metal,'#89998f');
+        if(i===count)break;
+        const nx=blend(ax,bx,(i+1)/count),nz=blend(az,bz,(i+1)/count),ny=floor(nz);
+        rod(P(x,y+2.16,z),P(nx,ny+2.16,nz),.045,metal,'#8a9791');
+        place(panelGeo,meshFence,'#bfc6ba',(x+nx)/2,(y+ny)/2+1.14,(z+nz)/2,length/count,2.04,1,0,yaw);
+      }
+    }
+    fence(36,-721,36,-737);fence(36,-737,47,-737);fence(-20,-741,-21,-762);
+    fence(95,-782,100,-816);fence(-13,-844,5,-849);
+    const clothPos=[],clothPin=[],clothColor=[],clothIndex=[];
+    function bunting(ax,az,bx,bz,height){
+      const left=P(ax,floor(az)+height,az),right=P(bx,floor(bz)+height-.36,bz);
+      const length=Math.hypot(bx-ax,bz-az),count=Math.round(length/.96);
+      const line=t=>P(blend(ax,bx,t),blend(left.y,right.y,t)-2.7*t*(1-t),blend(az,bz,t));
+      for(const p of [left,right])rod(P(p.x,floor(p.z),p.z),p,.055,metal,'#717b72');
+      for(let i=0;i<8;i++)rod(line(i/8),line((i+1)/8),.015,metal,'#5b665f');
+      for(let i=0;i<count;i++){
+        const t=(i+.5)/count,a=line(t-.35/count),b=line(t+.35/count),p=line(t),n=clothPin.length;
+        const tint=new T.Color(['#c46c38','#ede3c1','#277f84','#d3a249'][i%4]);
+        clothPos.push(a.x,a.y,a.z,b.x,b.y,b.z,p.x,p.y-.26,p.z+.06,p.x,p.y-.64,p.z+.18);
+        clothPin.push(0,0,.4,1);clothIndex.push(n,n+1,n+2,n,n+2,n+3,n+2,n+1,n+3);
+        for(let j=0;j<4;j++)clothColor.push(tint.r,tint.g,tint.b);
+      }
+    }
+    bunting(-6,-730,24,-736,5.8);bunting(32,-766,68,-758,5.2);bunting(-13,-835,13,-846,5.0);
+    const clothGeo=new T.BufferGeometry();
+    for(const [attribute,array,width] of [['position',clothPos,3],['color',clothColor,3],['freeEdge',clothPin,1]])
+      clothGeo.setAttribute(attribute,new T.Float32BufferAttribute(array,width));
+    clothGeo.setIndex(clothIndex);clothGeo.computeVertexNormals();
+    const cloth=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.96});
+    cloth.onBeforeCompile=s=>{
+      s.uniforms.flagTime=wavetime;
+      s.vertexShader='uniform float flagTime;attribute float freeEdge;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+        float breeze=1.75*flagTime+position.x*.29+position.z*.18;
+        transformed.x+=freeEdge*(.05+.065*sin(breeze));transformed.z+=freeEdge*(.075*sin(breeze+.6)+.037*sin(breeze*2.3));
+        transformed.y+=freeEdge*.027*cos(breeze);`);
+    };
+    cloth.customProgramCacheKey=()=>'yard-bunting-1';finish(cloth);
+    const pennants=new T.Mesh(clothGeo,cloth);pennants.name='Sawmill race bunting';pennants.receiveShadow=true;group.add(pennants);
     for(const [x,z] of [[-18,-740],[-17,-786],[101,-762],[100,-822],[-12,-849]]){
       const y=floor(z);rod(P(x,y,z),P(x,y+6.2,z),.105,metal,'#646e65');
       rod(P(x,y+6.1,z),P(x+1.7,y+6.45,z),.07,metal,'#646e65');

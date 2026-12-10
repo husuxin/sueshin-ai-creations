@@ -168,6 +168,10 @@
           float belowCloud=1.-smoothstep(cloudBase-12.,cloudBase+46.,cameraPosition.y);
           float inPark=(1.-smoothstep(-245.,-105.,cameraPosition.z))*(1.-smoothstep(135.,270.,abs(cameraPosition.x-12.)));
           coverage*=1.-.95*inPark*belowCloud*(1.-smoothstep(175.,670.,distanceToEye));
+          // From underneath, this is a dispersed ceiling. An opaque two-sided
+          // sheet would leave the mountain tips apparently disconnected from their bases.
+          float underside=1.-smoothstep(-24.,108.,cameraPosition.y-vCloudPos.y);
+          coverage*=1.-.70*underside*smoothstep(220.,980.,distanceToEye);
           float separation=abs(cameraPosition.y-cloudBase);
           coverage*=mix(.17,.82,smoothstep(20.,112.,separation));
           if(coverage<.01)discard;
@@ -271,10 +275,10 @@
     function applyMaterial(m,exterior=false){
       if(!m||wrapped.has(m)||m.isShaderMaterial)return m;
       wrapped.add(m);const old=m.onBeforeCompile,oldKey=m.customProgramCacheKey.bind(m),key=oldKey();
-      m.customProgramCacheKey=()=>key+'-valley-atmosphere-2'+(exterior?'-exterior':'');
+      m.customProgramCacheKey=()=>key+'-valley-atmosphere-3'+(exterior?'-exterior':'');
       m.onBeforeCompile=function(shader,webgl){
         old.call(this,shader,webgl);
-        for(const name of ['atmoRidge','atmoFog','atmoDensity','atmoRidgeAmount','skySunRay','skyKind'])shader.uniforms[name]=u[name];
+        for(const name of ['atmoRidge','atmoFog','atmoDensity','atmoRidgeAmount','skySunRay','skyKind','skyTop','skyRim'])shader.uniforms[name]=u[name];
         shader.vertexShader=`varying vec4 atmoWorldShade;uniform sampler2D atmoRidge;uniform float atmoRidgeAmount;
           `+shader.vertexShader.replace('#include <worldpos_vertex>',`#include <worldpos_vertex>
           vec4 ap=vec4(transformed,1.);
@@ -294,7 +298,7 @@
           #if ( UNROLLED_LOOP_INDEX == 0 )
           directLight.color*=atmoWorldShade.w;
           #endif`);
-        shader.fragmentShader=`varying vec4 atmoWorldShade;uniform vec3 atmoFog,atmoDensity,skySunRay;uniform float skyKind;
+        shader.fragmentShader=`varying vec4 atmoWorldShade;uniform vec3 atmoFog,atmoDensity,skySunRay,skyTop,skyRim;uniform float skyKind;
         `+shader.fragmentShader.replace('#include <lights_fragment_begin>',direct)
           .replace('#include <opaque_fragment>',`
           vec3 airPath=atmoWorldShade.xyz-cameraPosition;
@@ -308,9 +312,22 @@
           float underBank=1.-smoothstep(baseAir-12.,baseAir+46.,cameraPosition.y);
           float clearDistance=155.*(1.-exp(-rangeAir/160.));
           opticalDepth*=1.-nearPark*underBank*clearDistance/max(1.,rangeAir);
-          ${exterior?'if(skyKind==1.)opticalDepth*=.85;':''}
+          // A low observer sees a shallow valley haze plus a much deeper aerosol
+          // column. The latter still scatters on rays aimed at high summits.
+          float distantColumn=underBank*smoothstep(310.,1500.,rangeAir);
+          float elevated=clamp((cameraPosition.y+atmoWorldShade.y)*.5-baseAir,0.,1500.);
+          float broadHaze=rangeAir*(atmoDensity.x+.67*atmoDensity.y*exp(-elevated/680.));
+          opticalDepth=mix(opticalDepth,broadHaze,.83*distantColumn);
+          ${exterior?'if(skyKind==1.)opticalDepth*=.94;':''}
+          vec3 ray=airPath/max(rangeAir,.01);
+          vec3 horizon=mix(skyRim,skyTop,smoothstep(-.11,.68,ray.y));
           vec3 airTint=atmoFog;
-          if(skyKind<.5)airTint=mix(airTint,vec3(.98,.54,.29),.41*pow(max(0.,dot(airPath/max(rangeAir,.01),skySunRay)),8.));
+          if(skyKind<.5){
+            float forward=pow(max(0.,dot(ray,skySunRay)),8.);
+            airTint=mix(airTint,vec3(.98,.54,.29),.41*forward);
+            horizon+=vec3(.94,.43,.14)*.31*forward;
+          }
+          airTint=mix(airTint,horizon,.50*distantColumn);
           outgoingLight=mix(airTint,outgoingLight,exp(-opticalDepth));
           #include <opaque_fragment>`);
       };

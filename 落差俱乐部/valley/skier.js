@@ -2,7 +2,57 @@
 (function (scope) {
   'use strict';
 
-  function create(T) {
+  const smooth=(lo,hi,x)=>{
+    const t=Math.max(0,Math.min(1,(x-lo)/(hi-lo)));
+    return t*t*(3-2*t);
+  };
+  const damp=(from,to,rate,dt)=>from+(to-from)*(1-Math.exp(-rate*dt));
+
+  // Rotate the visual rig about a low contact point. Its simulated position and
+  // direction remain those of the athlete, even when the shoulder takes the load.
+  function fallPose(T) {
+    const localUp=new T.Vector3(),offset=new T.Vector3(),inverse=new T.Quaternion();
+    let elapsed=-1,previousStumble=0,side=1;
+    return {
+      reset(){elapsed=-1;previousStumble=0;side=1},
+      apply(root,s,dt) {
+        let phase=s.wipeout;
+        const stumble=s.stumble||0;
+        if(!Number.isFinite(phase)){
+          // Older ghost recordings store the physical stumble, but no event clock.
+          if(stumble>.76&&previousStumble<=.76){
+            elapsed=0;side=Math.sign(s.lean||s.spinRate||1);
+          }
+          phase=elapsed<0?-1:elapsed/.75;
+          if(elapsed>=0){elapsed+=dt;if(elapsed>=.75)elapsed=-1}
+        }else side=s.wipeSide<0?-1:1;
+        previousStumble=stumble;
+        if(!(phase>=0&&phase<1))return 0;
+        const fall=smooth(0,.36,phase)*(1-smooth(.51,1,phase));
+        const catchEdge=Math.sin(Math.PI*smooth(0,.52,phase));
+        const power=Math.max(0,Math.min(1,s.wipePower??.70));
+        const roll=side*fall*(1.38+.16*power);
+        root.translateY((s.gear==='bike'?.33:.24)*Math.sin(Math.abs(roll)));
+        root.translateX(-side*.13*fall);
+        root.rotateY(side*.26*catchEdge);
+        root.rotateZ(roll);
+        root.rotateX(-(.16+.20*power)*catchEdge);
+        return fall;
+      },
+      ground(root,s,normal,contacts){
+        // Support the slide on the nearest pad, elbow or helmet. On a sidehill
+        // the support plane follows the existing contact normal as the body rolls.
+        localUp.copy(normal).applyQuaternion(inverse.copy(root.quaternion).invert());
+        const height=offset.subVectors(root.position,s.position).dot(normal);
+        let lift=0;
+        for(const [joint,radius] of contacts)
+          lift=Math.max(lift,radius-height-localUp.dot(joint.position));
+        root.position.addScaledVector(normal,lift);
+      }
+    };
+  }
+
+  function create(T, gear='ski') {
     const root = new T.Group();
     root.name = 'Skier · ski-base origin';
     const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
@@ -13,6 +63,9 @@
       knee: 0x415053, glove: 0x333b3b, shell: 0xccd0c6, lens: 0x647b85,
       strap: 0x404947, ski: 0x274e52, edge: 0x909d9e, trim: 0xd5ad72, pole: 0x9aa6a6
     };
+    const winter=gear==='ski',street=gear==='skate';
+    if(street)Object.assign(palette,{coat:0x667c72,shoulder:0x62786f,cuff:0xd3c6a7,
+      trousers:0x3b4d58,knee:0x40525d,glove:0xb88c6e});
 
     // Rigid regions share one skinned geometry. Each vertex belongs to exactly one bone.
     const bones = [], pos = [], nor = [], rgb = [], joints = [], weights = [], indices = [[], []];
@@ -119,37 +172,45 @@
     loft(torso, [[.038,.166,.135,.014],[.068,.175,.136,.009],[.19,.162,.124,-.005],
       [.31,.185,.135,-.010],[.409,.203,.127,-.006],[.46,.184,.108],[.488,.102,.091]],palette.coat);
     loft(torso, [[.36,.197,.133,-.006],[.416,.207,.128,-.005],[.466,.165,.107],[.484,.105,.094]],palette.shoulder);
-    loft(torso, [[.469,.089,.086],[.519,.088,.084],[.549,.070,.067]],palette.cuff);
-    // Hood folded against the nape keeps the back view readable without a pack.
-    oval(torso,palette.coat,[0,.404,.085],[.147,.120,.069],[-.12,0,0]);
-    oval(head,palette.glove,[0,-.033,-.004],[.101,.115,.096]);
-    loft(head, [[-.018,.112,.108],[.016,.119,.120],[.077,.121,.131,.005],
-      [.124,.106,.115,.011],[.154,.073,.080,.013],[.164,.036,.042,.012]],palette.shell);
-    loft(head, [[.019,.119,.123,.005],[.046,.121,.125,.005]],palette.strap);
-    oval(head,palette.cuff,[0,.032,-.096],[.109,.056,.045]);
-    oval(head,palette.lens,[0,.031,-.110],[.103,.047,.037],null,1);
-    for(const side of [-1,1]){
-      oval(head,palette.strap,[side*.070,.139,.015],[.010,.008,.046],[.16,0,-side*.60]);
-      oval(head,palette.strap,[side*.068,.110,.087],[.009,.009,.027],[-.60,0,-side*.53]);
-      oval(torso,palette.cuff,[side*.138,.284,.092],[.012,.120,.012],[.04,0,-side*.12]);
-      oval(torso,palette.trim,[side*.139,.291,.104],[.010,.022,.006],[0,0,-side*.12]);
+    if(street){
+      loft(torso, [[.019,.168,.133,.017],[.047,.170,.136,.014]],palette.cuff);
+      loft(torso, [[.47,.093,.088],[.492,.086,.083]],palette.cuff);
+      loft(torso, [[.481,.073,.075],[.549,.067,.066]],palette.glove);
+    }else{
+      loft(torso, [[.469,.089,.086],[.519,.088,.084],[.549,.070,.067]],palette.cuff);
+      oval(torso,palette.coat,[0,.404,.085],[.147,.120,.069],[-.12,0,0]);
     }
-    oval(head,palette.cuff,[0,.098,-.119],[.044,.027,.025]);
-    oval(head,0xd6e4df,[0,.099,-.141],[.028,.018,.006],null,1);
+    if(winter){
+      oval(head,palette.glove,[0,-.033,-.004],[.101,.115,.096]);
+      loft(head, [[-.018,.112,.108],[.016,.119,.120],[.077,.121,.131,.005],
+        [.124,.106,.115,.011],[.154,.073,.080,.013],[.164,.036,.042,.012]],palette.shell);
+      loft(head, [[.019,.119,.123,.005],[.046,.121,.125,.005]],palette.strap);
+      oval(head,palette.cuff,[0,.032,-.096],[.109,.056,.045]);
+      oval(head,palette.lens,[0,.031,-.110],[.103,.047,.037],null,1);
+      for(const side of [-1,1]){
+        oval(head,palette.strap,[side*.070,.139,.015],[.010,.008,.046],[.16,0,-side*.60]);
+        oval(head,palette.strap,[side*.068,.110,.087],[.009,.009,.027],[-.60,0,-side*.53]);
+        oval(torso,palette.cuff,[side*.138,.284,.092],[.012,.120,.012],[.04,0,-side*.12]);
+        oval(torso,palette.trim,[side*.139,.291,.104],[.010,.022,.006],[0,0,-side*.12]);
+      }
+      oval(head,palette.cuff,[0,.098,-.119],[.044,.027,.025]);
+      oval(head,0xd6e4df,[0,.099,-.141],[.028,.018,.006],null,1);
+    }
 
     for (const s of [-1, 1]) {
       const prefix = s < 0 ? 'left ' : 'right ';
       const board = bone(prefix+'ski and boot'), thigh = bone(prefix+'thigh'), shin = bone(prefix+'shin');
       const arm = bone(prefix+'upper arm'), forearm = bone(prefix+'forearm'), pole = bone(prefix+'pole');
-      ski(board);
+      if(winter)ski(board);
       loft(thigh, [[-.026,.080,.080],[.044,.098,.100],[.130,.094,.096],
         [.275,.076,.082],[.392,.074,.078],[.439,.064,.065]],palette.trousers);
       loft(shin, [[-.020,.065,.072],[.044,.076,.082],[.161,.072,.075],[.300,.058,.063],
         [.404,.063,.066],[.438,.060,.059]],palette.knee);
       loft(arm, [[-.024,.068,.070],[.012,.080,.077],[.088,.078,.075],[.208,.060,.058],[.289,.054,.055]],palette.coat);
-      loft(forearm, [[-.014,.054,.056],[.054,.060,.061],[.190,.047,.051],[.248,.042,.044]],palette.coat);
+      loft(forearm, [[-.014,.054,.056],[.054,.060,.061],[.190,.047,.051],[.248,.042,.044]],street?palette.glove:palette.coat);
+      if(street)loft(arm,[[.202,.067,.066],[.232,.067,.066],[.247,.064,.062]],palette.shoulder);
       oval(forearm,palette.glove,[0,.262,0],[.048,.067,.048]);
-      loft(pole, [[0,.014,.014],[.100,.013,.013],[.125,.005,.005],[.990,.004,.004],
+      if(winter)loft(pole, [[0,.014,.014],[.100,.013,.013],[.125,.005,.005],[.990,.004,.004],
         [1.012,.020,.020],[1.020,.026,.026],[1.027,.004,.004],[1.077,.002,.002]],palette.pole);
       sides.push({s, board, thigh, shin, arm, forearm, pole});
     }
@@ -195,8 +256,13 @@
 
     const up = V(0,1,0), normal = V(), forward = V(), right = V(), back = V();
     const hip = V(), ankle = V(), knee = V(), shoulder = V(), hand = V(), elbow = V();
-    const chord = V(), bend = V(), axis = V(), tmp = V(), hint = V();
+    const chord = V(), bend = V(), axis = V(), tmp = V(), hint = V(), poleAim=V();
+    const tumble=fallPose(T);
+    const contacts=[[torso,.13],[head,.13]];
+    for(const leg of sides)contacts.push([leg.shin,.07],[leg.forearm,.061],[leg.pole,.045]);
     let lastX=NaN,lastZ=NaN,previousVy=0,wasGrounded=true,shock=0,shockRate=0;
+    let poling=0,tuck=0,check=0,twist=0,cycle=0,clock=0;
+    let lastEdge=0,armedEdge=0,plantSide=0,plantAge=1,lastHeading=0;
     function aim(b, from, to, length) {
       axis.subVectors(to,from);
       const distance = axis.length();
@@ -221,7 +287,11 @@
       const reset = !Number.isFinite(lastX) || Math.hypot(p.x-lastX,p.z-lastZ)>8;
       // The legs absorb changes in vertical travel. This spring only moves the skeleton.
       const step=clamp(dt,0,1/24),vy=state.velocity.y;
-      if(reset){shock=shockRate=0;previousVy=vy;wasGrounded=grounded;}
+      if(reset){
+        shock=shockRate=poling=tuck=check=twist=cycle=clock=0;
+        previousVy=vy;wasGrounded=grounded;tumble.reset();
+        lastEdge=state.edge||0;armedEdge=0;plantSide=0;plantAge=1;lastHeading=h;
+      }
       let target=0;
       if(grounded&&step>.0001){
         const verticalAcceleration=(vy-previousVy)/step;
@@ -248,42 +318,93 @@
       }
       back.copy(forward).negate();
       root.quaternion.setFromRotationMatrix(basis.makeBasis(right,up,back));
+      const down=tumble.apply(root,state,dt);
       const lean = clamp(state.lean || 0,-1.2,1.2), fore = clamp(state.fore || 0,-1,1);
       const grab = clamp(state.grab || 0,0,1);
+      const speed=state.speed??Math.hypot(state.velocity.x,state.velocity.y,state.velocity.z);
+      const kmh=speed*3.6,edge=state.edge??lean;
+      const push=state.pushHeld??(fore>.45);
+      const braking=state.brakeHeld??((state.speedCheck||0)>.3);
+      const active=grounded&&!braking&&push&&down<.02;
+      poling=damp(poling,active&&kmh<28?1:0,9,dt);
+      tuck=damp(tuck,active&&kmh>55?1:0,7,dt);
+      check=damp(check,grounded&&braking?smooth(0,.83,state.speedCheck||0):0,13,dt);
+      // Archived traces contain headings rather than angular velocity.
+      const turn=state.spinRate??(Math.atan2(Math.sin(h-lastHeading),Math.cos(h-lastHeading))/Math.max(.001,dt));
+      lastHeading=h;
+      twist=damp(twist,grounded?0:.39*clamp(turn/3.1,-1,1),10,dt);
+      cycle=(cycle+dt*(.93+.32*clamp(kmh/28,0,1))*poling)%1;
+      clock=(clock+dt)%4096;
+      const returning=cycle>=.57,stroke=returning?1-smooth(.57,1,cycle):smooth(0,.57,cycle);
+      const swing=returning?Math.sin(Math.PI*(cycle-.57)/.43):0;
+      const pushDown=poling*Math.sin(Math.PI*stroke)*(returning?.15:1);
+      // Arm the old edge before looking for a fast zero crossing. A single turn
+      // from neutral, or a slow traverse, should not produce a planting loop.
+      if(grounded&&Math.abs(edge)>.19&&!armedEdge)armedEdge=Math.sign(edge);
+      if(grounded&&armedEdge&&edge*armedEdge<=0&&lastEdge*armedEdge>0){
+        if(Math.abs(edge-lastEdge)>dt*1.1&&speed>3&&!braking){
+          plantSide=-armedEdge;plantAge=0;
+        }
+        armedEdge=0;
+      }
+      if(!grounded)armedEdge=0;
+      lastEdge=edge;plantAge+=dt;
+      const plant=smooth(0,.07,plantAge)*(1-smooth(.14,.34,plantAge))*(grounded?1:0);
+      const chatter=grounded?smooth(50,96,kmh)*(1-down):0;
+      const tremor=chatter*Math.sin(clock*61)*.006;
       const comp = Math.max(clamp((state.compression||0)+shock,0,1),.9*grab);
-      const fall = clamp(state.stumble || 0,0,1);
+      const fall = Math.min(.26,state.stumble||0)*(1-down);
       const fallSide = Math.sign(lean || state.spinRate || 1), leanFrac = Math.sin(lean);
+      const brakeSide=state.brakeSide||1;
+      const downhillAcross=n.x*Math.cos(h)+n.z*Math.sin(h);
+      const uphill=Math.abs(downhillAcross)>.03?-Math.sign(downhillAcross):brakeSide;
       const hipBank=grounded?lean*.24:lean*.11;
-      const pelvisY = .911-.220*comp-.175*grab-.269*fall-.071*leanFrac*leanFrac;
-      torso.position.set(.25*leanFrac+fallSide*.245*fall-.052*grab,pelvisY,.023+.090*comp-.085*fore+.095*grab+.085*fall);
-      torso.rotation.set(-.18-.25*comp-.16*fore-.32*grab,.08*leanFrac,-.39*lean-.70*fall*fallSide+.25*grab,'YXZ');
+      const pelvisY = .911-.220*comp-.175*grab-.269*fall-.071*leanFrac*leanFrac
+        -.226*tuck-.060*pushDown-.093*check-.18*down+tremor;
+      torso.position.set(.25*leanFrac+fallSide*.245*fall-.052*grab+.14*uphill*check,
+        pelvisY,.023+.090*comp-.085*fore+.095*grab+.085*fall+.17*tuck+.065*down);
+      torso.rotation.set(-.18-.25*comp-.16*fore-.32*grab-.84*tuck-.25*pushDown-.26*down,
+        .08*leanFrac-.58*twist+.46*brakeSide*check,-.39*lean-.70*fall*fallSide+.25*grab-.32*uphill*check,'YXZ');
       head.position.set(0,.623,-.010).applyQuaternion(torso.quaternion).add(torso.position);
-      head.quaternion.copy(torso.quaternion).multiply(rotation.setFromAxisAngle(X,.12+.13*comp+.07*fore+.14*grab));
-      const vel = state.velocity;
-      const speed = Math.hypot(vel.x,vel.y,vel.z);
+      head.quaternion.copy(torso.quaternion).multiply(rotation.setFromAxisAngle(X,.12+.13*comp+.07*fore+.14*grab+.75*tuck+.12*pushDown));
+      head.rotateY(-.08*twist);
       for (const {s,board,thigh,shin,arm,forearm,pole} of sides) {
         const outer = -s*leanFrac;
         const grabbedSki = !grounded && s < 0;
-        board.position.set(s*(.139+.024*comp+.051*fall),.007+.057*Math.abs(Math.sin(.84*lean))+(grabbedSki ? .265*grab : 0),
-          s*.046*leanFrac+.025*fall*s);
-        board.rotation.set(grabbedSki ? -.13*grab : 0,s*(.014+.21*fall),-.84*lean,'YXZ');
+        board.position.set(s*(.139+.024*comp+.051*fall+.07*check),.007+.057*Math.abs(Math.sin(.84*lean))+(grabbedSki ? .265*grab : 0),
+          s*.046*leanFrac+.025*fall*s+.052*s*check);
+        board.rotation.set(grabbedSki ? -.13*grab : 0,.42*twist-.16*brakeSide*check+s*(.014+.21*fall+.11*down),
+          -.84*lean-.37*uphill*check,'YXZ');
         ankle.set(0,.185,.028).applyQuaternion(board.quaternion).add(board.position);
         hip.copy(torso.position);hip.x+=s*.093*Math.cos(hipBank);hip.y+=.021*outer-s*.093*Math.sin(hipBank);
-        hint.set(s*.12+.13*leanFrac,0,-1);
+        hip.z-=s*.093*Math.sin(.42*twist);
+        hint.set(s*.12+.13*leanFrac+s*.034*chatter*Math.sin(clock*77+s),0,-1);
         joint(hip,ankle,hint,.427,.436,knee);
         aim(thigh,hip,knee,.427); aim(shin,knee,ankle,.436);
         shoulder.set(s*.184,.401,-.011).applyQuaternion(torso.quaternion).add(torso.position);
-        hand.set(s*(.338+.070*Math.abs(leanFrac)+.108*fall)+leanFrac*.16,torso.position.y+.013+.052*outer-.050*comp,
+        hand.set(s*(.338+.070*Math.abs(leanFrac)+.108*fall+.17*check)+leanFrac*.16,torso.position.y+.013+.052*outer-.050*comp+.13*check,
           -.259-.11*comp-.053*fore+.08*outer);
+        const poleZ=-.24+.98*stroke+.16*swing;
+        const poleY=-Math.sqrt(Math.max(0,1-.09*.09-poleZ*poleZ));
+        hand.lerp(tmp.set(s*.29,-poleY*1.077+.014+.18*swing,-.395+.58*stroke),poling);
+        hand.lerp(tmp.set(s*.135,pelvisY+.083,-.467),tuck);
+        const tap=plantSide===s?plant:0;
+        hand.lerp(tmp.set(s*.32,1.004,-.439),tap);
+        hand.y+=tremor+chatter*.004*Math.sin(clock*83+s);
         if (s<0 && grab>0) {
           tmp.set(-.064,.032,-.055).applyQuaternion(board.quaternion).add(board.position);
           hand.lerp(tmp,grab);
         }
-        hint.set(s*.72,-.25,.78);
+        hand.lerp(tmp.set(s*.24,pelvisY+.16,-.22),down*.68);
+        hint.set(s*(.72-.53*tuck),-.25-.72*tuck,.78-.39*tuck);
         joint(shoulder,hand,hint,.284,.264,elbow);
         aim(arm,shoulder,elbow,.284); aim(forearm,elbow,hand,.264);
         pole.position.copy(hand);
         axis.set(s*(.14+.16*fall),-.80+.18*comp+.38*grab,.32+.30*Math.min(1,speed/20)+.22*grab).normalize();
+        axis.lerp(poleAim.set(s*.09,poleY,poleZ),poling);
+        axis.lerp(poleAim.set(s*.038,-.045,1).normalize(),tuck);
+        axis.lerp(poleAim.set(s*.08,-.93,-.36).normalize(),tap);
+        axis.lerp(poleAim.set(s*.15,-.23,.96).normalize(),down*.8).normalize();
         // Let the tip trail along the snow as the inside hand drops into a turn.
         const lowest = clamp((.012-hand.y)/1.077,-1,0);
         if (grounded && axis.y < lowest) {
@@ -292,9 +413,10 @@
         }
         pole.quaternion.setFromUnitVectors(Y,axis);
       }
+      if(down>0)tumble.ground(root,state,normal,contacts);
     }
     return {root,update,headAnchor:head,lampMount,mouthAnchor,reset(){lastX=NaN;},
       setAtmosphere(info){reflectedSky.value.set(info.id==='aurora'?0x446074:info.id==='sunset'?0xdec8a6:0xb6c8d9);}};
   }
-  scope.ValleySkier = {create};
+  scope.ValleySkier = {create,fallPose};
 })(globalThis);

@@ -1,0 +1,1173 @@
+{
+  "phase": 5,
+  "measurement": "Measured from local release files with the public game entry, before publishing.",
+  "measuredAt": "2026-12-10T12:54:59.277Z",
+  "device": "MacBook Air, Apple M5, 16 GB",
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+  "agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "devicePixelRatio": 1,
+  "headless": true,
+  "warmupSeconds": 2.5,
+  "method": "One fresh page per gear and sky on the native WebGL Metal backend. Normal game entry and adaptive resolution. The desktop Chrome tab receives a real pointer gesture for Web Audio and keyboard inputs. Ski from the high ridge across the first table with a grab; pedal a full-suspension bike down the dirt trail, pump at the wood lip and whip in flight; push a skateboard through the town, ollie, kickflip and grind the curved yard rail. After warmup record 20 s of real requestAnimationFrame intervals and count completed game scene renders. All nine runs use the chase camera.",
+  "runs": [
+    {
+      "gear": "ski",
+      "preset": "sunset",
+      "slowFrames": [],
+      "seconds": 20.016,
+      "frames": 1201,
+      "drawn": 1201,
+      "fps": 60,
+      "p95ms": 16.7,
+      "p99ms": 16.8,
+      "worstMs": 16.8,
+      "over33ms": 0,
+      "minBufferWidth": 1267,
+      "maxBufferWidth": 1440,
+      "minBufferHeight": 792,
+      "maxBufferHeight": 900,
+      "maxDrawCalls": 122,
+      "maxTriangles": 433867,
+      "maintainedGear": true,
+      "audioRunningThroughout": true,
+      "landings": 1,
+      "airborneFrames": 198,
+      "maxCharge": 1,
+      "maxGrab": 0.963,
+      "maxSuspension": 0,
+      "maxWhipRad": 0,
+      "maxFlipRad": 0,
+      "maxRailMeters": 0,
+      "namedTricks": [],
+      "topSpeedKmh": 103.9,
+      "distanceM": 385.3,
+      "start": {
+        "x": 0,
+        "y": 457.18,
+        "z": 811.77
+      },
+      "end": {
+        "x": 0,
+        "y": 337.42,
+        "z": 457.14
+      },
+      "surfaces": [
+        "groomed"
+      ],
+      "trace": [
+        {
+          "seconds": 0,
+          "x": 0,
+          "y": 457.18,
+          "z": 811.77,
+          "kmh": 19.9,
+          "surface": "groomed"
+        },
+        {
+          "seconds": 5,
+          "x": 0,
+          "y": 443.52,
+          "z": 762.47,
+          "kmh": 53.8,
+          "surface": "groomed"
+        },
+        {
+          "seconds": 10,
+          "x": 0,
+          "y": 420.51,
+          "z": 671.57,
+          "kmh": 71.3,
+          "surface": "groomed"
+        },
+        {
+          "seconds": 15,
+          "x": 0,
+          "y": 389.91,
+          "z": 588.02,
+          "kmh": 92.8,
+          "surface": "groomed"
+        },
+        {
+          "seconds": 20,
+          "x": 0,
+          "y": 337.42,
+          "z": 457.14,
+          "kmh": 103.9,
+          "surface": "groomed"
+        }
+      ],
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+    },
+    {
+      "gear": "ski",
+      "preset": "overcast",
+      "slowFrames": [],
+      "seconds": 20.016,
+      "frames": 1201,
+      "drawn": 1201,
+      "fps": 60,
+      "p95ms": 16.7,
+      "p99ms": 16.8,
+      "worstMs": 16.8,
+      "over33ms": 0,
+      "minBufferWidth": 1440,
+      "maxBufferWidth": 1440,
+      "minBufferHeight": 900,
+      "maxBufferHeight": 900,
+      "maxDrawCalls": 123,
+      "maxTriangles": 433867,
+      "maintainedGear": true,
+      "audioRunningThroughout": true,
+      "landings": 1,
+      "airborneFrames": 198,
+      "maxCharge": 1,
+      "maxGrab": 0.963,
+      "maxSuspension": 0,
+      "maxWhipRad": 0,
+      "maxFlipRad": 0,
+      "maxRailMeters": 0,
+      "namedTricks": [],
+      "topSpeedKmh": 103.9,
+      "distanceM": 381.4,
+      "start": {
+        "x": 0,
+        "y": 457.38,
+        "z": 812.65
+      },
+      "end": {
+        "x": 0,
+        "y": 338.99,
+        "z": 461.69
+      },
+      "surfaces": [
+        "groomed"
+      ],
+      "trace": [
+        {
+          "seconds": 0,
+          "x": 0,
+          "y": 457.38,
+          "z": 812.65,
+          "kmh": 18.8,
+          "surface": "groomed"
+        },
+        {
+          "seconds": 5,
+          "x": 0,
+          "y": 444.26,
+          "z": 764.82,
+          "kmh": 52.6,
+          "surface": "groomed"
+        },
+        {
+          "seconds": 10,
+          "x": 0,
+          "y": 419.78,
+          "z": 674.85,
+          "kmh": 73.7,
+          "surface": "groomed"
+        },
+        {
+          "seconds": 15,
+          "x": 0,
+          "y": 391.68,
+          "z": 591.91,
+          "kmh": 91.8,
+          "surface": "groomed"
+        },
+        {
+          "seconds": 20,
+          "x": 0,
+          "y": 338.99,
+          "z": 461.69,
+          "kmh": 103.9,
+          "surface": "groomed"
+        }
+      ],
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+    },
+    {
+      "gear": "ski",
+      "preset": "aurora",
+      "slowFrames": [
+        {
+          "atSec": 1.75,
+          "gapMs": 83.4,
+          "x": 0,
+          "y": 452.61,
+          "z": 793.58,
+          "speedKmh": 36,
+          "gear": "ski",
+          "surface": "groomed",
+          "air": false,
+          "rail": false,
+          "bufferWidth": 1440
+        },
+        {
+          "atSec": 1.883,
+          "gapMs": 50,
+          "x": 0,
+          "y": 452.26,
+          "z": 792.28,
+          "speedKmh": 36.9,
+          "gear": "ski",
+          "surface": "groomed",
+          "air": false,
+          "rail": false,
+          "bufferWidth": 1440
+        },
+        {
+          "atSec": 2.35,
+          "gapMs": 33.4,
+          "x": 0,
+          "y": 450.95,
+          "z": 787.46,
+          "speedKmh": 40.1,
+          "gear": "ski",
+          "surface": "groomed",
+          "air": false,
+          "rail": false,
+          "bufferWidth": 1440
+        },
+        {
+          "atSec": 2.467,
+          "gapMs": 50,
+          "x": 0,
+          "y": 450.6,
+          "z": 786.19,
+          "speedKmh": 40.9,
+          "gear": "ski",
+          "surface": "groomed",
+          "air": false,
+          "rail": false,
+          "bufferWidth": 1440
+        },
+        {
+          "atSec": 2.783,
+          "gapMs": 316.6,
+          "x": 0,
+          "y": 450.13,
+          "z": 784.53,
+          "speedKmh": 41.9,
+          "gear": "ski",
+          "surface": "groomed",
+          "air": false,
+          "rail": false,
+          "bufferWidth": 1440
+        },
+        {
+          "atSec": 3.15,
+          "gapMs": 366.7,
+          "x": 0,
+          "y": 449.65,
+          "z": 782.83,
+          "speedKmh": 42.9,
+          "gear": "ski",
+          "surface": "groomed",
+          "air": false,
+          "rail": false,
+          "bufferWidth": 1440
+        },
+        {
+          "atSec": 3.216,
+          "gapMs": 49.9,
+          "x": 0,
+          "y": 449.43,
+          "z": 782.06,
+          "speedKmh": 43.4,
+          "gear": "ski",
+          "surface": "groomed",
+          "air": false,
+          "rail": false,
+          "bufferWidth": 1440
+        },
+        {
+          "atSec": 4.05,
+          "gapMs": 33.4,
+          "x": 0,
+          "y": 446.41,
+          "z": 771.79,
+          "speedKmh": 49.1,
+          "gear": "ski",
+          "surface": "groomed",
+          "air": false,
+          "rail": false,
+          "bufferWidth": 1440
+        },
+        {
+          "atSec": 6.3,
+          "gapMs": 66.7,
+          "x": 0,
+          "y": 435.35,
+          "z": 738.07,
+          "speedKmh": 64.4,
+          "gear": "ski",
+          "surface": "groomed",
+          "air": false,
+          "rail": false,
+          "bufferWidth": 1440
+        },
+        {
+          "atSec": 6.8,
+          "gapMs": 216.7,
+          "x": 0,
+          "y": 432.76,
+          "z": 730.58,
+          "speedKmh": 67.2,
+          "gear": "ski",
+          "surface": "groomed",
+          "air": false,
+          "rail": false,
+          "bufferWidth": 1440
+        },
+        {
+          "atSec": 10.816,
+          "gapMs": 66.6,
+          "x": 0,
+          "y": 427.91,
+          "z": 655.37,
+          "speedKmh": 55.6,
+          "gear": "ski",
+          "surface": "groomed",
+          "air": true,
+          "rail": false,
+          "bufferWidth": 1440
+        }
+      ],
+      "seconds": 20.016,
+      "frames": 1129,
+      "drawn": 1129,
+      "fps": 56.41,
+      "p95ms": 16.8,
+      "p99ms": 33.3,
+      "worstMs": 366.7,
+      "over33ms": 11,
+      "minBufferWidth": 1440,
+      "maxBufferWidth": 1440,
+      "minBufferHeight": 900,
+      "maxBufferHeight": 900,
+      "maxDrawCalls": 123,
+      "maxTriangles": 433963,
+      "maintainedGear": true,
+      "audioRunningThroughout": true,
+      "landings": 1,
+      "airborneFrames": 194,
+      "maxCharge": 1,
+      "maxGrab": 0.963,
+      "maxSuspension": 0,
+      "maxWhipRad": 0,
+      "maxFlipRad": 0,
+      "maxRailMeters": 0,
+      "namedTricks": [],
+      "topSpeedKmh": 103.9,
+      "distanceM": 387.3,
+      "start": {
+        "x": 0,
+        "y": 456.23,
+        "z": 807.79
+      },
+      "end": {
+        "x": 0,
+        "y": 335.46,
+        "z": 451.42
+      },
+      "surfaces": [
+        "groomed"
+      ],
+      "trace": [
+        {
+          "seconds": 0,
+          "x": 0,
+          "y": 456.23,
+          "z": 807.79,
+          "kmh": 24.3,
+          "surface": "groomed"
+        },
+        {
+          "seconds": 5,
+          "x": 0,
+          "y": 442.21,
+          "z": 758.36,
+          "kmh": 55.7,
+          "surface": "groomed"
+        },
+        {
+          "seconds": 10,
+          "x": 0,
+          "y": 422.06,
+          "z": 667.73,
+          "kmh": 67.3,
+          "surface": "groomed"
+        },
+        {
+          "seconds": 15,
+          "x": 0,
+          "y": 387.52,
+          "z": 583.11,
+          "kmh": 94.2,
+          "surface": "groomed"
+        },
+        {
+          "seconds": 20,
+          "x": 0,
+          "y": 335.46,
+          "z": 451.42,
+          "kmh": 103.9,
+          "surface": "groomed"
+        }
+      ],
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+    },
+    {
+      "gear": "bike",
+      "preset": "sunset",
+      "slowFrames": [
+        {
+          "atSec": 16.749,
+          "gapMs": 49.9,
+          "x": -16.69,
+          "y": 55.61,
+          "z": -522.36,
+          "speedKmh": 99.3,
+          "gear": "bike",
+          "surface": "dirt",
+          "air": false,
+          "rail": false,
+          "bufferWidth": 1440
+        },
+        {
+          "atSec": 17.066,
+          "gapMs": 316.7,
+          "x": -16.85,
+          "y": 54.84,
+          "z": -526.42,
+          "speedKmh": 99.2,
+          "gear": "bike",
+          "surface": "dirt",
+          "air": false,
+          "rail": false,
+          "bufferWidth": 1440
+        },
+        {
+          "atSec": 17.099,
+          "gapMs": 33.4,
+          "x": -16.88,
+          "y": 54.69,
+          "z": -527.33,
+          "speedKmh": 99.2,
+          "gear": "bike",
+          "surface": "dirt",
+          "air": false,
+          "rail": false,
+          "bufferWidth": 1440
+        }
+      ],
+      "seconds": 20.016,
+      "frames": 1179,
+      "drawn": 1179,
+      "fps": 58.9,
+      "p95ms": 16.8,
+      "p99ms": 16.8,
+      "worstMs": 316.7,
+      "over33ms": 3,
+      "minBufferWidth": 1440,
+      "maxBufferWidth": 1440,
+      "minBufferHeight": 900,
+      "maxBufferHeight": 900,
+      "maxDrawCalls": 70,
+      "maxTriangles": 491783,
+      "maintainedGear": true,
+      "audioRunningThroughout": true,
+      "landings": 3,
+      "airborneFrames": 181,
+      "maxCharge": 1,
+      "maxGrab": 0.984,
+      "maxSuspension": 0.881,
+      "maxWhipRad": 0.984,
+      "maxFlipRad": 0,
+      "maxRailMeters": 0,
+      "namedTricks": [
+        "Whip 甩尾"
+      ],
+      "topSpeedKmh": 99.3,
+      "distanceM": 431.2,
+      "start": {
+        "x": -5.21,
+        "y": 138.34,
+        "z": -189.06
+      },
+      "end": {
+        "x": -19.46,
+        "y": 39.84,
+        "z": -604.57
+      },
+      "surfaces": [
+        "dirt"
+      ],
+      "trace": [
+        {
+          "seconds": 0,
+          "x": -5.21,
+          "y": 138.34,
+          "z": -189.06,
+          "kmh": 23,
+          "surface": "dirt"
+        },
+        {
+          "seconds": 5,
+          "x": -7.13,
+          "y": 128.01,
+          "z": -257.48,
+          "kmh": 58.8,
+          "surface": "dirt"
+        },
+        {
+          "seconds": 10,
+          "x": -10.16,
+          "y": 96.18,
+          "z": -351.42,
+          "kmh": 86.1,
+          "surface": "dirt"
+        },
+        {
+          "seconds": 15,
+          "x": -14.94,
+          "y": 65.71,
+          "z": -475.82,
+          "kmh": 98.5,
+          "surface": "dirt"
+        },
+        {
+          "seconds": 20,
+          "x": -19.46,
+          "y": 39.84,
+          "z": -604.57,
+          "kmh": 96.9,
+          "surface": "dirt"
+        }
+      ],
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+    },
+    {
+      "gear": "bike",
+      "preset": "overcast",
+      "slowFrames": [],
+      "seconds": 20.016,
+      "frames": 1201,
+      "drawn": 1201,
+      "fps": 60,
+      "p95ms": 16.7,
+      "p99ms": 16.8,
+      "worstMs": 16.8,
+      "over33ms": 0,
+      "minBufferWidth": 1440,
+      "maxBufferWidth": 1440,
+      "minBufferHeight": 900,
+      "maxBufferHeight": 900,
+      "maxDrawCalls": 71,
+      "maxTriangles": 492855,
+      "maintainedGear": true,
+      "audioRunningThroughout": true,
+      "landings": 3,
+      "airborneFrames": 178,
+      "maxCharge": 1,
+      "maxGrab": 0.984,
+      "maxSuspension": 0.881,
+      "maxWhipRad": 0.984,
+      "maxFlipRad": 0,
+      "maxRailMeters": 0,
+      "namedTricks": [
+        "Whip 甩尾"
+      ],
+      "topSpeedKmh": 99.3,
+      "distanceM": 436,
+      "start": {
+        "x": -5.21,
+        "y": 138.36,
+        "z": -188.95
+      },
+      "end": {
+        "x": -19.6,
+        "y": 38.82,
+        "z": -609.31
+      },
+      "surfaces": [
+        "dirt"
+      ],
+      "trace": [
+        {
+          "seconds": 0,
+          "x": -5.21,
+          "y": 138.36,
+          "z": -188.95,
+          "kmh": 22.9,
+          "surface": "dirt"
+        },
+        {
+          "seconds": 5,
+          "x": -7.13,
+          "y": 127.91,
+          "z": -257.39,
+          "kmh": 59,
+          "surface": "dirt"
+        },
+        {
+          "seconds": 10,
+          "x": -10.16,
+          "y": 96.13,
+          "z": -351.61,
+          "kmh": 86.3,
+          "surface": "dirt"
+        },
+        {
+          "seconds": 15,
+          "x": -14.94,
+          "y": 65.63,
+          "z": -476.13,
+          "kmh": 98.5,
+          "surface": "dirt"
+        },
+        {
+          "seconds": 20,
+          "x": -19.6,
+          "y": 38.82,
+          "z": -609.31,
+          "kmh": 97.1,
+          "surface": "dirt"
+        }
+      ],
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+    },
+    {
+      "gear": "bike",
+      "preset": "aurora",
+      "slowFrames": [
+        {
+          "atSec": 7.383,
+          "gapMs": 66.7,
+          "x": -8.37,
+          "y": 112.36,
+          "z": -295.93,
+          "speedKmh": 68.9,
+          "gear": "bike",
+          "surface": "dirt",
+          "air": false,
+          "rail": false,
+          "bufferWidth": 1440
+        },
+        {
+          "atSec": 7.516,
+          "gapMs": 99.9,
+          "x": -8.44,
+          "y": 111.68,
+          "z": -298.41,
+          "speedKmh": 69.8,
+          "gear": "bike",
+          "surface": "dirt",
+          "air": false,
+          "rail": false,
+          "bufferWidth": 1440
+        },
+        {
+          "atSec": 7.75,
+          "gapMs": 83.4,
+          "x": -8.58,
+          "y": 110.44,
+          "z": -302.82,
+          "speedKmh": 71.6,
+          "gear": "bike",
+          "surface": "dirt",
+          "air": false,
+          "rail": false,
+          "bufferWidth": 1440
+        },
+        {
+          "atSec": 7.833,
+          "gapMs": 66.6,
+          "x": -8.62,
+          "y": 109.97,
+          "z": -304.41,
+          "speedKmh": 72.2,
+          "gear": "bike",
+          "surface": "dirt",
+          "air": false,
+          "rail": false,
+          "bufferWidth": 1440
+        },
+        {
+          "atSec": 8.5,
+          "gapMs": 66.7,
+          "x": -9.03,
+          "y": 105.98,
+          "z": -317.66,
+          "speedKmh": 77.1,
+          "gear": "bike",
+          "surface": "dirt",
+          "air": false,
+          "rail": false,
+          "bufferWidth": 1440
+        }
+      ],
+      "seconds": 20.016,
+      "frames": 1177,
+      "drawn": 1177,
+      "fps": 58.8,
+      "p95ms": 16.8,
+      "p99ms": 16.8,
+      "worstMs": 99.9,
+      "over33ms": 5,
+      "minBufferWidth": 1440,
+      "maxBufferWidth": 1440,
+      "minBufferHeight": 900,
+      "maxBufferHeight": 900,
+      "maxDrawCalls": 71,
+      "maxTriangles": 491863,
+      "maintainedGear": true,
+      "audioRunningThroughout": true,
+      "landings": 3,
+      "airborneFrames": 179,
+      "maxCharge": 1,
+      "maxGrab": 0.984,
+      "maxSuspension": 0.88,
+      "maxWhipRad": 0.984,
+      "maxFlipRad": 0,
+      "maxRailMeters": 0,
+      "namedTricks": [
+        "Whip 甩尾"
+      ],
+      "topSpeedKmh": 99.3,
+      "distanceM": 435.4,
+      "start": {
+        "x": -5.21,
+        "y": 138.42,
+        "z": -188.75
+      },
+      "end": {
+        "x": -19.56,
+        "y": 39,
+        "z": -608.39
+      },
+      "surfaces": [
+        "dirt"
+      ],
+      "trace": [
+        {
+          "seconds": 0,
+          "x": -5.21,
+          "y": 138.42,
+          "z": -188.75,
+          "kmh": 22.7,
+          "surface": "dirt"
+        },
+        {
+          "seconds": 5,
+          "x": -7.11,
+          "y": 128.04,
+          "z": -256.95,
+          "kmh": 58.9,
+          "surface": "dirt"
+        },
+        {
+          "seconds": 10,
+          "x": -10.12,
+          "y": 96.36,
+          "z": -350.76,
+          "kmh": 86,
+          "surface": "dirt"
+        },
+        {
+          "seconds": 15,
+          "x": -14.89,
+          "y": 65.92,
+          "z": -475.07,
+          "kmh": 98.4,
+          "surface": "dirt"
+        },
+        {
+          "seconds": 20,
+          "x": -19.56,
+          "y": 39,
+          "z": -608.39,
+          "kmh": 97,
+          "surface": "dirt"
+        }
+      ],
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+    },
+    {
+      "gear": "skate",
+      "preset": "sunset",
+      "slowFrames": [],
+      "seconds": 20.016,
+      "frames": 1201,
+      "drawn": 1201,
+      "fps": 60,
+      "p95ms": 16.8,
+      "p99ms": 16.8,
+      "worstMs": 16.8,
+      "over33ms": 0,
+      "minBufferWidth": 1440,
+      "maxBufferWidth": 1440,
+      "minBufferHeight": 900,
+      "maxBufferHeight": 900,
+      "maxDrawCalls": 45,
+      "maxTriangles": 241127,
+      "maintainedGear": true,
+      "audioRunningThroughout": true,
+      "landings": 2,
+      "airborneFrames": 73,
+      "maxCharge": 1,
+      "maxGrab": 0,
+      "maxSuspension": 0.65,
+      "maxWhipRad": 0,
+      "maxFlipRad": 6.283,
+      "maxRailMeters": 10.9,
+      "namedTricks": [
+        "Kickflip 翻板"
+      ],
+      "topSpeedKmh": 38.7,
+      "distanceM": 138.6,
+      "start": {
+        "x": 8,
+        "y": 23.57,
+        "z": -706
+      },
+      "end": {
+        "x": 12.82,
+        "y": 22.45,
+        "z": -843.72
+      },
+      "surfaces": [
+        "concrete"
+      ],
+      "trace": [
+        {
+          "seconds": 0,
+          "x": 8,
+          "y": 23.57,
+          "z": -706,
+          "kmh": 0,
+          "surface": "concrete"
+        },
+        {
+          "seconds": 5,
+          "x": 7.99,
+          "y": 23.9,
+          "z": -725.86,
+          "kmh": 19.1,
+          "surface": "concrete"
+        },
+        {
+          "seconds": 10,
+          "x": 8.7,
+          "y": 23.17,
+          "z": -753.63,
+          "kmh": 26.5,
+          "surface": "concrete"
+        },
+        {
+          "seconds": 15,
+          "x": 10.66,
+          "y": 22.83,
+          "z": -796.51,
+          "kmh": 34.4,
+          "surface": "concrete"
+        },
+        {
+          "seconds": 20,
+          "x": 12.82,
+          "y": 22.45,
+          "z": -843.72,
+          "kmh": 38.6,
+          "surface": "concrete"
+        }
+      ],
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+    },
+    {
+      "gear": "skate",
+      "preset": "overcast",
+      "slowFrames": [],
+      "seconds": 20.016,
+      "frames": 1201,
+      "drawn": 1201,
+      "fps": 60,
+      "p95ms": 16.7,
+      "p99ms": 16.8,
+      "worstMs": 16.8,
+      "over33ms": 0,
+      "minBufferWidth": 1440,
+      "maxBufferWidth": 1440,
+      "minBufferHeight": 900,
+      "maxBufferHeight": 900,
+      "maxDrawCalls": 46,
+      "maxTriangles": 241127,
+      "maintainedGear": true,
+      "audioRunningThroughout": true,
+      "landings": 2,
+      "airborneFrames": 73,
+      "maxCharge": 1,
+      "maxGrab": 0,
+      "maxSuspension": 0.65,
+      "maxWhipRad": 0,
+      "maxFlipRad": 6.283,
+      "maxRailMeters": 10.9,
+      "namedTricks": [
+        "Kickflip 翻板"
+      ],
+      "topSpeedKmh": 38.7,
+      "distanceM": 138.6,
+      "start": {
+        "x": 8,
+        "y": 23.57,
+        "z": -706
+      },
+      "end": {
+        "x": 12.82,
+        "y": 22.45,
+        "z": -843.72
+      },
+      "surfaces": [
+        "concrete"
+      ],
+      "trace": [
+        {
+          "seconds": 0,
+          "x": 8,
+          "y": 23.57,
+          "z": -706,
+          "kmh": 0,
+          "surface": "concrete"
+        },
+        {
+          "seconds": 5,
+          "x": 7.99,
+          "y": 23.9,
+          "z": -725.86,
+          "kmh": 19.1,
+          "surface": "concrete"
+        },
+        {
+          "seconds": 10,
+          "x": 8.7,
+          "y": 23.17,
+          "z": -753.63,
+          "kmh": 26.5,
+          "surface": "concrete"
+        },
+        {
+          "seconds": 15,
+          "x": 10.66,
+          "y": 22.83,
+          "z": -796.51,
+          "kmh": 34.4,
+          "surface": "concrete"
+        },
+        {
+          "seconds": 20,
+          "x": 12.82,
+          "y": 22.45,
+          "z": -843.72,
+          "kmh": 38.6,
+          "surface": "concrete"
+        }
+      ],
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+    },
+    {
+      "gear": "skate",
+      "preset": "aurora",
+      "slowFrames": [],
+      "seconds": 20.016,
+      "frames": 1201,
+      "drawn": 1201,
+      "fps": 60,
+      "p95ms": 16.7,
+      "p99ms": 16.8,
+      "worstMs": 16.8,
+      "over33ms": 0,
+      "minBufferWidth": 1440,
+      "maxBufferWidth": 1440,
+      "minBufferHeight": 900,
+      "maxBufferHeight": 900,
+      "maxDrawCalls": 46,
+      "maxTriangles": 241207,
+      "maintainedGear": true,
+      "audioRunningThroughout": true,
+      "landings": 2,
+      "airborneFrames": 73,
+      "maxCharge": 1,
+      "maxGrab": 0,
+      "maxSuspension": 0.65,
+      "maxWhipRad": 0,
+      "maxFlipRad": 6.283,
+      "maxRailMeters": 10.9,
+      "namedTricks": [
+        "Kickflip 翻板"
+      ],
+      "topSpeedKmh": 38.7,
+      "distanceM": 138.6,
+      "start": {
+        "x": 8,
+        "y": 23.57,
+        "z": -706
+      },
+      "end": {
+        "x": 12.82,
+        "y": 22.45,
+        "z": -843.73
+      },
+      "surfaces": [
+        "concrete"
+      ],
+      "trace": [
+        {
+          "seconds": 0,
+          "x": 8,
+          "y": 23.57,
+          "z": -706,
+          "kmh": 0,
+          "surface": "concrete"
+        },
+        {
+          "seconds": 5,
+          "x": 7.99,
+          "y": 23.9,
+          "z": -725.86,
+          "kmh": 19.1,
+          "surface": "concrete"
+        },
+        {
+          "seconds": 10,
+          "x": 8.7,
+          "y": 23.17,
+          "z": -753.63,
+          "kmh": 26.5,
+          "surface": "concrete"
+        },
+        {
+          "seconds": 15,
+          "x": 10.66,
+          "y": 22.83,
+          "z": -796.51,
+          "kmh": 34.4,
+          "surface": "concrete"
+        },
+        {
+          "seconds": 20,
+          "x": 12.82,
+          "y": 22.45,
+          "z": -843.73,
+          "kmh": 38.6,
+          "surface": "concrete"
+        }
+      ],
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+    }
+  ],
+  "repeats": [
+    {
+      "gear": "ski",
+      "preset": "aurora",
+      "slowFrames": [],
+      "seconds": 20.016,
+      "frames": 1201,
+      "drawn": 1201,
+      "fps": 60,
+      "p95ms": 16.8,
+      "p99ms": 16.8,
+      "worstMs": 16.8,
+      "over33ms": 0,
+      "minBufferWidth": 1267,
+      "maxBufferWidth": 1440,
+      "minBufferHeight": 792,
+      "maxBufferHeight": 900,
+      "maxDrawCalls": 123,
+      "maxTriangles": 433947,
+      "maintainedGear": true,
+      "audioRunningThroughout": true,
+      "landings": 1,
+      "airborneFrames": 198,
+      "maxCharge": 1,
+      "maxGrab": 0.957,
+      "maxSuspension": 0,
+      "maxWhipRad": 0,
+      "maxFlipRad": 0,
+      "maxRailMeters": 0,
+      "namedTricks": [],
+      "topSpeedKmh": 103.9,
+      "distanceM": 386.1,
+      "start": {
+        "x": 0,
+        "y": 457.13,
+        "z": 811.59
+      },
+      "end": {
+        "x": 0,
+        "y": 337.11,
+        "z": 456.23
+      },
+      "surfaces": [
+        "groomed"
+      ],
+      "trace": [
+        {
+          "seconds": 0,
+          "x": 0,
+          "y": 457.13,
+          "z": 811.59,
+          "kmh": 20.1,
+          "surface": "groomed"
+        },
+        {
+          "seconds": 5,
+          "x": 0,
+          "y": 443.37,
+          "z": 761.99,
+          "kmh": 54,
+          "surface": "groomed"
+        },
+        {
+          "seconds": 10,
+          "x": 0,
+          "y": 420.75,
+          "z": 670.95,
+          "kmh": 70.7,
+          "surface": "groomed"
+        },
+        {
+          "seconds": 15,
+          "x": 0,
+          "y": 389.54,
+          "z": 587.24,
+          "kmh": 93,
+          "surface": "groomed"
+        },
+        {
+          "seconds": 20,
+          "x": 0,
+          "y": 337.11,
+          "z": 456.23,
+          "kmh": 103.9,
+          "surface": "groomed"
+        }
+      ],
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+    }
+  ],
+  "retestSelection": "The lowest average FPS in the original 3 by 3 matrix, aurora skiing, was repeated with identical controls, warmup, route, duration and rendering settings. One retry was invalid because the real keyboard grab did not reach the same 0.8 pose-amplitude cutoff as the nine runs. Its measurements were excluded; the full original matrix and the subsequent qualifying repetition appear separately."
+}

@@ -206,7 +206,10 @@
       smooth(scrape.rate,.69+speed*.19+slip*.82,.075);
       smooth(scrape.pan,clamp(-lateral/Math.max(7,s.speed)*.45,-.4,.4),.10);
     }
-    return {unlock,update,reset,setMuted,suspend,resume,get muted(){return muted;},get unlocked(){return !!ctx;}};
+    function railTap(power){
+      if(ctx&&!paused&&!muted&&ctx.state==='running')clack(.19+.32*power,1.45+.20*power);
+    }
+    return {unlock,update,reset,setMuted,suspend,resume,railTap,get muted(){return muted;},get unlocked(){return !!ctx;}};
   }
   globalThis.ValleyAudio={create};
 })();

@@ -8,21 +8,6 @@
     frame:0xc0663c,cream:0xd8c9a6,gold:0xbd9a53,teal:0x355c59,grain:0xaa7951,
     shell:0xd6d7c9,skin:0xad795a,leather:0x484b43,grip:0x323937};
 
-  function removeWinterKit(mesh){
-    const geo=mesh.geometry,skin=geo.attributes.skinIndex,bones=mesh.skeleton.bones;
-    const keep=bones.map(b=>!(/helmet|ski and boot|pole/.test(b.name)));
-    const original=geo.index,ix=[],groups=[];
-    for(const g of geo.groups){
-      const offset=ix.length;
-      for(let i=g.start;i<g.start+g.count;i+=3){
-        if(keep[skin.getX(original.getX(i))])ix.push(original.getX(i),original.getX(i+1),original.getX(i+2));
-      }
-      if(ix.length>offset)groups.push({offset,count:ix.length-offset,mat:g.materialIndex});
-    }
-    geo.clearGroups();for(const g of groups)geo.addGroup(g.offset,g.count,g.mat);
-    geo.setIndex(ix);
-  }
-
   // Each rigid component is weighted to one bone. The tread, spokes, tubes,
   // clothing and flip graphic use three batches independent of part count.
   function workshop(T,rig){
@@ -209,7 +194,7 @@
 
   function create(T,gear){
     if(gear==='ski')return ValleySkier.create(T);
-    const bike=gear==='bike',rider=ValleySkier.create(T),root=rider.root;
+    const bike=gear==='bike',rider=ValleySkier.create(T,gear),root=rider.root;
     const skin=root.children.find(o=>o.isSkinnedMesh),bones=skin.skeleton.bones;
     const named=name=>bones.find(b=>b.name===name);
     const body=named('pelvis / jacket'),head=rider.headAnchor;
@@ -217,13 +202,16 @@
     const limbs=[-1,1].map(s=>{
       const n=s<0?'left ':'right ';return {s,foot:named(n+'ski and boot'),thigh:named(n+'thigh'),shin:named(n+'shin'),arm:named(n+'upper arm'),forearm:named(n+'forearm')};
     });
-    removeWinterKit(skin);
     const f=workshop(T,skin);helmetAndShoes(T,f,head,limbs,bike);
     const cycle=bike?makeBike(T,f):null,board=bike?null:makeBoard(T,f);
     f.finish();
     root.name=bike?'Sueshin / downhill bike':'Sueshin / street deck';
     const up=vec(0,1,0),Y=vec(0,1,0),forward=vec(),right=vec(),back=vec(),chord=vec(),bend=vec(),aim=vec(),normal=vec(),point=vec(),hint=vec(),h=vec(),knee=vec(),ankle=vec(),shoulder=vec(),hand=vec(),elbow=vec();
     const axes=new T.Matrix4(),q=new T.Quaternion(),euler=new T.Euler();
+    const tumble=ValleySkier.fallPose(T);
+    const contacts=[[body,.13],[head,.13]];
+    for(const limb of limbs)contacts.push([limb.shin,.07],[limb.forearm,.061],[limb.foot,.04]);
+    const deckSurface=new T.Quaternion();
     let ready=false,wheelAngle=0;
     function segment(b,start,end,length){
       aim.subVectors(end,start);const d=aim.length();b.position.copy(start);b.scale.y=d/length;
@@ -247,11 +235,13 @@
         forward.y=-(up.x*forward.x+up.z*forward.z)/Math.max(.13,up.y);forward.normalize();right.crossVectors(forward,up).normalize();
       }
       root.quaternion.setFromRotationMatrix(axes.makeBasis(right,up,back.copy(forward).negate()));
+      if(!bike)deckSurface.copy(root.quaternion);
+      const down=tumble.apply(root,s,dt),fallSide=s.wipeSide<0?-1:1;
       const whip=air?(s.whip||0):0,bank=s.grinding?(s.railBalance||0)*.19:lean;
       const roll=air?(s.boardRoll||0):0,lift=air?Math.sin(clamp((s.airtime||0)*8,0,Math.PI)):0;
       if(bike){
         const front=clamp(s.frontTravel||0,0,1),rear=clamp(s.rearTravel||0,0,1);
-        cycle.rig.rotation.set(0,.79*whip,-.73*bank,'YXZ');cycle.rig.updateMatrix();
+        cycle.rig.rotation.set(0,.79*whip+fallSide*.17*down,-.73*bank+fallSide*.12*down,'YXZ');cycle.rig.updateMatrix();
         cycle.frame.position.set(0,-.068*(front+rear),0);cycle.frame.rotation.x=(rear-front)*.105;cycle.frame.updateMatrix();
         wheelAngle=(wheelAngle-(s.speed||0)*dt/.36)%tau;
         const steer=clamp(s.turnRate||0,-1.8,1.8)*.15+.16*whip;
@@ -266,14 +256,17 @@
         body.position.applyMatrix4(cycle.rig.matrix);
       }else{
         const pop=.18*lift-.05*load;
-        board.rotation.set(pop,0,roll-.19*bank,'YXZ');
-        board.position.set(0,(air?.036+.12*Math.abs(Math.sin(roll)):.021*Math.abs(bank)),0);
+        board.rotation.set(pop,-fallSide*.26*down,roll-.19*bank,'YXZ');
+        board.position.set(fallSide*.44*down,air?.036+.12*Math.abs(Math.sin(roll)):.021*Math.abs(bank),.17*down);
         const push=drive>.02&&s.grounded&&!s.grinding?drive*(.5-.5*Math.cos(cadence)):0;
         body.position.set(.104*bank-.055*push,.903-.265*load-.077*lift,.025+.083*load);
         body.rotation.set(-.22-.36*load,1.22+.09*bank,-.24*bank,'YXZ');
       }
+      body.position.x-=fallSide*.12*down;body.position.y-=.24*down;body.position.z+=.10*down;
+      body.rotation.x-=.40*down;body.rotation.y-=fallSide*.21*down;
       body.updateMatrix();head.position.set(0,.624,-.01).applyMatrix4(body.matrix);
-      head.rotation.set(bike?-.14-.11*load:-.07-.12*load,bike?.20*whip:.12+.13*bank,-.21*bank,'YXZ');
+      head.rotation.set((bike?-.14-.11*load:-.07-.12*load)-.30*down,
+        (bike?.20*whip:.12+.13*bank)-fallSide*.18*down,-.21*bank,'YXZ');
       for(let i=0;i<limbs.length;i++){
         const l=limbs[i],side=l.s;
         h.set(side*.096,.013,0).applyMatrix4(body.matrix);
@@ -296,15 +289,31 @@
           hand.set(side*(.377+spread)+.10*bank,.915-.27*load+.19*Number(air)-side*.16*bank,-side*(.276+.12*spread));
           aim.subVectors(hand,shoulder);if(aim.lengthSq()>.57*.57)hand.copy(shoulder).add(aim.setLength(.57));
         }
+        if(down>0){
+          l.foot.position.lerp(point.set(side*(bike?.22:.18),bike?.43:.20,-side*.16),.72*down);
+          // One forearm braces, the other folds toward the sternum.
+          point.set(side*(side===fallSide?.38:.15),side===fallSide?.39:.26,-.20).applyMatrix4(body.matrix);
+          hand.lerp(point,.88*down);
+        }
         ankle.set(0,.085,.01).applyQuaternion(l.foot.quaternion).add(l.foot.position);
         twoBone(h,ankle,hint,.427,.436,knee);
         segment(l.thigh,h,knee,.427);segment(l.shin,knee,ankle,.436);
         hint.set(side*.62,-.23,.78);twoBone(shoulder,hand,hint,.284,.264,elbow);
         segment(l.arm,shoulder,elbow,.284);segment(l.forearm,elbow,hand,.264);
       }
+      if(down>0){
+        tumble.ground(root,s,n,contacts);
+        if(board){
+          // The rider rolls away from the deck. Re-express its slope-space
+          // pose in the fallen root's frame so the wheels keep skimming the ground.
+          q.copy(root.quaternion).invert();
+          board.position.applyQuaternion(deckSurface).add(p).sub(root.position).applyQuaternion(q);
+          board.quaternion.premultiply(q.multiply(deckSurface));
+        }
+      }
       ready=true;
     }
-    return {...rider,update,reset(){ready=false;wheelAngle=0}};
+    return {...rider,update,reset(){ready=false;wheelAngle=0;tumble.reset()}};
   }
   globalThis.ValleyGearModel={create};
 })();

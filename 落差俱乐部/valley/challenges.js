@@ -116,6 +116,7 @@
     }
     function finish(s){
       const route=run.route,time=Math.max(.001,Math.round(run.clock*1000)/1000),points=info.runScore;
+      const reference=records[route.id]?.time;
       record(run.frames,time,s);
       const b={time,points,frames:run.frames,stride};
       const eligible=route.kind!=='tricks'||points>0;
@@ -128,10 +129,9 @@
           try{globalThis.localStorage.setItem(prefix+route.id,JSON.stringify(b))}catch{/* Session best still works offline or when storage is full. */}
         }
       }
-      run=null;info.result={route,time,points,improved};info.active=null;info.best=best(route.id);
+      run=null;info.result={route,time,points,improved,ghostDelta:reference==null?null:Math.round((time-reference)*1000)/1000};info.active=null;info.best=best(route.id);
       info.gate=info.totalGates;info.progress=1;info.elapsed=time;
-      const value=route.kind==='tricks'?points+' 分':time.toFixed(2)+' 秒';
-      tell((improved?'个人最佳':'完赛')+' · '+value,6);
+      noticeWindow=0;info.notice='';
     }
     function parkFeature(){
       for(let i=0;i<2;i++){

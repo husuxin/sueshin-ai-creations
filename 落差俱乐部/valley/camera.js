@@ -36,10 +36,30 @@
     const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
     const boom=spring(T),focus=spring(T),wanted=new T.Vector3(),subject=new T.Vector3();
     const forward=new T.Vector3(),right=new T.Vector3(),eye=new T.Vector3(),aim=new T.Vector3();
+    const offset=new T.Vector3(),pivot=new T.Vector3(),worldUp=new T.Vector3(0,1,0);
     const info={id:'chase',name:rigs[0].name,speedLines:0,hideRider:false,bank:0};
     let mode=0,ready=false,yaw=0,trackYaw=0,grade=0,speedFactor=0,bank=0,fov=58;
     let age=1,strike=0,landings=0;
-    function reset(){ready=false;age=1;strike=0;info.speedLines=0;info.bank=0;}
+    let lookYaw=0,lookPitch=0,yawTarget=0,pitchTarget=0,releaseDelay=0;
+    function reset(){
+      ready=false;age=1;strike=0;info.speedLines=0;info.bank=0;
+      lookYaw=lookPitch=yawTarget=pitchTarget=releaseDelay=0;
+    }
+    // Wall-clock look input stays responsive even during a landing or equipment change.
+    function look(horizontal,vertical,dragX,dragY,held,wallDt){
+      const dt=clamp(wallDt,0,.15);
+      if(horizontal||vertical||dragX||dragY||held){
+        releaseDelay=.6;
+        yawTarget=wrap(yawTarget+horizontal*2.15*dt+dragX*.0055);
+        pitchTarget=clamp(pitchTarget+vertical*1.18*dt-dragY*.0044,-1.11,1.04);
+      }else{
+        const returnTime=Math.max(0,dt-releaseDelay);
+        releaseDelay=Math.max(0,releaseDelay-dt);
+        yawTarget*=Math.exp(-5.5*returnTime);pitchTarget*=Math.exp(-5.5*returnTime);
+      }
+      lookYaw=wrap(lookYaw+wrap(yawTarget-lookYaw)*ease(15,dt));
+      lookPitch+=(pitchTarget-lookPitch)*ease(15,dt);
+    }
     function setMode(id){
       const i=rigs.findIndex(r=>r.id===id);
       if(i<0||i===mode)return info;
@@ -48,17 +68,18 @@
       reset();return info;
     }
     function cycle(){return setMode(rigs[(mode+1)%rigs.length].id);}
-    function boomClearance(anchor,cam,intervals){
+    function boomClearance(anchor,cam,intervals,height){
       const shoulder=anchor.y+1.03;
       for(let i=1;i<intervals;i++){
         const t=i/intervals,x=anchor.x+(cam.x-anchor.x)*t,z=anchor.z+(cam.z-anchor.z)*t;
-        const extra=terrain.getHeight(x,z)+.19-(shoulder+(cam.y-shoulder)*t);
+        const extra=height(x,z)+.19-(shoulder+(cam.y-shoulder)*t);
         if(extra>0)cam.y+=extra/t;
       }
     }
     function update(s,elapsed,model){
       const dt=clamp(elapsed,0,.15),p=s.position,v=s.velocity,r=rigs[mode],gentle=!!reduced?.matches;
       const chase=mode===0,goggles=mode===1,tips=mode===2,side=mode===3;
+      const surfaceHeight=s.gear&&s.gear!=='ski'&&!s.underDeck&&terrain.park?terrain.park.rideHeight:terrain.getHeight;
       if(tips)info.name=s.gear==='bike'?'前叉 GoPro':s.gear==='skate'?'板头 GoPro':rigs[mode].name;
       const horiz=Math.hypot(v.x,v.z),speed=s.speed??Math.hypot(v.x,v.y,v.z);
       const effect=smoothUnit((speed*3.6-60)/65),motion=gentle?.19:1;
@@ -118,26 +139,64 @@
           const bike=s.gear==='bike',skate=s.gear==='skate';
           const mountAhead=bike?.36:skate?.04:.45;
           wanted.copy(p).addScaledVector(forward,mountAhead).addScaledVector(right,bike?.24:skate?.09:.13);
-          const deckHeight=s.grounded?terrain.getHeight(wanted.x,wanted.z):p.y+Math.sin(s.pitch||0)*mountAhead;
+          const deckHeight=s.grounded?surfaceHeight(wanted.x,wanted.z):p.y+Math.sin(s.pitch||0)*mountAhead;
           wanted.y=deckHeight+(bike?.78:skate?.25:.36)-.075*fast;
         }
         subject.copy(wanted).addScaledVector(forward,14);
         subject.y+=14*(grade*(goggles?.78:.86)-(goggles?.032:.061));
       }
+      // Exterior mounts orbit around the athlete. Helmet and deck mounts swivel in place.
+      const looking=Math.abs(lookYaw)+Math.abs(lookPitch);
+      if(looking>.0001){
+        if(chase||side){
+          pivot.set(p.x,p.y+(side?.91:1.04),p.z);
+          offset.subVectors(wanted,pivot);
+          const radius=offset.length(),planar=Math.hypot(offset.x,offset.z);
+          const elevation=clamp(Math.atan2(offset.y,planar)-lookPitch,-.21,1.33);
+          offset.applyAxisAngle(worldUp,-lookYaw);
+          const ratio=radius*Math.cos(elevation)/Math.max(.001,planar);
+          wanted.set(pivot.x+offset.x*ratio,pivot.y+radius*Math.sin(elevation),pivot.z+offset.z*ratio);
+          offset.subVectors(subject,pivot).applyAxisAngle(worldUp,-lookYaw);
+          const keepLead=1-.82*smoothUnit(looking/1.12);
+          subject.copy(pivot).addScaledVector(offset,keepLead);subject.y+=.38*Math.sin(lookPitch);
+        }else{
+          offset.subVectors(subject,wanted);
+          const distance=offset.length(),angle=Math.atan2(offset.x,-offset.z)+lookYaw;
+          const elevation=clamp(Math.asin(clamp(offset.y/distance,-1,1))+lookPitch,-1.38,1.38);
+          const planar=distance*Math.cos(elevation);
+          subject.set(wanted.x+Math.sin(angle)*planar,wanted.y+Math.sin(elevation)*distance,wanted.z-Math.cos(angle)*planar);
+        }
+      }
+      const cut=s.finishShot??-1;
+      const finish=cut>=0&&cut<1?smoothUnit(cut/.65)*smoothUnit((1-cut)/.35)*motion:0;
+      if(finish){
+        wanted.addScaledVector(right,finish*(side?2.8:2.3)).addScaledVector(forward,-finish*(side?2.8:3.6));
+        wanted.y+=finish*1.1;
+        pivot.set(p.x,p.y+.86,p.z).addScaledVector(forward,1.7);
+        subject.lerp(pivot,finish*.84);
+      }
+      info.hideRider=goggles&&finish<.62;
       const clearance=tips?.17:goggles?.35:side?.9:.55;
-      if(chase||side)boomClearance(p,wanted,side?9:5);
+      if(chase||side||finish>.1)boomClearance(p,wanted,side?9:5,surfaceHeight);
       if(!ready){boom.reset(wanted);focus.reset(subject);}
       else{boom.step(wanted,dt,r.positionRate);focus.step(subject,dt,goggles||tips?17:9);}
       camera.position.copy(boom.value);
       const scale=tips?.065:goggles?.095:side?.105:.15;
       camera.position.y+=scale*(-cushion+.20*tremor);
-      camera.position.y=Math.max(camera.position.y,terrain.getHeight(camera.position.x,camera.position.z)+clearance);
-      if(chase||side)boomClearance(p,camera.position,side?9:5);
+      const wipe=s.wipeout??-1;
+      const hit=wipe>=0&&wipe<1?motion*clamp(s.wipePower||0,0,1):0;
+      const impact=hit*Math.exp(-9*Math.max(0,wipe))*Math.sin(15*Math.max(0,wipe));
+      const tilt=hit*smoothUnit(wipe/.10)*smoothUnit((1-wipe)/.67)*(s.wipeSide<0?-1:1);
+      const tap=clamp(s.railTap||0,0,1)*motion;
+      camera.position.addScaledVector(right,.085*impact+.021*tap);
+      camera.position.y-=.09*Math.abs(impact);
+      camera.position.y=Math.max(camera.position.y,surfaceHeight(camera.position.x,camera.position.z)+clearance);
+      if(chase||side||finish>.1)boomClearance(p,camera.position,side?9:5,surfaceHeight);
       aim.copy(focus.value);
       const needBank=s.grounded?clamp(-s.lean/1.05,-1,1)*r.bank*RAD*motion:0;
       bank=ready?bank+(needBank-bank)*ease(4.2,dt):needBank;
       info.bank=bank;
-      camera.up.set(0,1,0);camera.lookAt(aim);camera.rotateZ(bank+.0025*tremor);
+      camera.up.set(0,1,0);camera.lookAt(aim);camera.rotateZ(bank+.0025*tremor+tilt*(goggles?2.2:4.6)*RAD+.008*tap);
       camera.rotateX((-.006*cushion+.0038*tremor)*(side?.6:1));
       const lens=r.fov+(camera.aspect<.9?6:0)+r.wide*fast;
       fov=ready?fov+(lens-fov)*ease(5,dt):lens;
@@ -145,7 +204,7 @@
       if(Math.abs(fov-camera.fov)>.025||near!==camera.near){camera.fov=fov;camera.near=near;camera.updateProjectionMatrix();}
       ready=true;return info;
     }
-    return {update,cycle,setMode,reset,info};
+    return {look,update,cycle,setMode,reset,info};
   }
   globalThis.ValleyCamera={create};
 })();

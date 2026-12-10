@@ -18,13 +18,27 @@
     const nodes=Object.fromEntries(['hud','trail-name','slope-angle','camera-name','sound-name','speed','speed-fill','run-clock','drop-read','points-read','air-detail','ride-notice','speed-lines'].map(id=>[id,byId(id)]));
     let from=0,elapsed=0,idle=0,cameraToast='',toastLeft=0,oldStrength=-1,selectedRoute='',lastZone='';
     const gauge=byId('rail-gauge');
+    const finish=byId('finish-strip');
+    let shown=null;
+    function resultStrip(result){
+      if(shown===result)return;
+      shown=result;
+      finish.classList.toggle('visible',!!result);finish.setAttribute('aria-hidden',String(!result));
+      if(!result)return;
+      const gap=result.ghostDelta,hundredths=Math.round(result.time*100);
+      byId('finish-name').textContent=result.route.name;
+      byId('finish-time').textContent=Math.floor(hundredths/6000)+'′ '+((hundredths%6000)/100).toFixed(2).padStart(5,'0')+'″';
+      byId('finish-points').textContent=String(result.points);
+      byId('finish-gap').textContent=gap===null?'暂无幽灵':(gap<0?'−':gap>0?'+':'±')+Math.abs(gap).toFixed(gap&&Math.abs(gap)<.01?3:2)+' s';
+    }
     const surface={groomed:'压雪主道',powder:'道外野雪',rock:'道外岩坡',dirt:'林间土路',concrete:'山脚街区'};
     function write(id,value){const el=nodes[id],s=String(value);if(el.textContent!==s)el.textContent=s}
     function wake(){idle=0;nodes.hud.classList.remove('tools-hidden')}
     function cameraLabel(c){write('camera-name',c.name);cameraToast=c.name;toastLeft=1.55;wake()}
     function sound(enabled,unlocked){write('sound-name',enabled?(unlocked?'声音开':'开启声音'):'已静音');byId('sound-control').setAttribute('aria-pressed',String(enabled&&unlocked))}
-    function reset(s){from=s.position.y;elapsed=1;toastLeft=0;lastZone='';wake()}
+    function reset(s){from=s.position.y;elapsed=1;toastLeft=0;lastZone='';resultStrip(null);wake()}
     function update(s,info,cam,dt){
+      resultStrip(s.finishResult||null);
       if(s.speed>1.5)idle+=dt;else idle=0;
       const hide=idle>3;nodes.hud.classList.toggle('tools-hidden',hide);
       const intensity=Math.round((cam.speedLines||0)*35)/100;

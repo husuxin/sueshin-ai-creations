@@ -124,6 +124,7 @@
       snow.reset();breath.reset();powder.reset();gearFX.reset();
     }
     resize();return {draw,resize,setScale,reset,setPreset,setGame,switchGear,cameraInfo:chase.info,
+      look:chase.look,crash:gearFX.crash,railTap:gearFX.tap,
       cycleCamera:chase.cycle,setCamera:chase.setMode,drawMap:atlas=>atlas.render(renderer)};
   }
   globalThis.ValleyView={create};

@@ -33,6 +33,9 @@ jobs:
           node "落差俱乐部/valley/tests/sports.cjs"
           node "落差俱乐部/valley/tests/mixed-replay.cjs"
           node "落差俱乐部/valley/tests/ridge-to-bowl.cjs"
+          node "落差俱乐部/valley/tests/presentation.cjs"
+          node "落差俱乐部/valley/tests/poses-stage5.cjs"
+          node "落差俱乐部/valley/tests/lens-stage5.cjs"
       - name: Prepare the game
         run: |
           mkdir -p _site/fallline

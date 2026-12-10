@@ -48,7 +48,9 @@
       const sidePoint=(side,out=0)=>new T.Vector3(g.x+(side*(g.width+out))*g.rx,0,g.z+(side*(g.width+out))*g.rz);
       const a=sidePoint(-1),b=sidePoint(1);
       a.y=surface(a.x,a.z);b.y=surface(b.x,b.z);
-      const top=Math.max(a.y,b.y,surface(g.x,g.z))+4.6;
+      // The finish dolly passes beneath the fabric just after the rider.
+      const clearance=i===route.points.length-1?6.85:4.6;
+      const top=Math.max(a.y,b.y,surface(g.x,g.z))+clearance;
       for(const [sign,foot] of [[-1,a],[1,b]]){
         const postTop=foot.clone();postTop.y=arch?top+.18:foot.y+2.06;
         const below=foot.clone();below.y-=.14;
