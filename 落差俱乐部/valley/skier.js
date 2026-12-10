@@ -1,0 +1,257 @@
+/* Smooth whitebox ski rig. Local Y is up; the ski tips point down local -Z. */
+(function (scope) {
+  'use strict';
+
+  function create(T) {
+    const root = new T.Group();
+    root.name = 'Skier · ski-base origin';
+    const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
+    const X = V(1, 0, 0), Y = V(0, 1, 0);
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const palette = {
+      coat: 0x646a68, shoulder: 0x848781, cuff: 0x343b3b, trousers: 0x393f40,
+      knee: 0x474d4b, glove: 0x323738, shell: 0xb5b7ad, lens: 0x415454,
+      strap: 0x505450, ski: 0x424b49, edge: 0x858a87, trim: 0xc2b7a0, pole: 0xa3a5a0
+    };
+
+    // Rigid regions share one skinned geometry. Each vertex belongs to exactly one bone.
+    const bones = [], pos = [], nor = [], rgb = [], joints = [], weights = [], indices = [[], []];
+    const local = V(), vertexNormal = V(), shade = new T.Color();
+    const basis = new T.Matrix4(), normalMatrix = new T.Matrix3(), rotation = new T.Quaternion();
+    function bone(name) {
+      const b = new T.Bone();
+      b.name = name;
+      b.userData.index = bones.length;
+      bones.push(b);
+      return b;
+    }
+    function bake(b, geometry, color, at, scale, turn, material = 0) {
+      const start = pos.length / 3;
+      const points = geometry.attributes.position, normals = geometry.attributes.normal;
+      const colors = geometry.attributes.color;
+      rotation.setFromEuler(new T.Euler(...(turn || [0, 0, 0])));
+      basis.compose(V(...at), rotation, V(...scale));
+      normalMatrix.getNormalMatrix(basis);
+      shade.setHex(color);
+      for (let i = 0; i < points.count; i++) {
+        local.fromBufferAttribute(points, i).applyMatrix4(basis);
+        vertexNormal.fromBufferAttribute(normals, i).applyNormalMatrix(normalMatrix);
+        pos.push(local.x, local.y, local.z);
+        nor.push(vertexNormal.x, vertexNormal.y, vertexNormal.z);
+        rgb.push(colors ? colors.getX(i) : shade.r, colors ? colors.getY(i) : shade.g, colors ? colors.getZ(i) : shade.b);
+        joints.push(b.userData.index, 0, 0, 0);
+        weights.push(1, 0, 0, 0);
+      }
+      const ix = geometry.index;
+      for (let i = 0; i < (ix ? ix.count : points.count); i++) indices[material].push(start + (ix ? ix.getX(i) : i));
+    }
+    const sphere = new T.SphereGeometry(1, 16, 10);
+    const oval = (b, color, at, size, turn, mat = 0) => bake(b, sphere, color, at, size, turn, mat);
+    // [height, half-width, half-depth, optional fore/aft centre]. Ring normals stay continuous around the seam.
+    function loft(b, rows, color, at = [0, 0, 0], mat = 0) {
+      const p = [], ix = [], count = 18;
+      for (const [y, w, d, z = 0] of rows) {
+        for (let j = 0; j < count; j++) {
+          const a = j * Math.PI * 2 / count;
+          p.push(w * Math.cos(a), y, z + d * Math.sin(a));
+        }
+      }
+      for (let i = 0; i < rows.length - 1; i++) {
+        for (let j = 0; j < count; j++) {
+          const a = i * count + j, b = i * count + (j + 1) % count;
+          ix.push(a, a + count, b, b, a + count, b + count);
+        }
+      }
+      for (const i of [0, rows.length - 1]) {
+        const center = p.length / 3;
+        p.push(0, rows[i][0], rows[i][3] || 0);
+        for (let j = 0; j < count; j++) {
+          const a = i * count + j, b = i * count + (j + 1) % count;
+          if (i === 0) ix.push(center, a, b); else ix.push(center, b, a);
+        }
+      }
+      const geometry = new T.BufferGeometry();
+      geometry.setAttribute('position', new T.Float32BufferAttribute(p, 3));
+      geometry.setIndex(ix);
+      geometry.computeVertexNormals();
+      bake(b, geometry, color, at, [1, 1, 1], null, mat);
+      geometry.dispose();
+    }
+
+    function ski(b) {
+      // Nose rocker, sidecut, cambered waist and rounded tail in metres.
+      const rings = [[-.92, .007, .127], [-.90, .035, .120], [-.84, .056, .087],
+        [-.72, .064, .040], [-.56, .060, .020], [-.35, .051, .015],
+        [0, .044, .021], [.30, .049, .016], [.55, .057, .019],
+        [.68, .058, .030], [.74, .050, .045], [.77, .026, .052], [.773, .007, .052]];
+      const p = [], c = [], ix = [], count = 12;
+      for (const [z, w, y] of rings) {
+        for (let j = 0; j < count; j++) {
+          const a = j * 2 * Math.PI / count, top = Math.sin(a);
+          p.push(w * Math.cos(a), y + .011 * Math.sign(top) * Math.pow(Math.abs(top), .42), z);
+          const band = top > .78 && ((z < -.72) || (z > .48 && z < .73));
+          shade.setHex(band ? palette.trim : top < .3 ? palette.edge : palette.ski);
+          c.push(shade.r, shade.g, shade.b);
+        }
+      }
+      for (let i = 0; i < rings.length - 1; i++) {
+        for (let j = 0; j < count; j++) {
+          const a = i * count + j, b = i * count + (j + 1) % count;
+          ix.push(a, b, a + count, b, b + count, a + count);
+        }
+      }
+      const geo = new T.BufferGeometry();
+      geo.setAttribute('position', new T.Float32BufferAttribute(p, 3));
+      geo.setAttribute('color', new T.Float32BufferAttribute(c, 3));
+      geo.setIndex(ix);
+      geo.computeVertexNormals();
+      bake(b, geo, 0xffffff, [0, 0, 0], [1, 1, 1], null, 1);
+      geo.dispose();
+      oval(b, palette.shoulder, [0, .056, -.11], [.059, .037, .079]);
+      oval(b, palette.shoulder, [0, .061, .146], [.058, .048, .055]);
+      loft(b, [[.050,.049,.147,-.013],[.072,.057,.157,-.020],[.108,.057,.135,-.018],
+        [.153,.055,.088,.012],[.232,.061,.069,.026],[.247,.058,.070,.025]], palette.cuff);
+      loft(b, [[.175,.057,.077,.019],[.186,.059,.078,.019]],palette.edge);
+    }
+
+    const torso = bone('pelvis / jacket'), head = bone('helmet'), sides = [];
+    loft(torso, [[-.047,.126,.111,.025],[.035,.165,.132,.015],[.095,.161,.116,.013]], palette.trousers);
+    loft(torso, [[.038,.166,.135,.014],[.068,.175,.136,.009],[.19,.162,.124,-.005],
+      [.31,.185,.135,-.010],[.409,.203,.127,-.006],[.46,.184,.108],[.488,.102,.091]],palette.coat);
+    loft(torso, [[.36,.197,.133,-.006],[.416,.207,.128,-.005],[.466,.165,.107],[.484,.105,.094]],palette.shoulder);
+    loft(torso, [[.469,.089,.086],[.519,.088,.084],[.549,.070,.067]],palette.cuff);
+    // Hood folded against the nape keeps the back view readable without a pack.
+    oval(torso,palette.coat,[0,.404,.085],[.147,.120,.069],[-.12,0,0]);
+    oval(head,palette.glove,[0,-.033,-.004],[.101,.115,.096]);
+    loft(head, [[-.018,.112,.108],[.016,.119,.120],[.077,.121,.131,.005],
+      [.124,.106,.115,.011],[.154,.073,.080,.013],[.164,.036,.042,.012]],palette.shell);
+    loft(head, [[.019,.119,.123,.005],[.046,.121,.125,.005]],palette.strap);
+    oval(head,palette.cuff,[0,.032,-.096],[.109,.056,.045]);
+    oval(head,palette.lens,[0,.031,-.110],[.103,.047,.037],null,1);
+
+    for (const s of [-1, 1]) {
+      const prefix = s < 0 ? 'left ' : 'right ';
+      const board = bone(prefix+'ski and boot'), thigh = bone(prefix+'thigh'), shin = bone(prefix+'shin');
+      const arm = bone(prefix+'upper arm'), forearm = bone(prefix+'forearm'), pole = bone(prefix+'pole');
+      ski(board);
+      loft(thigh, [[-.026,.080,.080],[.044,.098,.100],[.130,.094,.096],
+        [.275,.076,.082],[.392,.074,.078],[.439,.064,.065]],palette.trousers);
+      loft(shin, [[-.020,.065,.072],[.044,.076,.082],[.161,.072,.075],[.300,.058,.063],
+        [.404,.063,.066],[.438,.060,.059]],palette.knee);
+      loft(arm, [[-.024,.068,.070],[.012,.080,.077],[.088,.078,.075],[.208,.060,.058],[.289,.054,.055]],palette.coat);
+      loft(forearm, [[-.014,.054,.056],[.054,.060,.061],[.190,.047,.051],[.248,.042,.044]],palette.coat);
+      oval(forearm,palette.glove,[0,.262,0],[.048,.067,.048]);
+      loft(pole, [[0,.014,.014],[.100,.013,.013],[.125,.005,.005],[.990,.004,.004],
+        [1.012,.020,.020],[1.020,.026,.026],[1.027,.004,.004],[1.077,.002,.002]],palette.pole);
+      sides.push({s, board, thigh, shin, arm, forearm, pole});
+    }
+    sphere.dispose();
+    const geom = new T.BufferGeometry();
+    geom.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    geom.setAttribute('normal', new T.Float32BufferAttribute(nor, 3));
+    geom.setAttribute('color', new T.Float32BufferAttribute(rgb, 3));
+    geom.setAttribute('skinIndex', new T.Uint16BufferAttribute(joints, 4));
+    geom.setAttribute('skinWeight', new T.Float32BufferAttribute(weights, 4));
+    geom.setIndex(indices[0].concat(indices[1]));
+    geom.addGroup(0, indices[0].length, 0);
+    geom.addGroup(indices[0].length, indices[1].length, 1);
+    const fabric = new T.MeshStandardMaterial({vertexColors:true, roughness:.86, metalness:.015});
+    const equipment = new T.MeshStandardMaterial({vertexColors:true, roughness:.37, metalness:.22});
+    const mesh = new T.SkinnedMesh(geom, [fabric, equipment]);
+    mesh.name = 'Skier / clothing and equipment';
+    for (const b of bones) mesh.add(b);
+    mesh.bind(new T.Skeleton(bones));
+    mesh.castShadow = mesh.receiveShadow = true;
+    mesh.frustumCulled = false;
+    root.add(mesh);
+
+    const up = V(0,1,0), normal = V(), forward = V(), right = V(), back = V();
+    const hip = V(), ankle = V(), knee = V(), shoulder = V(), hand = V(), elbow = V();
+    const chord = V(), bend = V(), axis = V(), tmp = V(), hint = V();
+    let lastX = NaN, lastZ = NaN;
+    function aim(b, from, to, length) {
+      axis.subVectors(to,from);
+      const distance = axis.length();
+      b.position.copy(from);
+      b.quaternion.setFromUnitVectors(Y,axis.multiplyScalar(1 / Math.max(distance,.001)));
+      b.scale.y = distance / length;
+    }
+    function joint(from, to, hint, l1, l2, mid) {
+      chord.subVectors(to,from);
+      const raw = chord.length();
+      chord.multiplyScalar(1 / Math.max(raw,.001));
+      const d = clamp(raw,Math.abs(l1-l2)+.001,l1+l2-.001);
+      to.copy(from).addScaledVector(chord,d);
+      const run = (l1*l1-l2*l2+d*d)/(2*d);
+      bend.copy(hint).addScaledVector(chord,-hint.dot(chord)).normalize();
+      mid.copy(from).addScaledVector(chord,run).addScaledVector(bend,Math.sqrt(Math.max(0,l1*l1-run*run)));
+    }
+    function update(state, terrain, dt = 1/60) {
+      const p = state.position, h = state.heading, grounded = state.grounded;
+      const n = state.normal || terrain.getNormal(p.x,p.z,normal);
+      normal.set(n.x,n.y,n.z).normalize();
+      const reset = !Number.isFinite(lastX) || Math.hypot(p.x-lastX,p.z-lastZ)>8;
+      lastX=p.x; lastZ=p.z;
+      root.position.set(p.x,p.y,p.z);
+      forward.set(Math.sin(h),0,-Math.cos(h));
+      if (grounded) {
+        up.lerp(normal, reset ? 1 : 1-Math.exp(-Math.max(dt,0)*35)).normalize();
+        forward.y = -(forward.x*up.x+forward.z*up.z)/Math.max(up.y,.13);
+        forward.normalize();
+        right.crossVectors(forward,up).normalize();
+      } else {
+        const pitch = clamp(state.pitch || 0,-1.1,1.1);
+        right.set(Math.cos(h),0,Math.sin(h));
+        forward.multiplyScalar(Math.cos(pitch)).y = Math.sin(pitch);
+        up.crossVectors(right,forward).normalize();
+      }
+      back.copy(forward).negate();
+      root.quaternion.setFromRotationMatrix(basis.makeBasis(right,up,back));
+      const lean = clamp(state.lean || 0,-1.2,1.2), fore = clamp(state.fore || 0,-1,1);
+      const grab = clamp(state.grab || 0,0,1);
+      const comp = Math.max(clamp(state.compression || 0,0,1),.9*grab);
+      const fall = clamp(state.stumble || 0,0,1);
+      const fallSide = Math.sign(lean || state.spinRate || 1), leanFrac = Math.sin(lean);
+      const pelvisY = .911-.220*comp-.175*grab-.269*fall-.071*leanFrac*leanFrac;
+      torso.position.set(.25*leanFrac+fallSide*.245*fall-.052*grab,pelvisY,.023+.090*comp-.085*fore+.095*grab+.085*fall);
+      torso.rotation.set(-.18-.25*comp-.16*fore-.32*grab,.08*leanFrac,-.39*lean-.70*fall*fallSide+.25*grab,'YXZ');
+      head.position.set(0,.623,-.010).applyQuaternion(torso.quaternion).add(torso.position);
+      head.quaternion.copy(torso.quaternion).multiply(rotation.setFromAxisAngle(X,.12+.13*comp+.07*fore+.14*grab));
+      const vel = state.velocity;
+      const speed = Math.hypot(vel.x,vel.y,vel.z);
+      for (const {s,board,thigh,shin,arm,forearm,pole} of sides) {
+        const outer = -s*leanFrac;
+        const grabbedSki = !grounded && s < 0;
+        board.position.set(s*(.139+.024*comp+.051*fall),.007+.057*Math.abs(Math.sin(.84*lean))+(grabbedSki ? .265*grab : 0),
+          s*.046*leanFrac+.025*fall*s);
+        board.rotation.set(grabbedSki ? -.13*grab : 0,s*(.014+.21*fall),-.84*lean,'YXZ');
+        ankle.set(0,.185,.028).applyQuaternion(board.quaternion).add(board.position);
+        hip.copy(torso.position); hip.x+=s*.093; hip.y+=.021*outer;
+        hint.set(s*.12+.13*leanFrac,0,-1);
+        joint(hip,ankle,hint,.427,.436,knee);
+        aim(thigh,hip,knee,.427); aim(shin,knee,ankle,.436);
+        shoulder.set(s*.184,.401,-.011).applyQuaternion(torso.quaternion).add(torso.position);
+        hand.set(s*(.338+.070*Math.abs(leanFrac)+.108*fall)+leanFrac*.16,torso.position.y+.013+.052*outer-.050*comp,
+          -.259-.11*comp-.053*fore+.08*outer);
+        if (s<0 && grab>0) {
+          tmp.set(-.064,.032,-.055).applyQuaternion(board.quaternion).add(board.position);
+          hand.lerp(tmp,grab);
+        }
+        hint.set(s*.72,-.25,.78);
+        joint(shoulder,hand,hint,.284,.264,elbow);
+        aim(arm,shoulder,elbow,.284); aim(forearm,elbow,hand,.264);
+        pole.position.copy(hand);
+        axis.set(s*(.14+.16*fall),-.80+.18*comp+.38*grab,.32+.30*Math.min(1,speed/20)+.22*grab).normalize();
+        // Let the tip trail along the snow as the inside hand drops into a turn.
+        const lowest = clamp((.012-hand.y)/1.077,-1,0);
+        if (grounded && axis.y < lowest) {
+          const length = Math.sqrt((1-lowest*lowest)/Math.max(.001,axis.x*axis.x+axis.z*axis.z));
+          axis.set(axis.x*length,lowest,axis.z*length);
+        }
+        pole.quaternion.setFromUnitVectors(Y,axis);
+      }
+    }
+    return {root, update};
+  }
+  scope.ValleySkier = {create};
+})(globalThis);

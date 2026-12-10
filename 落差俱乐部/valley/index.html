@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#bcbcbc"><title>Sueshin 落差俱乐部 · 开放雪谷白盒</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{margin:0;height:100%;overflow:hidden;background:#bcbcbc}
+#slope{width:100%;height:100%;display:block;touch-action:none;outline:none;user-select:none}
+.hud{position:fixed;left:max(22px,env(safe-area-inset-left));bottom:max(20px,env(safe-area-inset-bottom));display:flex;gap:20px;align-items:baseline;color:#fff;user-select:none;pointer-events:none;font-family:system-ui,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 1px 4px #171717d9}
+.hud:before{content:"";position:absolute;pointer-events:none;z-index:-1;inset:-24px -48px -36px -32px;background:radial-gradient(ellipse at 25% 75%,#1119,transparent 73%)}
+.reading{display:grid;align-items:baseline;grid-template-columns:auto auto;gap:1px 4px}
+.reading b{font:500 30px/.98 Georgia,'Times New Roman',serif;letter-spacing:-1.2px;min-width:2ch;text-align:right}
+.reading small{font-size:10px;font-weight:600}.reading span{grid-column:1/-1;font-size:10px;letter-spacing:1px;opacity:.9}
+#speed-read{pointer-events:auto;touch-action:manipulation;cursor:default;padding:0;background:none;border:0;color:inherit;text-shadow:inherit;text-align:left}
+#speed-read b{font-size:39px}#speed-read:focus-visible{outline:1px solid white;outline-offset:4px}
+#error{position:fixed;inset:44% 20px auto;margin:0;text-align:center;color:#171717;font:15px/1.5 system-ui,sans-serif}
+@media(max-width:520px){.hud{left:max(14px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));gap:13px}.reading b{font-size:23px}#speed-read b{font-size:30px}}
+</style>
+</head>
+<body>
+<canvas id="slope" tabindex="0" aria-label="开放雪谷。左右转向，上下调重心，Shift 搓雪，按住空格蓄力，松开起跳，空中 X 抓板，R 回雪脊。"></canvas>
+<div class="hud" aria-label="滑雪遥测">
+  <button type="button" class="reading" id="speed-read" aria-label="速度，双击重回雪脊"><b id="speed">0</b><small>km/h</small><span>速度</span></button>
+  <div class="reading"><b id="slope-angle">0</b><small>°</small><span>坡度</span></div>
+  <div class="reading"><b id="air-time">0.0</b><small>s</small><span>腾空</span></div>
+</div><p id="error" role="alert" hidden></p>
+<script src="../vendor/three.min.js"></script>
+<script src="terrain.js"></script><script src="physics.js"></script><script src="skier.js"></script>
+<script src="camera.js"></script><script src="view.js"></script><script src="main.js"></script>
+</body></html>
