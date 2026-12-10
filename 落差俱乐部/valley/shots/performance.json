@@ -1,0 +1,69 @@
+{
+  "date": "2026-12-10",
+  "device": "MacBook Air, Apple M5, 16 GB",
+  "method": "Headless Chrome on the native Metal GPU. One tab per preset. Real requestAnimationFrame intervals after warmup, one render per callback. Default main-ridge start, coasting downhill across the first tabletop. The game keeps its normal responsive resolution. Percentiles measure frame intervals, in milliseconds.",
+  "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+  "agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "devicePixelRatio": 1,
+  "warmupSeconds": 2.5,
+  "runs": [
+    {
+      "preset": "sunset",
+      "seconds": 42.01,
+      "frames": 2521,
+      "drawn": 2521,
+      "fps": 60,
+      "p95ms": 16.7,
+      "p99ms": 16.8,
+      "worstMs": 16.8,
+      "over33ms": 0,
+      "minBufferWidth": 1440,
+      "maxBufferWidth": 1440,
+      "maxDrawCalls": 96,
+      "maxTriangles": 276882,
+      "startZ": 813.3,
+      "endZ": -113.8,
+      "airborne": true
+    },
+    {
+      "preset": "overcast",
+      "seconds": 42.02,
+      "frames": 2514,
+      "drawn": 2514,
+      "fps": 59.84,
+      "p95ms": 16.8,
+      "p99ms": 16.8,
+      "worstMs": 50,
+      "over33ms": 4,
+      "minBufferWidth": 1440,
+      "maxBufferWidth": 1440,
+      "maxDrawCalls": 97,
+      "maxTriangles": 276882,
+      "startZ": 813.6,
+      "endZ": -112.2,
+      "airborne": true
+    },
+    {
+      "preset": "aurora",
+      "seconds": 42.02,
+      "frames": 2521,
+      "drawn": 2521,
+      "fps": 60,
+      "p95ms": 16.7,
+      "p99ms": 16.8,
+      "worstMs": 16.8,
+      "over33ms": 0,
+      "minBufferWidth": 1440,
+      "maxBufferWidth": 1440,
+      "maxDrawCalls": 97,
+      "maxTriangles": 276962,
+      "startZ": 813.5,
+      "endZ": -113,
+      "airborne": true
+    }
+  ]
+}

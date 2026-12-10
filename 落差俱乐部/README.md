@@ -6,11 +6,19 @@ Sueshin 原创离线 3D 极限运动游戏 / 四个分区、十二条线路
 
 [开始游戏](index.html) · [在线试玩](https://husuxin.github.io/sueshin-ai-creations/fallline/) · [十二项实机图鉴](公园实机图鉴.jpg) · [材质近景对照](材质近景对照.jpg) · [雪场视角对照](雪场实机对照.jpg) · [参考作品与数据出处](参考与借鉴.md)
 
-## 开放雪谷 · 阶段 1 白盒
+## 开放雪谷
 
-[从主雪脊开滑](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/) · [从东侧野雪碗开滑](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?drop=cirque) · [离线白盒入口](valley/index.html)
+[黄金日落](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?sky=sunset) · [清冷阴雪天](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?sky=overcast) · [极光午夜](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?sky=aurora) · [东侧野雪碗](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?drop=cirque) · [离线入口](valley/index.html)
 
-两个入口落在同一块 2 km × 2 km 的连续山地上。主雪脊正前方约 156 米是第一座桌台，沿左侧山谷可进支线。进入后从静止随坡起滑，能横切、回山、停车或绕开跳台。雪面格子每小格 2 米，主要网格 8 米，等高线高差 10 米。
+主雪脊与东侧野雪碗位于同一块 2 km × 2 km 的连续山地上。主雪脊正前方约 156 米是第一座桌台。坡唇两侧的青蓝色雪线标出起跳边缘，索道顺着主谷伸向雪线以下的云杉林。进入后从静止随坡起滑，可以横切、回山、停车或绕开跳台。
+
+按 **1 / 2 / 3** 可在同一次滑行中切换光照。日落时太阳仰角 14°，横切时可以看到雪纹上的晶光，以及双板在身后压出的沟槽。阴雪天可沿近处的树带和蓝线辨认坡形。午夜的头灯跟着头盔转动，照亮前方雪面。
+
+![同一次起跳，依次为日落、阴雪和极光](valley/shots/presets.jpg)
+
+[日落实机原图](valley/shots/sunset.jpg) · [阴雪实机原图](valley/shots/overcast.jpg) · [极光实机原图](valley/shots/aurora.jpg) · [实测帧率与渲染分辨率](valley/shots/performance.json)
+
+在 16 GB Apple M5 MacBook Air 上，以 Chrome、1440 × 900 实际渲染分辨率，从主雪脊沿同一路线下滑，每种天气连续采样 42 秒。日落平均 60.00 FPS，阴雪 59.84 FPS，午夜 60.00 FPS。阴雪样本中最慢一帧为 50.0 毫秒。
 
 键盘左右或 A / D 压刃，上下或 W / S 调整前后重心，Shift 横板搓雪。按住空格屈膝蓄力，在坡唇松开起跳。空中左右转体，按 X 抓板，落地前提前松手收稳。R 回到这次出发点。触屏左半边拖动控制转向与重心，右上区域按住再松开起跳、空中再按抓板；按住右下区域搓雪，双击速度数字重回出发点。
 

@@ -1,4 +1,4 @@
-/* Smooth whitebox ski rig. Local Y is up; the ski tips point down local -Z. */
+/* Articulated alpine ski rig. Local Y is up; the ski tips point down local -Z. */
 (function (scope) {
   'use strict';
 
@@ -9,9 +9,9 @@
     const X = V(1, 0, 0), Y = V(0, 1, 0);
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
     const palette = {
-      coat: 0x646a68, shoulder: 0x848781, cuff: 0x343b3b, trousers: 0x393f40,
-      knee: 0x474d4b, glove: 0x323738, shell: 0xb5b7ad, lens: 0x415454,
-      strap: 0x505450, ski: 0x424b49, edge: 0x858a87, trim: 0xc2b7a0, pole: 0xa3a5a0
+      coat: 0x996044, shoulder: 0x345052, cuff: 0x273737, trousers: 0x303d43,
+      knee: 0x415053, glove: 0x333b3b, shell: 0xccd0c6, lens: 0x647b85,
+      strap: 0x404947, ski: 0x274e52, edge: 0x909d9e, trim: 0xd5ad72, pole: 0x9aa6a6
     };
 
     // Rigid regions share one skinned geometry. Each vertex belongs to exactly one bone.
@@ -128,6 +128,14 @@
     loft(head, [[.019,.119,.123,.005],[.046,.121,.125,.005]],palette.strap);
     oval(head,palette.cuff,[0,.032,-.096],[.109,.056,.045]);
     oval(head,palette.lens,[0,.031,-.110],[.103,.047,.037],null,1);
+    for(const side of [-1,1]){
+      oval(head,palette.strap,[side*.070,.139,.015],[.010,.008,.046],[.16,0,-side*.60]);
+      oval(head,palette.strap,[side*.068,.110,.087],[.009,.009,.027],[-.60,0,-side*.53]);
+      oval(torso,palette.cuff,[side*.138,.284,.092],[.012,.120,.012],[.04,0,-side*.12]);
+      oval(torso,palette.trim,[side*.139,.291,.104],[.010,.022,.006],[0,0,-side*.12]);
+    }
+    oval(head,palette.cuff,[0,.098,-.119],[.044,.027,.025]);
+    oval(head,0xd6e4df,[0,.099,-.141],[.028,.018,.006],null,1);
 
     for (const s of [-1, 1]) {
       const prefix = s < 0 ? 'left ' : 'right ';
@@ -157,6 +165,23 @@
     geom.addGroup(indices[0].length, indices[1].length, 1);
     const fabric = new T.MeshStandardMaterial({vertexColors:true, roughness:.86, metalness:.015});
     const equipment = new T.MeshStandardMaterial({vertexColors:true, roughness:.37, metalness:.22});
+    fabric.onBeforeCompile=shader=>{
+      shader.vertexShader='varying vec3 clothRest;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nclothRest=position;');
+      shader.fragmentShader='varying vec3 clothRest;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+        vec2 cell=vec2(clothRest.x+.56*clothRest.z,clothRest.y+clothRest.z*.17)*145.;
+        vec2 footprint=max(fwidth(cell),vec2(.002));
+        vec2 seam=(1.-smoothstep(vec2(.05),vec2(.05)+footprint,abs(fract(cell)-.5)))*(1.-smoothstep(vec2(.3),vec2(.85),footprint));
+        diffuseColor.rgb*=1.+.07*(seam.x+seam.y);`);
+    };
+    const reflectedSky={value:new T.Color()};
+    equipment.onBeforeCompile=shader=>{
+      shader.uniforms.gearSky=reflectedSky;
+      shader.fragmentShader='uniform vec3 gearSky;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+        vec3 refl=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+        float grazing=pow(1.-max(.0,dot(normal,normalize(vViewPosition))),2.);
+        outgoingLight+=gearSky*(.035+.19*grazing)*smoothstep(-.13,.24,refl.y);
+        #include <opaque_fragment>`);
+    };
     const mesh = new T.SkinnedMesh(geom, [fabric, equipment]);
     mesh.name = 'Skier / clothing and equipment';
     for (const b of bones) mesh.add(b);
@@ -164,11 +189,14 @@
     mesh.castShadow = mesh.receiveShadow = true;
     mesh.frustumCulled = false;
     root.add(mesh);
+    const lampMount=new T.Object3D(),mouthAnchor=new T.Object3D();
+    lampMount.position.set(0,.100,-.154);mouthAnchor.position.set(0,-.072,-.110);
+    head.add(lampMount,mouthAnchor);
 
     const up = V(0,1,0), normal = V(), forward = V(), right = V(), back = V();
     const hip = V(), ankle = V(), knee = V(), shoulder = V(), hand = V(), elbow = V();
     const chord = V(), bend = V(), axis = V(), tmp = V(), hint = V();
-    let lastX = NaN, lastZ = NaN;
+    let lastX=NaN,lastZ=NaN,previousVy=0,wasGrounded=true,shock=0,shockRate=0;
     function aim(b, from, to, length) {
       axis.subVectors(to,from);
       const distance = axis.length();
@@ -191,6 +219,19 @@
       const n = state.normal || terrain.getNormal(p.x,p.z,normal);
       normal.set(n.x,n.y,n.z).normalize();
       const reset = !Number.isFinite(lastX) || Math.hypot(p.x-lastX,p.z-lastZ)>8;
+      // The legs absorb changes in vertical travel. This spring only moves the skeleton.
+      const step=clamp(dt,0,1/24),vy=state.velocity.y;
+      if(reset){shock=shockRate=0;previousVy=vy;wasGrounded=grounded;}
+      let target=0;
+      if(grounded&&step>.0001){
+        const verticalAcceleration=(vy-previousVy)/step;
+        target=clamp(verticalAcceleration*.007,-.10,.22);
+        if(!wasGrounded)shockRate+=Math.min(4.2,(state.lastNormalImpact||Math.abs(previousVy-vy))*.47);
+      }
+      const spring=grounded?16:11,decay=Math.exp(-spring*step),rel=shock-target;
+      const impulse=shockRate+spring*rel;
+      shock=target+(rel+impulse*step)*decay;shockRate=(shockRate-spring*impulse*step)*decay;
+      previousVy=vy;wasGrounded=grounded;
       lastX=p.x; lastZ=p.z;
       root.position.set(p.x,p.y,p.z);
       forward.set(Math.sin(h),0,-Math.cos(h));
@@ -209,9 +250,10 @@
       root.quaternion.setFromRotationMatrix(basis.makeBasis(right,up,back));
       const lean = clamp(state.lean || 0,-1.2,1.2), fore = clamp(state.fore || 0,-1,1);
       const grab = clamp(state.grab || 0,0,1);
-      const comp = Math.max(clamp(state.compression || 0,0,1),.9*grab);
+      const comp = Math.max(clamp((state.compression||0)+shock,0,1),.9*grab);
       const fall = clamp(state.stumble || 0,0,1);
       const fallSide = Math.sign(lean || state.spinRate || 1), leanFrac = Math.sin(lean);
+      const hipBank=grounded?lean*.24:lean*.11;
       const pelvisY = .911-.220*comp-.175*grab-.269*fall-.071*leanFrac*leanFrac;
       torso.position.set(.25*leanFrac+fallSide*.245*fall-.052*grab,pelvisY,.023+.090*comp-.085*fore+.095*grab+.085*fall);
       torso.rotation.set(-.18-.25*comp-.16*fore-.32*grab,.08*leanFrac,-.39*lean-.70*fall*fallSide+.25*grab,'YXZ');
@@ -226,7 +268,7 @@
           s*.046*leanFrac+.025*fall*s);
         board.rotation.set(grabbedSki ? -.13*grab : 0,s*(.014+.21*fall),-.84*lean,'YXZ');
         ankle.set(0,.185,.028).applyQuaternion(board.quaternion).add(board.position);
-        hip.copy(torso.position); hip.x+=s*.093; hip.y+=.021*outer;
+        hip.copy(torso.position);hip.x+=s*.093*Math.cos(hipBank);hip.y+=.021*outer-s*.093*Math.sin(hipBank);
         hint.set(s*.12+.13*leanFrac,0,-1);
         joint(hip,ankle,hint,.427,.436,knee);
         aim(thigh,hip,knee,.427); aim(shin,knee,ankle,.436);
@@ -251,7 +293,8 @@
         pole.quaternion.setFromUnitVectors(Y,axis);
       }
     }
-    return {root, update};
+    return {root,update,headAnchor:head,lampMount,mouthAnchor,reset(){lastX=NaN;},
+      setAtmosphere(info){reflectedSky.value.set(info.id==='aurora'?0x446074:info.id==='sunset'?0xdec8a6:0xb6c8d9);}};
   }
   scope.ValleySkier = {create};
 })(globalThis);

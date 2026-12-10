@@ -1,7 +1,8 @@
 (() => {
   'use strict';
   const canvas=document.getElementById('slope'),terrain=ValleyTerrain,physics=ValleyPhysics;
-  const drop=new URLSearchParams(location.search).get('drop')==='cirque'?terrain.cirqueSpawn:terrain.spawn;
+  const query=new URLSearchParams(location.search),presets=['sunset','overcast','aurora'];
+  const drop=query.get('drop')==='cirque'?terrain.cirqueSpawn:terrain.spawn;
   let state=physics.create(terrain,drop),view;
   const keys=new Set(),pointers=new Map(),values=['speed','slope-angle','air-time'].map(id=>document.getElementById(id));
   const input={steer:0,fore:0,spin:0,brake:0,charge:false,grab:false};
@@ -23,6 +24,15 @@
   function clear(){keys.clear();pointers.clear();state.held=false;state.charge=0;}
   const bound=new Set(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS','KeyX','ShiftLeft','ShiftRight','Space','KeyR']);
   addEventListener('keydown',e=>{
+    if(view&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&/^Digit[1-3]$/.test(e.code)){
+      e.preventDefault();
+      if(!e.repeat){
+        const preset=presets[Number(e.code.slice(-1))-1];view.setPreset(preset);
+        const url=new URL(location.href);url.searchParams.set('sky',preset);
+        if(location.protocol!=='file:')history.replaceState(history.state,'',url);
+      }
+      return;
+    }
     if(e.metaKey||e.ctrlKey||e.altKey||!bound.has(e.code))return;
     e.preventDefault();
     if(e.code==='KeyR'){if(!e.repeat)reset();return;}
@@ -98,7 +108,8 @@
     adjustResolution(elapsed);
     requestAnimationFrame(frame);
   }
-  try{view=ValleyView.create(canvas,terrain);capture();paintNumbers();new ResizeObserver(()=>view.resize()).observe(canvas);requestAnimationFrame(frame);}
+  try{view=ValleyView.create(canvas,terrain);view.setPreset(presets.includes(query.get('sky'))?query.get('sky'):'sunset');
+    capture();paintNumbers();new ResizeObserver(()=>view.resize()).observe(canvas);requestAnimationFrame(frame);}
   catch(e){
     document.querySelector('.hud').hidden=true;
     const error=document.getElementById('error');error.hidden=false;error.textContent='雪谷未能开始绘制。请在支持 WebGL 的浏览器中打开，并启用硬件加速。';
