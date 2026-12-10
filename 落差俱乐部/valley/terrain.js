@@ -2,6 +2,8 @@
 (() => {
   'use strict';
 
+  if(typeof require==='function'&&!globalThis.ValleyParkland)require('./parkland.js');
+  const parkland=globalThis.ValleyParkland;
   const min = -1000, max = 1000, spacing = 4, segments = 500;
   const stride = segments + 1, samples = stride * stride;
   const surfaceNames = ['groomed', 'powder', 'rock', 'dirt', 'concrete'];
@@ -98,7 +100,7 @@
     const heights = new Float32Array(samples), normals = new Float32Array(samples*3);
     const grooming = new Float32Array(samples), surfaceIds = new Uint8Array(samples);
     for (let iz = 0; iz < stride; iz++) {
-      const z = min + iz * spacing, row = rowAt(z);
+      const z = min + iz * spacing, row = rowAt(z), parkRow=parkland.row(z);
       for (let ix = 0; ix < stride; ix++) {
         const x = min + ix * spacing, i = iz*stride + ix;
         const broad = fbm(x * .0032 + 13, z * .0032 - 21);
@@ -143,12 +145,17 @@
         const plazaEdge=Math.max((Math.abs(x-25)-59)/33,(row.plazaDepth-57)/39);
         const plaza=1-smooth(0,1,plazaEdge);
         h=mix(h,22.8+.008*(z+800),plaza);
-        heights[i]=h;
+
         const melt=smooth(-335,-80,z+35*broad);
         grooming[i]=trail*melt;
         if (plaza>.74) surfaceIds[i]=4;
         else if ((z < -160+52*broad && trail>.19) || (z < -520+92*broad && side<224)) surfaceIds[i]=3;
         else surfaceIds[i]=grooming[i]>.57?0:1;
+        if(z< -104){
+          const land=parkland.shape(x,z,h,parkRow,surfaceIds[i],broad);
+          h=land.h;surfaceIds[i]=land.id;
+        }
+        heights[i]=h;
       }
     }
     for (let iz = 0; iz < stride; iz++) {
@@ -205,6 +212,8 @@
     const ix=clamp(Math.round((x-min)/spacing),0,segments), iz=clamp(Math.round((z-min)/spacing),0,segments);
     return surfaceNames[getMeshData().surfaceIds[iz*stride+ix]];
   }
-  globalThis.ValleyTerrain = Object.freeze({ min, max, spawn, cirqueSpawn, lips:Object.freeze(lips),
-    getMeshData, getHeight, getNormal, getContactNormal, getSurfaceType });
+  const terrain = { min, max, spawn, cirqueSpawn, lips:Object.freeze(lips),
+    getMeshData, getHeight, getNormal, getContactNormal, getSurfaceType };
+  terrain.park=parkland.bind(terrain);
+  globalThis.ValleyTerrain=Object.freeze(terrain);
 })();

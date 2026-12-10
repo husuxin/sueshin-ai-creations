@@ -1,0 +1,409 @@
+// Measured in the same world coordinates as the original ski valley.
+(() => {
+  'use strict';
+  const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+  const blend=(a,b,v)=>a+(b-a)*v;
+  function ease(a,b,v){const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)}
+  const guide=[
+    [-5,-115],[-5,-180],[-5,-247],[-26,-322],[-12,-372],[26,-435],
+    [32,-479],[-8,-536],[-18,-575],[7,-640],[8,-706]
+  ].map(([x,z])=>({x,z}));
+  function trailX(z){
+    if(z>=guide[0].z)return guide[0].x;
+    for(let i=1;i<guide.length;i++){
+      const a=guide[i-1],b=guide[i];
+      if(z>=b.z)return blend(a.x,b.x,ease(a.z,b.z,z));
+    }
+    return guide[guide.length-1].x;
+  }
+  const bowl={x:59,z:-803,rx:19,rz:25,depth:4.35};
+  function bowlRadius(x,z){
+    const u=(z-bowl.z)/bowl.rz;
+    return Math.hypot((x-bowl.x-2.5*Math.sin(u*2.8))/(bowl.rx*(1+.12*u)),u);
+  }
+  const floor=z=>22.8+.008*(z+800);
+  const bikeSpawn={x:-5,z:-180,heading:0},skateSpawn={x:8,z:-706,heading:0};
+  const jumps=[
+    {x:-5,z:-245,width:5.4,length:14.4,height:3.95,heading:0},
+    {x:26,z:-435,width:4.1,length:12.2,height:3.0,heading:.30}
+  ];
+  const stairs={x:29,z:-755,width:8.2,rise:.18,going:.72,count:8};
+  const blocks=[
+    {x:-12,z:-729,w:9,d:14,h:4.8,style:2},
+    {x:30,z:-723,w:10,d:10,h:4.2,style:0},
+    {x:-39,z:-748,w:18,d:30,h:7.7,style:0},
+    {x:-40,z:-796,w:18,d:34,h:9.2,style:1},
+    {x:-31,z:-849,w:23,d:29,h:7.4,style:2},
+    {x:121,z:-759,w:22,d:30,h:7.9,style:1},
+    {x:119,z:-810,w:21,d:32,h:6.8,style:0},
+    {x:71,z:-869,w:37,d:16,h:7.2,style:2},
+    {x:13,z:-878,w:40,d:16,h:10.5,style:1}
+  ];
+  function row(z){
+    return {road:trailX(z),fade:ease(-104,-188,z)*(1-ease(-666,-713,z)),town:ease(-626,-709,z)*(1-ease(-882,-960,z))};
+  }
+  function shape(x,z,h,r,original,seed){
+    if(z> -104)return {h,id:original};
+    const offset=x-r.road,road=1-ease(8,18,Math.abs(offset));
+    const plain=r.town*(1-ease(83,122,Math.abs(x-40)));
+    const frost=ease(-115,-345,z+seed*25)*ease(245,110,h+seed*22);
+    const trees=frost*(1-ease(185,345,Math.abs(x-r.road)));
+    let id=original;
+    if(road*r.fade>.18||trees>.30)id=3;
+    if(r.fade>0&&Math.abs(offset)<23){
+      for(const [turn,side,span] of [[-317,-1,37],[-473,1,30],[-568,-1,27]]){
+        const outside=offset*side;
+        const berm=Math.exp(-(((outside-8)/3.7)**2)-(((z-turn)/span)**2));
+        h+=3.15*berm*r.fade;
+      }
+      const crossing=Math.abs(z+372+(x+12)*.28);
+      h-=.58*(1-ease(1.9,9,crossing))*r.fade*road;
+    }
+    if(plain>0){
+      h=blend(h,floor(z),plain);
+      if(plain>.57)id=4;
+      const rad=bowlRadius(x,z);
+      if(rad<1.25){
+        // A wide flat bottom blends into concave transitions, then levels at the coping.
+        const wall=ease(.46,1,rad);
+        h-=bowl.depth*(1-wall);
+      }
+    }
+    return {h,id};
+  }
+  function woodRise(j,x,z){
+    const dx=x-j.x,dz=z-j.z,along=dx*Math.sin(j.heading)-dz*Math.cos(j.heading);
+    const lateral=dx*Math.cos(j.heading)+dz*Math.sin(j.heading);
+    if(Math.abs(lateral)>j.width/2||along>0||along< -j.length)return 0;
+    const t=(along+j.length)/j.length;
+    return j.height*(.20*t+.80*t*t);
+  }
+  function stepRise(x,z){
+    if(Math.abs(x-stairs.x)>stairs.width/2)return 0;
+    const distance=z-stairs.z;
+    if(distance<0||distance>18)return 0;
+    const height=stairs.count*stairs.rise;
+    if(distance>=11)return height*(1-ease(11,18,distance));
+    return Math.min(stairs.count,Math.floor(distance/stairs.going)+1)*stairs.rise;
+  }
+  function rail(id,points){
+    const steps=96,lens=[0];
+    function point(t,out){
+      const v=clamp(t,0,1)*(points.length-1),i=Math.min(Math.floor(v),points.length-2),u=v-i;
+      const a=points[Math.max(i-1,0)],b=points[i],c=points[i+1],d=points[Math.min(i+2,points.length-1)];
+      for(const key of ['x','y','z']){
+        const p0=a[key],p1=b[key],p2=c[key],p3=d[key],k1=.5*(p2-p0),k2=.5*(p3-p1);
+        out[key]=((2*p1-2*p2+k1+k2)*u*u+(-3*p1+3*p2-2*k1-k2)*u+k1)*u+p1;
+      }
+      return out;
+    }
+    let last=point(0,{});
+    for(let i=1;i<=steps;i++){
+      const p=point(i/steps,{});
+      lens.push(lens[i-1]+Math.hypot(p.x-last.x,p.y-last.y,p.z-last.z));last=p;
+    }
+    const length=lens[steps];
+    function sample(t,out={}){
+      const d=clamp(t,0,1)*length;let lo=0,hi=steps;
+      while(hi-lo>1){const m=(lo+hi)>>1;if(lens[m]<d)lo=m;else hi=m;}
+      return point((lo+(d-lens[lo])/(lens[hi]-lens[lo]))/steps,out);
+    }
+    const a={},b={};
+    function tangent(t,out={}){
+      sample(t-.00025,a);sample(t+.00025,b);
+      const n=Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z)||1;
+      out.x=(b.x-a.x)/n;out.y=(b.y-a.y)/n;out.z=(b.z-a.z)/n;return out;
+    }
+    return {id,points,length,sample,tangent};
+  }
+  function bind(terrain){
+    const railData=[
+      ['yard-line',[[8,-720,.46],[8,-727,.49],[8.25,-734,.50],[8.65,-740,.47]]],
+      ['stair-rail',[[28,-746,.57],[28,-749.5,.57],[28,-752,.57],[28,-755,.67],[28,-758,.56]]],
+      ['pool-ledge',[[51,-770,.41],[58,-771,.42],[64,-773,.39],[68,-777,.37]]]
+    ];
+    function rideHeight(x,z){
+      let raised=0;
+      if(z< -225&&z> -447)for(const j of jumps)raised=Math.max(raised,woodRise(j,x,z));
+      if(z< -733&&z> -756)raised=Math.max(raised,stepRise(x,z));
+      return terrain.getHeight(x,z)+raised;
+    }
+    function rideNormal(x,z,out={}){
+      if(!(z< -225&&z> -447&&jumps.some(j=>woodRise(j,x,z)>0))&&!(z< -733&&z> -756&&stepRise(x,z)>0))return terrain.getContactNormal(x,z,out);
+      const e=.11,dx=(rideHeight(x+e,z)-rideHeight(x-e,z))/(2*e),dz=(rideHeight(x,z+e)-rideHeight(x,z-e))/(2*e);
+      // The ledge at the edge of a plywood lip releases contact; its top normal
+      // follows the last plank instead of pointing into the vertical drop.
+      const j=jumps.find(r=>woodRise(r,x,z)>0);
+      if(j){const n=terrain.getContactNormal(x,z,out);
+        const along=(x-j.x)*Math.sin(j.heading)-(z-j.z)*Math.cos(j.heading);
+        const tangent=j.height*(.2+1.6*(along+j.length)/j.length)/j.length;
+        const sx=-n.x/n.y+tangent*Math.sin(j.heading),sz=-n.z/n.y-tangent*Math.cos(j.heading);
+        const iy=1/Math.hypot(sx,1,sz);out.x=-sx*iy;out.y=iy;out.z=-sz*iy;return out;}
+      const iy=1/Math.hypot(dx,1,dz);out.x=-dx*iy;out.y=iy;out.z=-dz*iy;return out;
+    }
+    const rails=railData.map(([id,p])=>rail(id,p.map(([x,z,h])=>({x,z,y:floor(z)+stepRise(x,z)+h}))));
+    function clearTrees(x,z){
+      return (z< -120&&z> -699&&Math.abs(x-trailX(z))<10)||(z< -660&&z> -933&&x> -78&&x<150);
+    }
+    function obstacles(s,from){
+      if(s.position.z> -708||s.position.z< -909)return;
+      const p=s.position,v=s.velocity,pad=.45;
+      for(const b of blocks){
+        const dx=p.x-b.x,dz=p.z-b.z,wx=b.w/2+pad,wz=b.d/2+pad;
+        if(Math.abs(dx)>=wx||Math.abs(dz)>=wz||p.y>floor(p.z)+b.h+2.2)continue;
+        if(Math.abs(from.x-b.x)>=wx||wx-Math.abs(dx)<wz-Math.abs(dz)){
+          const sign=Math.sign(from.x-b.x)||1;p.x=b.x+sign*wx;if(v.x*sign<0)v.x*= -.12;
+        }else{const sign=Math.sign(from.z-b.z)||1;p.z=b.z+sign*wz;if(v.z*sign<0)v.z*= -.12;}
+        if(s.grounded)p.y=rideHeight(p.x,p.z);
+      }
+    }
+    return {bikeSpawn,skateSpawn,trailX,guide,bowl,rails,jumps,stairs,rideHeight,rideNormal,
+      resolveObstacle:obstacles,clearTrees,isFord:(x,z)=>Math.abs(z+372+(x+12)*.28)<3.0&&Math.abs(x+12)<18};
+  }
+  function create(T,terrain,scene,atmosphere){
+    const park=terrain.park,group=new T.Group();scene.add(group);
+    let seed=420113;
+    function random(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
+    const batches=new Map(),o=new T.Object3D(),up=new T.Vector3(0,1,0),dir=new T.Vector3();
+    function finish(m){atmosphere.applyMaterial(m);return m}
+    function std(opts={}){return finish(new T.MeshStandardMaterial({roughness:.82,...opts}))}
+    const stone=std(),metal=std({roughness:.47,metalness:.46}),railMetal=std({roughness:.30,metalness:.57}),
+      glass=std({roughness:.32,metalness:.22,emissive:0x413a24,emissiveIntensity:.31}),
+      leaves=std({roughness:.96}),water=std({color:0x5c897c,transparent:true,opacity:.62,depthWrite:false,roughness:.19,metalness:.21});
+    const boxGeo=new T.BoxGeometry(1,1,1),rodGeo=new T.CylinderGeometry(1,1,1,8),
+      rockGeo=new T.IcosahedronGeometry(1,0),crownGeo=new T.IcosahedronGeometry(1,1);
+    function timberMaterial(){
+      const mat=new T.MeshStandardMaterial({roughness:.86});
+      mat.onBeforeCompile=s=>{
+        s.vertexShader='varying vec3 woodWorld;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+          woodWorld=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;`);
+        s.fragmentShader='varying vec3 woodWorld;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+          vec2 f=woodWorld.xz;float strip=f.x*.96+f.y*.83;float joint=abs(fract(strip*4.8)-.5);
+          float coarse=sin(strip*17.+.9*sin(woodWorld.y*.95+strip*.9));
+          float grain=sin(strip*118.+2.2*coarse+woodWorld.y*2.);
+          diffuseColor.rgb*=.96+.105*coarse+.065*grain*(1.-smoothstep(.3,2.,fwidth(strip)*118.));
+          diffuseColor.rgb*=mix(.73,1.,smoothstep(.008,.06+fwidth(strip)*2.,joint));`);
+      };
+      mat.customProgramCacheKey=()=>'park-grain-1';return finish(mat);
+    }
+    const wood=timberMaterial();
+    function place(g,m,color,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0){
+      o.position.set(x,y,z);o.rotation.set(rx,ry,rz,'YXZ');o.scale.set(sx,sy,sz);o.updateMatrix();
+      add(g,m,color,o.matrix);
+    }
+    function add(g,m,color,matrix){
+      const key=g.uuid+m.uuid;
+      if(!batches.has(key))batches.set(key,{g,m,entries:[]});
+      batches.get(key).entries.push({matrix:matrix.clone(),color:new T.Color(color)});
+    }
+    const box=(m,c,x,y,z,w,h,d,rx=0,ry=0,rz=0)=>place(boxGeo,m,c,x,y,z,w,h,d,rx,ry,rz);
+    function rod(a,b,r,m,c){
+      dir.set(b.x-a.x,b.y-a.y,b.z-a.z);const len=dir.length();if(len<.001)return;
+      o.position.set((a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);
+      o.quaternion.setFromUnitVectors(up,dir.multiplyScalar(1/len));o.scale.set(r,len,r);o.updateMatrix();add(rodGeo,m,c,o.matrix);
+    }
+    const P=(x,y,z)=>({x,y,z}),ground=(x,z)=>terrain.getHeight(x,z);
+    // Wayfinding is painted on enamel blades and on the mill's own gable.
+    function sign(text,x,y,z,w,h,bg,fg,sub,angle=0){
+      const c=document.createElement('canvas');c.width=768;c.height=192;
+      const ctx=c.getContext('2d');ctx.fillStyle=bg;ctx.fillRect(0,0,c.width,c.height);
+      ctx.fillStyle=fg;ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.font='600 76px system-ui';ctx.fillText(text,384,sub?75:96,715);
+      if(sub){ctx.font='500 34px system-ui';ctx.fillText(sub,384,145,710)}
+      const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8;
+      const panel=new T.Mesh(new T.PlaneGeometry(w,h),std({map:tex,side:T.DoubleSide}));
+      panel.position.set(x,y,z);panel.rotation.y=angle;group.add(panel);
+    }
+    function trailPost(x,z,label,sub,angle=0){
+      const y=ground(x,z);
+      box(wood,'#685443',x,y+1.6,z,.19,3.2,.19);
+      box(wood,'#685443',x+1.65,y+1.6,z,.19,3.2,.19);
+      box(metal,'#4a5c50',x+.825,y+2.68,z,2.28,.82,.15,0,angle);
+      sign(label,x+.825,y+2.68,z+.087,2.24,.79,'#364c40','#efe5c9',sub,angle);
+    }
+    trailPost(5.5,-169,'松针林道','TIMBER TRAIL  ↓');
+    trailPost(19,-687,'锯木场街区','SAWMILL YARD  ↓');
+    function jumpWorld(j,d,v){
+      return {x:j.x+Math.sin(j.heading)*d+Math.cos(j.heading)*v,
+        z:j.z-Math.cos(j.heading)*d+Math.sin(j.heading)*v};
+    }
+    for(const j of jumps){
+      const deck=(d,v)=>{const p=jumpWorld(j,d,v);return P(p.x,ground(p.x,p.z)+j.height*(.2*((d+j.length)/j.length)+.8*((d+j.length)/j.length)**2),p.z)};
+      // Cross planks follow both the actual grade and the curved take-off profile.
+      const n=Math.ceil(j.length/.29),plank=j.length/n;
+      for(let i=0;i<n;i++){
+        const d=-j.length+(i+.5)*plank,p=deck(d,0),a=deck(d-plank/2,0),b=deck(d+plank/2,0);
+        const angle=Math.atan2(b.y-a.y,plank);
+        box(wood,i%5===1?'#af906d':i%3?'#b79a79':'#927a61',p.x,p.y-.04,p.z,j.width,.087,Math.hypot(plank,b.y-a.y)-.022,angle,j.heading);
+      }
+      for(const side of [-1,1]){
+        const lane=side*(j.width*.5-.15);
+        for(let i=0;i<5;i++){
+          const d=-j.length*(1-i/4),p=deck(d,lane),g=ground(p.x,p.z);
+          rod(P(p.x,g-.09,p.z),p,.105,wood,'#65543e');
+          if(i){const a=deck(d-j.length/4,lane);rod(a,p,.13,wood,'#68503b');
+            rod(P(a.x,ground(a.x,a.z),a.z),p,.075,wood,'#80694d');}
+        }
+        const flag=deck(0,lane*1.15);box(metal,'#db8d38',flag.x,flag.y-.006,flag.z,.10,.035,.82,.24,j.heading);
+      }
+    }
+    // Hand-laid retaining courses sit on the outside of each engineered berm.
+    for(const [cz,side] of [[-317,-1],[-473,1],[-568,-1]]){
+      for(let j=0;j<8;j++){
+        const z=cz-18+j*5,x=trailX(z)+side*10.4;
+        const b=P(x,ground(x,z)-.13,z),z2=z+4.8,x2=trailX(z2)+side*10.4;
+        const end=P(x2,ground(x2,z2)-.13,z2);
+        for(let k=0;k<3;k++)rod(P(b.x,b.y+k*.21,b.z),P(end.x,end.y+k*.21,end.z),.136,wood,'#826348');
+        rod(P(b.x,b.y-.2,b.z),P(b.x,b.y+.74,b.z),.11,wood,'#503f31');
+      }
+    }
+    // A shallow surface follows the stream bed through the riding corridor.
+    const wavetime={value:0};water.onBeforeCompile=(old=>function(shader,renderer){
+      old.call(this,shader,renderer);shader.uniforms.fordTime=wavetime;
+      shader.vertexShader='varying vec3 streamPos;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nstreamPos=position;');
+      shader.fragmentShader='uniform float fordTime;varying vec3 streamPos;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+        float wake=sin(streamPos.z*16.+streamPos.x*3.2+fordTime*2.8+sin(streamPos.x*3.8+fordTime));
+        diffuseColor.rgb+=vec3(.15,.18,.16)*pow(max(0.,wake),12.);`);
+    })(water.onBeforeCompile);
+    const wp=[],wi=[];
+    for(let i=0;i<=34;i++){
+      const x=-39+1.55*i,mid=-372-(x+12)*.28;
+      for(let j=0;j<7;j++){
+        const z=mid+(j/6-.5)*(5.7+.9*Math.sin(x*.33))+.32*Math.sin(x*.48);
+        wp.push(x,ground(x,z)+.063,z);
+        if(i&&j){const n=i*7+j;wi.push(n-8,n-7,n,n-8,n,n-1);}
+      }
+    }
+    const wg=new T.BufferGeometry();wg.setAttribute('position',new T.Float32BufferAttribute(wp,3));wg.setIndex(wi);wg.computeVertexNormals();const creek=new T.Mesh(wg,water);creek.receiveShadow=true;group.add(creek);
+    for(let i=0;i<290;i++){
+      const x=-41+random()*57,z=-372-(x+12)*.28+(random()-.5)*12;
+      const near=Math.abs(x-trailX(z))<5,s=.06+random()**2*(near?.18:.60);
+      place(rockGeo,stone,['#62615b','#7d8075','#837866','#494d49'][i%4],x,ground(x,z)+s*.1,z,s*1.5,s*.60,s,random(),random()*6,random());
+    }
+    // Low-altitude understory, with the trail kept clear through its full width.
+    for(let i=0;i<750;i++){
+      const z=-145-random()*530,side=random()>.5?1:-1,x=trailX(z)+side*(9+random()*37);
+      if(park.isFord(x,z))continue;
+      const s=.13+random()*.45;
+      place(crownGeo,leaves,['#677047','#6a6a42','#4c643e','#6e624b'][i%4],x,ground(x,z)+s*.30,z,s*1.5,s*.76,s,0,6*random());
+    }
+    const gableVertices=[],gableColors=[];
+    for(const b of blocks){
+      const {x,z,w,d,h,style}=b,y=floor(z),wall=style===1?wood:stone,
+        c=['#bdb6a1','#ad8861','#996c54'][style],frame=style===2?'#495851':'#4a4d46';
+      box(stone,'#858780',x,y+.42,z,w+.32,1.1,d+.32);
+      box(wall,c,x,y+h*.5,z,w,h,d);
+      const slope=.26;
+      // A shallow folded steel roof, with bargeboards, gutters and ridge seam.
+      const rise=w*.5*Math.tan(slope),sheet=w*.5/Math.cos(slope)+.68;
+      for(const side of [-1,1]){
+        box(metal,style===2?'#735b4d':'#656f68',x+side*w*.25,y+h+rise*.5,z,sheet,.25,d+1.5,0,0,-side*slope);
+        rod(P(x+side*(w*.5+.48),y+h-.04,z-d*.5-.7),P(x+side*(w*.5+.48),y+h-.04,z+d*.5+.7),.11,metal,'#424e48');
+        for(let zz=-d*.5;zz<d*.5+.1;zz+=2.3)rod(P(x,y+h+rise+.13,z+zz),P(x+side*(w*.5+.54),y+h-.03,z+zz),.048,metal,'#84908a');
+      }
+      rod(P(x,y+h+rise+.15,z-d*.5-.68),P(x,y+h+rise+.15,z+d*.5+.68),.125,metal,frame);
+      // Gable infill masonry stays within the building footprint.
+      for(const face of [-1,1]){
+        const gz=z+face*d*.5;
+        const pos=[x-w*.5,y+h,gz,x+w*.5,y+h,gz,x,y+h+rise,gz];
+        const tint=new T.Color(c);gableVertices.push(...pos);
+        for(let j=0;j<3;j++)gableColors.push(tint.r,tint.g,tint.b);
+        box(metal,frame,x,y+h-.20,gz,w+.25,.3,.26);
+        for(let i=-1;i<=1;i++){
+          box(metal,frame,x+i*w*.27,y+h*.69,gz+face*.08,w*.18,1.5,.15);
+          box(glass,'#526861',x+i*w*.27,y+h*.69,gz+face*.17,w*.167,1.29,.07);
+          box(metal,frame,x+i*w*.27,y+h*.69,gz+face*.23,.065,1.4,.08);
+        }
+      }
+      // Inner-facing shopfront, canopy and clerestory glazing.
+      const side=x<0?1:-1,fx=x+side*(w*.5+.08);
+      for(let i=0;i<4;i++){
+        const pz=z-d*.36+i*d*.24;
+        box(metal,frame,fx,y+h*.67,pz,.16,1.7,d*.16);
+        box(glass,'#5a726c',fx+side*.10,y+h*.67,pz,.075,1.48,d*.15);
+        box(metal,frame,fx+side*.14,y+h*.67,pz,.12,1.6,.075);
+      }
+      box(metal,'#575f56',fx+side*.04,y+1.41,z,.14,2.8,5.8);
+      for(let i=0;i<9;i++)box(metal,'#7d8070',fx+side*.13,y+.2+i*.28,z,.08,.06,5.65);
+      box(metal,frame,fx+side*.9,y+3.17,z,1.9,.16,7.35,0,0,side*.065);
+      for(const at of [-3,3]){const xx=fx+side*1.72;rod(P(xx,y,z+at),P(xx,y+3.15,z+at),.073,metal,frame)}
+      if(style===1){box(stone,'#73695b',x-w*.24,y+h+1.1,z-d*.28,1.2,3.4,1.35);box(metal,frame,x-w*.24,y+h+2.84,z-d*.28,1.36,.16,1.53)}
+    }
+    const gables=new T.BufferGeometry();
+    gables.setAttribute('position',new T.Float32BufferAttribute(gableVertices,3));
+    gables.setAttribute('color',new T.Float32BufferAttribute(gableColors,3));gables.computeVertexNormals();
+    const ends=new T.Mesh(gables,std({vertexColors:true,side:T.DoubleSide}));ends.castShadow=ends.receiveShadow=true;group.add(ends);
+    // The near block houses the workshop and station office. Rusticated
+    // plinths, shop glazing and shed awnings give the street a pedestrian scale.
+    sign('SUESHIN',-12,floor(-722)+3.55,-721.90,6.4,.95,'#947858','#e6dfc4','BOARD WORKS');
+    sign('林场驿站',30,floor(-718)+3.03,-717.90,6.2,1.10,'#405c51','#eddfbc','PINE DEPOT');
+    for(const [x,z] of [[-12,-721.8],[30,-717.8]]){
+      const base=floor(z);
+      for(const side of [-1,1]){
+        box(metal,'#48514a',x+side*2.3,base+1.54,z,2.1,1.64,.14);
+        box(glass,'#5a716e',x+side*2.3,base+1.54,z+.09,1.92,1.45,.08);
+        box(metal,'#5b625a',x+side*2.3,base+1.54,z+.15,.07,1.55,.08);
+      }
+      box(wood,'#514c40',x,base+1.15,z,1.38,2.3,.17);
+      box(glass,'#647a72',x,base+1.55,z+.12,1.08,1.14,.06);
+      box(metal,'#526056',x,base+2.64,z+.7,8.25,.14,1.5,-.10);
+      box(stone,'#a5a594',x,base+.11,z+.86,8.65,.22,1.88);
+    }
+    for(let i=0;i<5;i++){
+      const x=-29+i*6.2,z=-834,y=floor(z);
+      rod(P(x,y,z),P(x,y+7.1,z),.12,metal,'#7b7565');
+      rod(P(x,y+5.8,z),P(x+1.3,y+7.12,z),.095,metal,'#7a705e');
+      rod(P(x,y+7.05,z-1.3),P(x,y+7.05,z+1.3),.10,metal,'#857859');
+    }
+    const tank=P(-46,floor(-824),-824);
+    for(const dx of [-2.1,2.1])for(const dz of [-2.1,2.1]){
+      rod(P(tank.x+dx*1.35,tank.y,tank.z+dz*1.35),P(tank.x+dx,tank.y+9.5,tank.z+dz),.18,metal,'#535b53');
+      rod(P(tank.x-dx*1.2,tank.y+2.4,tank.z+dz*1.2),P(tank.x+dx,tank.y+9.5,tank.z+dz),.075,metal,'#727968');
+    }
+    place(rodGeo,metal,'#8c9787',tank.x,tank.y+11.3,tank.z,3.6,4.1,3.6);
+    for(const h of [9.25,11.4,13.32])place(rodGeo,metal,'#65796d',tank.x,tank.y+h,tank.z,3.68,.13,3.68);
+    sign('SUESHIN',13,floor(-870)+6.9,-869.85,16,3.6,'#aaab91','#343f36','SAWMILL  /  SKATE YARD');
+    // Board-formed concrete stairs with separate tread noses at their measured heights.
+    for(let i=0;i<stairs.count;i++){
+      const z=stairs.z+(i+.5)*stairs.going,top=(i+1)*stairs.rise;
+      box(stone,'#a6a699',stairs.x,floor(z)+top*.5,z,stairs.width,top,stairs.going+.005);
+      box(metal,'#8d9287',stairs.x,floor(z)+top-.03,z-stairs.going*.5+.03,stairs.width,.058,.062);
+    }
+    const high=stairs.rise*stairs.count;
+    box(stone,'#adae9f',stairs.x,floor(stairs.z+8)+high/2,stairs.z+(stairs.count*stairs.going+11)/2,stairs.width,high,11-stairs.count*stairs.going);
+    for(let i=0;i<28;i++){
+      const z=stairs.z+11+(i+.5)*.25,h=stepRise(stairs.x,z);
+      box(stone,'#adae9f',stairs.x,floor(z)+h*.5,z,stairs.width,h||.001,.251);
+    }
+    for(const r of park.rails){
+      for(let i=0,n=Math.ceil(r.length/.75);i<n;i++){
+        const a=r.sample(i/n),b=r.sample((i+1)/n);a.y-=.041;b.y-=.041;
+        rod(a,b,.052,railMetal,r.id==='stair-rail'?'#c1b285':'#8eaba7');
+      }
+      for(let i=0,n=Math.ceil(r.length/3.7);i<=n;i++){
+        const p=r.sample(i/n);rod(P(p.x,park.rideHeight(p.x,p.z),p.z),p,.041,metal,'#64716b');
+        box(metal,'#686d62',p.x,park.rideHeight(p.x,p.z)+.018,p.z,.24,.04,.24);
+      }
+    }
+    // A rounded steel coping follows the kidney-shaped pool rim.
+    function coping(a){const u=Math.sin(a),x=bowl.x+2.5*Math.sin(u*2.8)+Math.cos(a)*bowl.rx*(1+.12*u),z=bowl.z+bowl.rz*u;return P(x,ground(x,z)+.047,z)}
+    for(let i=0;i<110;i++)rod(coping(i/110*Math.PI*2),coping((i+1)/110*Math.PI*2),.079,railMetal,'#aab2a7');
+    for(const [x,z] of [[-15,-736],[-17,-765],[-17,-796],[102,-781],[97,-835],[-12,-838]]){
+      const y=floor(z);box(stone,'#979d91',x,y+.2,z,3.8,.4,1.05);
+      box(wood,'#997455',x,y+.46,z,4.0,.15,1.1);
+    }
+    for(const [x,z] of [[-18,-740],[-17,-786],[101,-762],[100,-822],[-12,-849]]){
+      const y=floor(z);rod(P(x,y,z),P(x,y+6.2,z),.105,metal,'#646e65');
+      rod(P(x,y+6.1,z),P(x+1.7,y+6.45,z),.07,metal,'#646e65');
+      box(metal,'#5c655d',x+1.62,y+6.43,z,.86,.15,.44);box(glass,'#ead7a1',x+1.62,y+6.34,z,.76,.04,.36);
+    }
+    for(const {g,m,entries} of batches.values()){
+      const mesh=new T.InstancedMesh(g,m,entries.length);
+      entries.forEach(({matrix,color},i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,color)});
+      mesh.castShadow=mesh.receiveShadow=true;mesh.computeBoundingSphere();group.add(mesh);
+    }
+    group.name='松针速降林道与锯木场街区';
+    return {update(s,dt){wavetime.value=(wavetime.value+dt)%4096}};
+  }
+  globalThis.ValleyParkland={row,shape,bind,create};
+})();

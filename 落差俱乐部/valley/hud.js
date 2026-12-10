@@ -16,13 +16,14 @@
   }
   function create(actions){
     const nodes=Object.fromEntries(['hud','trail-name','slope-angle','camera-name','sound-name','speed','speed-fill','run-clock','drop-read','points-read','air-detail','ride-notice','speed-lines'].map(id=>[id,byId(id)]));
-    let from=0,elapsed=0,idle=0,cameraToast='',toastLeft=0,oldStrength=-1,selectedRoute='';
+    let from=0,elapsed=0,idle=0,cameraToast='',toastLeft=0,oldStrength=-1,selectedRoute='',lastZone='';
+    const gauge=byId('rail-gauge');
     const surface={groomed:'压雪主道',powder:'道外野雪',rock:'道外岩坡',dirt:'林间土路',concrete:'山脚街区'};
     function write(id,value){const el=nodes[id],s=String(value);if(el.textContent!==s)el.textContent=s}
     function wake(){idle=0;nodes.hud.classList.remove('tools-hidden')}
     function cameraLabel(c){write('camera-name',c.name);cameraToast=c.name;toastLeft=1.55;wake()}
     function sound(enabled,unlocked){write('sound-name',enabled?(unlocked?'声音开':'开启声音'):'已静音');byId('sound-control').setAttribute('aria-pressed',String(enabled&&unlocked))}
-    function reset(s){from=s.position.y;elapsed=1;toastLeft=0;wake()}
+    function reset(s){from=s.position.y;elapsed=1;toastLeft=0;lastZone='';wake()}
     function update(s,info,cam,dt){
       if(s.speed>1.5)idle+=dt;else idle=0;
       const hide=idle>3;nodes.hud.classList.toggle('tools-hidden',hide);
@@ -38,10 +39,26 @@
       const timer=nodes['run-clock'];timer.hidden=!info.active;
       if(info.active){const seconds=info.elapsed,min=Math.floor(seconds/60);write('run-clock',min+'′ '+(seconds%60).toFixed(1).padStart(4,'0')+'″  ·  '+Math.round(info.progress*100)+'%')}
       const air=[];
-      if(!s.grounded&&info.airtime>.14){air.push(info.airtime.toFixed(1)+' s');if(info.spin>20)air.push(info.spin+'°');if(info.grabTime>.10)air.push('抓板');if(info.airScore)air.push('预估 '+info.airScore)}
+      gauge.hidden=!s.grinding;
+      if(s.grinding){
+        const balance=Math.max(-1,Math.min(1,s.railBalance||0));
+        gauge.style.setProperty('--balance',(50+balance*50)+'%');gauge.setAttribute('aria-valuenow',Math.round(balance*100));
+        air.push('磨杆 '+(s.railMeters||0).toFixed(1)+' m');
+      }
+      else if(!s.grounded&&info.airtime>.14){air.push(info.airtime.toFixed(1)+' s');if(info.spin>20)air.push(info.spin+'°');
+        if(s.gear==='bike'&&Math.abs(s.whip)>.24)air.push('Whip');
+        else if(s.gear==='skate'&&Math.abs(s.boardRoll)>.18)air.push('Kickflip');
+        else if((s.gear==='ski'||!s.gear)&&info.grabTime>.10)air.push('抓板');
+        if(info.airScore)air.push('预估 '+info.airScore)}
       else if(info.landing)air.push(info.landing);
       if(info.combo>1)air.push('连击 ×'+info.combo);
       nodes['air-detail'].hidden=!air.length;write('air-detail',air.join(' · '));
+      const zone=s.surface==='concrete'?'town':s.surface==='dirt'?'woods':'';
+      if(zone&&zone!==lastZone){
+        lastZone=zone;
+        if(zone==='town'&&s.gear!=='skate'){cameraToast='街区到了 · 3 换滑板';toastLeft=3.1}
+        if(zone==='woods'&&s.gear==='ski'){cameraToast='进入林道 · 2 换山地车';toastLeft=3.1}
+      }
       const note=toastLeft>0?cameraToast:info.notice;nodes['ride-notice'].classList.toggle('shown',!!note);write('ride-notice',note||'');
     }
     function rideButton(action){return e=>{action();if(e.detail)byId('slope').focus({preventScroll:true})}}

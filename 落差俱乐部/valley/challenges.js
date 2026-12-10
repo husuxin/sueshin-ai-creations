@@ -3,7 +3,9 @@
   'use strict';
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
-  const stride=12, recordLimit=300, samplePeriod=.10;
+  const legacyStride=12,stride=21,recordLimit=300,samplePeriod=.10;
+  const gearNames=['ski','bike','skate'];
+  const poseFields=['frontTravel','rearTravel','whip','boardRoll','railBalance','drive','cadence'];
   const prefix='sueshin.valley.records.v1.';
   function course(id,name,english,color,kind,description,spawn,coordinates,corridor){
     const points=coordinates.map(([x,z,width])=>({x,z,width}));
@@ -17,7 +19,7 @@
     }
     return {id,name,english,color,kind,description,spawn,points,corridor,length};
   }
-  const routes=[
+  const snowRoutes=[
     course('speed','冰斗极速速降','CIRQUE DESCENT','#e47d4f','time','穿过东侧雪碗四道分段门，最短用时胜出。',{x:208,z:504,heading:-.06},
       [[205,465,9],[197,378,21],[199,294,22],[216,219,23],[244,146,20],[263,105,16]],66),
     course('park','雪脊双台连击','TWIN TABLES','#399cb6','tricks','在两座桌台抓板、转体，稳稳落地串起连击。每台计分一次。',{x:0,z:820,heading:0},
@@ -47,31 +49,47 @@
     try{
       const b=JSON.parse(globalThis.localStorage.getItem(prefix+route.id));
       if(!b||!Number.isFinite(b.time)||b.time<=0||b.time>recordLimit||!Number.isSafeInteger(b.points)||b.points<0)return null;
-      const f=b.frames;
-      if(!Array.isArray(f)||f.length<stride*2||f.length%stride||f.length>stride*(recordLimit/samplePeriod+4))return null;
-      for(let i=0;i<f.length;i+=stride){
-        for(let j=0;j<stride;j++)if(!Number.isSafeInteger(f[i+j]))return null;
-        if((i?f[i]<=f[i-stride]:f[i]!==0)||Math.abs(f[i+1])>100000||Math.abs(f[i+3])>100000||Math.abs(f[i+2])>200000)return null;
+      const f=b.frames,width=b.stride??legacyStride;
+      if(![legacyStride,stride].includes(width)||!Array.isArray(f)||f.length<width*2||f.length%width||f.length>width*(recordLimit*30+5))return null;
+      for(let i=0;i<f.length;i+=width){
+        for(let j=0;j<width;j++)if(!Number.isSafeInteger(f[i+j]))return null;
+        if((i?f[i]<=f[i-width]:f[i]!==0)||Math.abs(f[i+1])>100000||Math.abs(f[i+3])>100000||Math.abs(f[i+2])>200000)return null;
+        if(width===stride&&!gearNames[f[i+12]])return null;
       }
-      if(Math.abs(f[f.length-stride]-b.time*1000)>2)return null;
+      if(Math.abs(f[f.length-width]-b.time*1000)>2)return null;
+      if(width===legacyStride){
+        const migrated=[];
+        for(let i=0;i<f.length;i+=width)migrated.push(...f.slice(i,i+width),0,0,0,0,0,0,0,0,0);
+        b.frames=migrated;b.stride=stride;
+      }
       return b;
     }catch{return null}
   }
-  // Each sample is [ms, cm x/y/z, mrad heading/pitch/lean, permille flex/grab/fore/stumble, grounded].
+  // The first 12 integers retain the old ski format. Gear, rail contact and pose follow.
   function record(frames,time,s){
     const t=Math.round(time*1000);
     if(frames.length&&frames[frames.length-stride]===t)frames.length-=stride;
     frames.push(t,Math.round(s.position.x*100),Math.round(s.position.y*100),Math.round(s.position.z*100),
       Math.round(s.heading*1000),Math.round(s.pitch*1000),Math.round(s.lean*1000),
-      Math.round(s.compression*1000),Math.round(s.grab*1000),Math.round(s.fore*1000),Math.round(s.stumble*1000),s.grounded?1:0);
+      Math.round(s.compression*1000),Math.round(s.grab*1000),Math.round(s.fore*1000),Math.round(s.stumble*1000),s.grounded?1:0,
+      Math.max(0,gearNames.indexOf(s.gear)),s.grinding?1:0);
+    for(const field of poseFields)frames.push(Math.round((s[field]||0)*1000));
   }
   function create(terrain){
+    const routes=[...snowRoutes];
+    if(terrain.park){
+      const park=terrain.park,path=park.guide.filter(p=>p.z<=-225&&p.z>=-645);
+      routes.push(course('timber','林道至镇口','TIMBER RUN','#9d5332','time','从木飞包出发，经浅溪和连续弯道进镇。途中可以换装备。',{...park.bikeSpawn,gear:'bike'},
+        [[park.trailX(-201),-201,9],...path.map(p=>[p.x,p.z,19]),[8,-677,17]],76));
+      routes.push(course('street','站前街式线','RAIL YARD','#9f7640','tricks','过街口起点后做 Ollie、翻板或磨杆，穿过末门结算。',{...park.skateSpawn,gear:'skate'},
+        [[8,-712,6],[8,-744,11],[9,-769,19],[12,-795,20]],42));
+    }
     const records=Object.fromEntries(routes.map(r=>[r.id,read(r)]));
     const info={active:null,elapsed:0,progress:0,gate:0,totalGates:0,score:0,runScore:0,combo:0,airScore:0,airtime:0,spin:0,
       grabTime:0,landing:'',notice:'',noticeId:0,best:null,result:null,peakSpeed:0};
     const prev={x:0,y:0,z:0};
     let ready=false,wasAir=false,landings=0,prevHeading=0,takeoffX=0,takeoffZ=0;
-    let twist=0,held=0,comboWindow=0,landingWindow=0,noticeWindow=0;
+    let twist=0,held=0,comboWindow=0,landingWindow=0,noticeWindow=0,seenTrick=0;
     let run=null;
     function tell(message,seconds=4){info.notice=message;info.noticeId++;noticeWindow=seconds}
     function best(id){const b=records[id];return b?{time:b.time,points:b.points}:null}
@@ -79,16 +97,17 @@
       run=null;wasAir=!s.grounded;landings=s.landingCount;prevHeading=s.heading;
       twist=held=comboWindow=landingWindow=noticeWindow=0;Object.assign(prev,s.position);
       takeoffX=prev.x;takeoffZ=prev.z;ready=true;
+      seenTrick=s.trickSerial||0;
       Object.assign(info,{active:null,elapsed:0,progress:0,gate:0,totalGates:0,score:0,runScore:0,combo:0,airScore:0,
         airtime:0,spin:0,grabTime:0,landing:'',notice:'',best:null,result:null,peakSpeed:0});info.noticeId++;
     }
     function start(route,s){
-      run={route,next:1,frames:[],nextSample:samplePeriod,clock:0,outside:0,awarded:new Set(),ghostFrame:0};
+      run={route,next:1,frames:[],nextSample:samplePeriod,clock:0,outside:0,awarded:new Set(),ghostFrame:0,ghostTakeoff:0,gear:s.gear||'ski'};
       record(run.frames,0,s);
       comboWindow=landingWindow=0;
       Object.assign(info,{active:route,elapsed:0,progress:0,gate:1,totalGates:route.points.length,
         runScore:0,combo:0,landing:'',best:best(route.id),result:null,peakSpeed:s.speed*3.6});
-      tell(route.kind==='tricks'?'双台连击开始':'计时开始',2);
+      tell(route.kind==='tricks'?'技巧挑战开始':'计时开始',2);
     }
     function cancel(reason='已退出挑战 · 自由滑行'){
       if(!run)return;
@@ -98,7 +117,7 @@
     function finish(s){
       const route=run.route,time=Math.max(.001,Math.round(run.clock*1000)/1000),points=info.runScore;
       record(run.frames,time,s);
-      const b={time,points,frames:run.frames};
+      const b={time,points,frames:run.frames,stride};
       const eligible=route.kind!=='tricks'||points>0;
       let improved=false;
       if(eligible){
@@ -126,15 +145,15 @@
     function tricks(s,dt){
       comboWindow=Math.max(0,comboWindow-dt);if(!comboWindow)info.combo=0;
       if(landingWindow>0){landingWindow-=dt;if(landingWindow<=0)info.landing='';}
-      if(!s.grounded){
+      if(!s.grounded&&!s.grinding){
         if(!wasAir){twist=held=0;takeoffX=prev.x;takeoffZ=prev.z;info.landing='';}
-        twist+=wrap(s.heading-prevHeading);if(s.grab>.50)held+=dt;
+        twist+=wrap(s.heading-prevHeading);if((!s.gear||s.gear==='ski')&&s.grab>.50)held+=dt;
         info.airtime=s.airtime;info.spin=Math.round(Math.abs(twist)*180/Math.PI);info.grabTime=held;
         info.airScore=s.airtime>=.24?Math.round(baseScore(s.airtime,twist,held)):0;
       }
       if(s.landingCount!==landings){
         if(wasAir)twist+=wrap(s.heading-prevHeading);
-        const isPark=info.active?.kind==='tricks';
+        const isPark=info.active?.id==='park';
         const feature=isPark?parkFeature():-1;
         const countable=!isPark||feature>=0&&!run.awarded.has(feature);
         if(s.lastAirtime>=.24){
@@ -157,8 +176,14 @@
         }
         landings=s.landingCount;
       }
-      if(s.grounded){info.airScore=info.airtime=info.spin=info.grabTime=0}
-      prevHeading=s.heading;wasAir=!s.grounded;
+      if(s.trickSerial&&s.trickSerial!==seenTrick){
+        seenTrick=s.trickSerial;
+        const bonus=s.trickPoints||0;info.score+=bonus;
+        if(run&&run.route.id!=='park')info.runScore+=bonus;
+        info.landing=s.trickName+' +'+bonus;landingWindow=2.8;
+      }
+      if(s.grounded||s.grinding){info.airScore=info.airtime=info.spin=info.grabTime=0}
+      prevHeading=s.heading;wasAir=!s.grounded&&!s.grinding;
     }
     function step(s,dt){
       if(!ready){reset(s);return}
@@ -188,8 +213,9 @@
         const missed=(p.x-b.x)*b.nx+(p.z-b.z)*b.nz>16&&f<0;
         if(missed||pointDistance(p,a,b)>route.corridor)run.outside+=dt;else run.outside=0;
         if(run.outside>.75||run.clock>=recordLimit)cancel('离开挑战线 · 自由滑行');
-        else if(run.clock>=run.nextSample){
-          record(run.frames,run.clock,s);run.nextSample+=samplePeriod;
+        else if(run.clock>=run.nextSample||run.gear!==(s.gear||'ski')){
+          record(run.frames,run.clock,s);run.gear=s.gear||'ski';
+          if(run.clock>=run.nextSample)run.nextSample+=samplePeriod;
         }
       }
       Object.assign(prev,s.position);
@@ -199,7 +225,10 @@
       const record=records[run.route.id];if(!record||run.clock>record.time+.3)return false;
       const f=record.frames,t=run.clock*1000,last=f.length-stride;
       let i=run.ghostFrame;
-      while(i+stride<last&&f[i+stride]<=t)i+=stride;
+      while(i+stride<last&&f[i+stride]<=t){
+        if(f[i+11]||f[i+13])run.ghostTakeoff=(f[i]+f[i+stride])*.5;
+        i+=stride;
+      }
       run.ghostFrame=i;
       const j=i+stride;
       const d=Math.max(1,f[j]-f[i]),u=clamp((t-f[i])/d,0,1);
@@ -209,8 +238,17 @@
       out.heading=.001*f[i+4]+u*wrap(.001*(f[j+4]-f[i+4]));out.pitch=interp(5,.001);out.lean=interp(6,.001);
       out.compression=interp(7,.001);out.grab=interp(8,.001);out.fore=interp(9,.001);out.stumble=interp(10,.001);
       out.grounded=!!f[(u<.5?i:j)+11];
+      const at=u<1?i:j;
+      out.gear=gearNames[f[at+12]];out.grinding=!!f[at+13];
+      const takeoff=f[i+11]||f[i+13]?(f[i]+f[j])*.5:run.ghostTakeoff;
+      out.airtime=out.grounded||out.grinding?0:Math.max(0,t-takeoff)*.001;
+      const sameGear=f[i+12]===f[j+12];
+      for(let k=0;k<poseFields.length;k++){
+        out[poseFields[k]]=sameGear?interp(14+k,.001):.001*f[at+14+k];
+      }
       v.x=(f[j+1]-f[i+1])*10/d;v.y=(f[j+2]-f[i+2])*10/d;v.z=(f[j+3]-f[i+3])*10/d;
-      if(out.grounded)p.y=terrain.getHeight(p.x,p.z);
+      out.speed=Math.hypot(v.x,v.y,v.z);
+      if(out.grounded&&out.gear==='ski')p.y=terrain.getHeight(p.x,p.z);
       return true;
     }
     return {routes,info,best,reset,step,cancel,sampleGhost};

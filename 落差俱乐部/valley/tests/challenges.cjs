@@ -39,7 +39,7 @@ function descend(game,route,{grab=true,takeFirst=true,ghost=false}={}){
   return {result,clean,combo,ghostSamples,top};
 }
 const game=makeGame(),summary={};
-for(const r of game.routes){
+for(const r of game.routes.filter(route=>!route.spawn.gear)){
   const run=descend(game,r);assert.ok(run.result.improved);
   assert.deepEqual(game.best(r.id),{time:run.result.time,points:run.result.points});
   if(r.id==='speed')assert.ok(run.top>105);

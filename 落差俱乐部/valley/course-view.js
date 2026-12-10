@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   function gateSigns(T,routes){
-    const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=1024;
+    const canvas=document.createElement('canvas');canvas.width=1024;canvas.height=2**Math.ceil(Math.log2(routes.length*320));
     const ctx=canvas.getContext('2d'),band=160;
     routes.forEach((r,i)=>{
       [false,true].forEach((finish,j)=>{
@@ -17,7 +17,7 @@
       });
     });
     const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
-    return {map,band:band/canvas.height};
+    return {map,band:band/canvas.height,aspect:band/canvas.width};
   }
   function buildGates(T,terrain,scene,atmosphere,routes){
     const pieces=[],position=[],uv=[],index=[],signs=gateSigns(T,routes);
@@ -30,7 +30,7 @@
     }
     function surface(x,z){return terrain.getHeight(x,z);}
     function cloth(g,top,row){
-      const start=position.length/3,w=Math.min(10.6,g.width*1.15),h=w*signs.band;
+      const start=position.length/3,w=Math.min(10.6,g.width*1.15),h=w*signs.aspect;
       for(let i=0;i<=12;i++){
         const u=i/12,side=(u-.5)*w,wave=Math.sin(u*Math.PI);
         const x=g.x+side*g.rx,z=g.z+side*g.rz;
@@ -99,7 +99,8 @@
   }
   function create(T,terrain,scene,atmosphere,routes){
     buildGates(T,terrain,scene,atmosphere,routes);
-    let ghost,wasVisible=false;
+    const rigs={};
+    let ghost,wasVisible=false,activeGear='';
     const ghostState={position:new T.Vector3(),velocity:new T.Vector3(),normal:new T.Vector3(),lastNormalImpact:0};
     const material=new T.MeshStandardMaterial({color:0xc9f5ee,emissive:0x6fb8bd,emissiveIntensity:.54,
       roughness:.82,transparent:true,opacity:.36,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
@@ -111,8 +112,14 @@
         if(ghost)ghost.root.visible=false;
         wasVisible=false;return;
       }
+      const gear=ghostState.gear||'ski';
+      if(gear!==activeGear){
+        if(ghost)ghost.root.visible=false;
+        ghost=rigs[gear];activeGear=gear;wasVisible=false;
+      }
       if(!ghost){
-        ghost=ValleySkier.create(T);
+        ghost=gear==='ski'?ValleySkier.create(T):ValleyGearModel.create(T,gear);
+        rigs[gear]=ghost;
         ghost.root.name='Personal best ghost';
         ghost.root.traverse(o=>{
           if(!o.isMesh)return;
@@ -123,7 +130,9 @@
       }
       if(!wasVisible)ghost.reset();
       material.opacity=(.11+.29*T.MathUtils.smoothstep(distance,.32,2.8))*(1-T.MathUtils.smoothstep(distance,245,340));
-      terrain.getContactNormal(ghostState.position.x,ghostState.position.z,ghostState.normal);
+      const {x,y,z}=ghostState.position,park=terrain.park;
+      if(gear!=='ski'&&park&&ghostState.grounded&&Math.abs(y-park.rideHeight(x,z))<.18)park.rideNormal(x,z,ghostState.normal);
+      else terrain.getContactNormal(x,z,ghostState.normal);
       ghost.root.visible=true;ghost.update(ghostState,terrain,dt);wasVisible=true;
     }
     return {update};

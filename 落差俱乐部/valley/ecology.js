@@ -15,7 +15,9 @@
       const y=terrain.getHeight(x,z);
       const localLine=snowline-14*(.5+.5*Math.sin(x*.011+z*.003));
       if(y>=localLine||rand()>clamp((localLine-y)/27,0,1))return;
-      if(terrain.getNormal(x,z,normal).y<=slopeLimit||terrain.getSurfaceType(x,z)!=='powder')return;
+      const surface=terrain.getSurfaceType(x,z);
+      if(terrain.getNormal(x,z,normal).y<=slopeLimit||terrain.park.clearTrees(x,z))return;
+      if(surface!=='powder'&&!(surface==='dirt'&&z< -170))return;
       const gx=Math.round((x-terrain.min)/data.spacing),gz=Math.round((z-terrain.min)/data.spacing);
       if(data.grooming[gz*row+gx]>.22||Math.abs(x-lineX(z))<7.2)return;
       // Partially retain the exposed central shoulder of the eastern couloir.
@@ -40,6 +42,9 @@
       }
     }
     for(const [x,z,r,n] of [[-72,741,44,100],[82,710,62,128],[-91,597,63,130],[99,540,50,105],[-62,450,45,100],[91,348,62,110],[-248,-3,50,75],[147,447,31,43],[280,396,39,53]])grove(x,z,r,n);
+    for(let z=-185;z> -657;z-=47){
+      const x=terrain.park.trailX(z);grove(x-23,z,25,48);grove(x+25,z-17,31,57);
+    }
     for(let i=0;i<175;i++)grove((rand()-.5)*1790,rand()*1830-965,32+rand()*112,31+rand()*78);
     return list;
   }
@@ -98,12 +103,12 @@
     const m=new T.MeshStandardMaterial({map:texture,side:T.DoubleSide,roughness:.91,metalness:0,alphaTest:.29});
     m.onBeforeCompile=shader=>{
       shader.vertexShader='varying float branchSnow;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-        vec2 treeCell=instanceMatrix[3].xz*.019;branchSnow=.48+.47*sin(treeCell.x*3.83+treeCell.y*4.14);`);
+        vec2 treeCell=instanceMatrix[3].xz*.019;branchSnow=(.48+.47*sin(treeCell.x*3.83+treeCell.y*4.14))*smoothstep(-360.,-90.,instanceMatrix[3].z);`);
       if(impostor)shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal*=faceDirection;');
       shader.fragmentShader='varying float branchSnow;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
         float frost=smoothstep(.13,.64,dot(diffuseColor.rgb,vec3(.21,.72,.07)));
         diffuseColor.rgb*=mix(vec3(.69,.85,.75),vec3(1.),frost);
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.30,.27),frost*(1.-branchSnow)*.58);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.095,.18,.12),frost*(1.-branchSnow)*.82);
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.83,.89,.91),frost*branchSnow*.38);`);
     };
     m.customProgramCacheKey=()=>'valley-conifer-'+(impostor?'crown':'branch');

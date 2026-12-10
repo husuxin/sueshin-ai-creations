@@ -20,6 +20,24 @@
     tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.minFilter=T.LinearMipmapLinearFilter;tex.generateMipmaps=true;
     return tex;
   }
+  // One metre of fallen needles and scattered aggregate, generated once. Two
+  // independent channels allow the tyre line to expose mineral grit underneath.
+  function forestLitter(T){
+    const size=384,c=document.createElement('canvas');c.width=size;c.height=size;
+    const ctx=c.getContext('2d');ctx.fillStyle='black';ctx.fillRect(0,0,size,size);
+    let seed=60194;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+    ctx.lineCap='round';
+    for(let i=0;i<1050;i++){
+      const x=random()*size,y=random()*size,a=random()*Math.PI*2,len=4+random()*13;
+      ctx.strokeStyle='rgb('+Math.round(60+random()*165)+',0,0)';ctx.lineWidth=.65+random()*1.4;
+      ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+Math.cos(a-.13)*len*.51,y+Math.sin(a-.13)*len*.51,x+Math.cos(a)*len,y+Math.sin(a)*len);ctx.stroke();
+    }
+    for(let i=0;i<600;i++){
+      const x=random()*size,y=random()*size,r=.55+2.5*random()**2;
+      ctx.fillStyle='rgb(0,'+Math.round(50+random()*145)+',0)';ctx.beginPath();ctx.ellipse(x,y,r,r*.62,random()*3.14,0,Math.PI*2);ctx.fill();
+    }
+    const map=new T.CanvasTexture(c);map.colorSpace=T.NoColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;map.anisotropy=4;return map;
+  }
   function makeHistory(T,terrain,renderer){
     const tileCount=Math.ceil((terrain.max-terrain.min)/tileMeters),slots=slotsAcross*slotsAcross;
     const packed=renderer?.capabilities.isWebGL2,channels=packed?2:4,format=packed?T.RGFormat:T.RGBAFormat;
@@ -119,7 +137,7 @@
         oldCellX=cx;oldCellZ=cz;
       }
       const kind=s.surface||terrain.getSurfaceType(p.x,p.z);
-      if(!s.grounded||(kind!=='groomed'&&kind!=='powder')){last=null;flush();return}
+      if((s.gear&&s.gear!=='ski')||!s.grounded||(kind!=='groomed'&&kind!=='powder')){last=null;flush();return}
       const heading=s.heading,lean=s.lean||0,skid=clamp(s.speedCheck||0,0,1);
       const current={x:p.x,z:p.z,h:heading,land:s.landingCount};
       if(last&&last.land===current.land){
@@ -148,7 +166,7 @@
     varying vec3 snowWorld,snowWorldNormal;
     varying vec4 snowSurface;
     varying float snowGroom;
-    uniform sampler2D weatheringMap,stoneColour,stoneRelief,trackPages,trackHeight;
+    uniform sampler2D weatheringMap,stoneColour,stoneRelief,trackPages,trackHeight,trailColour,trailRelief,needleCover;
     uniform vec3 crystalSun,crystalColour;
     uniform float crystalStrength,mapTiles,mapMin;
     float flNoise(vec2 p){return texture2D(weatheringMap,p/128.).r;}
@@ -169,31 +187,39 @@
     const flat=texture(T,new Uint8Array([128,128,255,255]),1,1,T.RGBAFormat,T.LinearFilter);
     const uniforms={
       weatheringMap:{value:noise},stoneColour:{value:grey},
-      stoneRelief:{value:flat},trackPages:{value:tracks.table},trackHeight:{value:tracks.atlas},
+      stoneRelief:{value:flat},trailColour:{value:grey},trailRelief:{value:flat},needleCover:{value:forestLitter(T)},trackPages:{value:tracks.table},trackHeight:{value:tracks.atlas},
       crystalSun:{value:new T.Vector3(-.5,.24,-.72).normalize()},crystalColour:{value:new T.Color(0xffdba5)},
       crystalStrength:{value:1},mapTiles:{value:tracks.tileCount},mapMin:{value:terrain.min}
     };
     // Immutable WebGL texture storage must see the decoded scan's real dimensions on first upload.
-    ParkScans.ready(T,'rock-diff','rock-nor').then(()=>{
+    ParkScans.ready(T,'rock-diff','rock-nor','trail-diff','trail-nor').then(()=>{
       uniforms.stoneColour.value=ParkScans.texture(T,'rock-diff');
       uniforms.stoneRelief.value=ParkScans.texture(T,'rock-nor');
+      uniforms.trailColour.value=ParkScans.texture(T,'trail-diff');
+      uniforms.trailRelief.value=ParkScans.texture(T,'trail-nor');
       grey.dispose();flat.dispose();
     });
     const material=new T.MeshStandardMaterial({color:0xffffff,roughness:.86,metalness:0});
+    // Generated from the surveyed trail anchors so the visible worn line and berms coincide.
+    const guide=terrain.park.guide;
+    const trailFunction='float forestTrack(float z){float x='+guide[0].x.toFixed(1)+';'+guide.slice(1).map((b,i)=>{
+      const a=guide[i];return 'x+='+ (b.x-a.x).toFixed(1)+'*smoothstep('+(-a.z).toFixed(1)+','+(-b.z).toFixed(1)+',-z);';
+    }).join('')+'return x;}\n';
     material.name='风蚀积雪与层理岩壁';
     material.customProgramCacheKey=()=>'valley-snow-bed-v2';
     material.onBeforeCompile=shader=>{
       Object.assign(shader.uniforms,uniforms);
       shader.vertexShader='attribute vec4 surfaceMix;attribute float grooming;varying vec3 snowWorld,snowWorldNormal;varying vec4 snowSurface;varying float snowGroom;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
         snowWorld=(modelMatrix*vec4(transformed,1.)).xyz;snowWorldNormal=normal;snowSurface=surfaceMix;snowGroom=grooming;`);
-      shader.fragmentShader=declarations+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      shader.fragmentShader=trailFunction+declarations+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
         vec3 wn=normalize(snowWorldNormal),pos=snowWorld;
         float dist=distance(cameraPosition,pos);
         float macro=flNoise(pos.xz*.018)*.63+flNoise(pos.xz*.071+17.)*.37;
         // Rock reaches full exposure at 35 degrees. Wind scours the narrow transition below it.
         float rock=1.-smoothstep(.819152,.858,wn.y+.008*(macro-.5));
-        float dirt=snowSurface.w*(1.-rock);
-        float concrete=max(0.,1.-dot(snowSurface,vec4(1.)))*(1.-rock);
+        float concrete=clamp(1.-dot(snowSurface,vec4(1.)),0.,1.);
+        float dirt=snowSurface.w;
+        rock*=1.-max(dirt,concrete);
         float cover=clamp(1.-rock-dirt-concrete,0.,1.);
         float close=1.-smoothstep(35.,130.,dist);
         vec3 albedo=mix(vec3(.78,.826,.864),vec3(.88,.90,.907),macro);
@@ -212,8 +238,42 @@
           cliff+=vec3(.023,.021,.019)*bedding*macro;
           albedo=mix(albedo,cliff,rock);
         }
-        albedo=mix(albedo,mix(vec3(.15,.126,.113),vec3(.31,.26,.215),macro),dirt);
-        albedo=mix(albedo,vec3(.39,.405,.415)*(.91+.14*macro),concrete);
+        vec2 parkUV=pos.xz*.41+vec2(flNoise(pos.xz*.025),flNoise(pos.xz*.022+8.))*.29;
+        if(dirt>.004){
+          vec3 earth=texture2D(trailColour,parkUV).rgb;
+          float pine=flNoise(pos.xz*.074+vec2(.2,.81));
+          vec3 needle=vec3(.106,.070,.040)*(.80+.50*macro);
+          vec3 soil=mix(needle,earth*vec3(.86,.79,.69),.68);
+          float lateral=abs(pos.x-forestTrack(pos.z))+1.8*(flNoise(pos.xz*.16)-.5);
+          float trail=(1.-smoothstep(3.25,7.5,lateral))*smoothstep(104.,187.,-pos.z);
+          vec3 forest=mix(soil*.84,vec3(.044,.063,.027),.38+.24*pine);
+          vec3 mineral=mix(soil*vec3(1.24,1.13,1.03),vec3(.25,.183,.112),.32);
+          soil=mix(forest,mineral,trail);
+          if(close>.002){
+            vec2 litter=texture2D(needleCover,pos.xz*.77).rg;
+            soil+=vec3(.20,.112,.038)*litter.r*(.70-.46*trail)*close;
+            soil+=vec3(.17,.16,.14)*litter.g*(.32+.67*trail)*close;
+            float wheelRut=exp(-pow((lateral-1.15)/.30,2.));
+            soil*=1.-.12*wheelRut*trail*close;
+          }
+          albedo=mix(albedo,soil,dirt);
+        }
+        if(concrete>.004){
+          vec2 slab=pos.xz/vec2(4.8,5.6);
+          slab.x+=mod(floor(slab.y),2.)*.5;
+          vec2 joint=abs(fract(slab+.5)-.5)*vec2(4.8,5.6);
+          float seam=(1.-smoothstep(.006,.019+fwidth(pos.x)*.70,min(joint.x,joint.y)))*close;
+          float age=flNoise(pos.xz*.15+36.)*.25+flNoise(pos.xz*5.5)*.12;
+          vec3 paving=mix(vec3(.31,.337,.316),vec3(.49,.48,.42),macro+age-.17);
+          float bu=(pos.z+803.)/25.;
+          float rad=length(vec2((pos.x-59.-2.5*sin(bu*2.8))/(19.*(1.+.12*clamp(bu,-1.5,1.5))),bu));
+          float pool=1.-smoothstep(.98,1.01,rad);
+          float tile=smoothstep(.80,.86,rad)*(1.-smoothstep(.95,.985,rad));
+          paving=mix(paving,vec3(.29,.40,.372)*(.95+.18*age),pool*.81);
+          paving=mix(paving,vec3(.103,.224,.203)*(.81+.26*macro),tile*.86);
+          float flake=flNoise(pos.xz*18.);paving*=1.+.14*close*(flake-.5);
+          albedo=mix(albedo,paving*(1.-seam*.35*(1.-.88*pool)),concrete);
+        }
         vec2 traceGradient=vec2(0.);float polished=0.,trough=0.;
         if(dist<200.&&cover>.30){
           vec2 cell=(pos.xz-vec2(mapMin))/8.;
@@ -234,7 +294,7 @@
         }
         diffuseColor.rgb*=albedo;
       `).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-        roughnessFactor=mix(.84,.91,rock)-polished*.28;
+        roughnessFactor=mix(mix(.84,.91,rock),.72,concrete)-polished*.28;
       `).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
         vec3 grad=vec3(traceGradient.x,0.,traceGradient.y);
         if(close>.001&&cover>.005){
@@ -246,6 +306,10 @@
           float comb=pos.x*46.+.60*sin(pos.z*.22+1.);
           wind=mix(wind,wind*.32+vec2(cos(comb)*.046*band(comb),0.),snowGroom*.85);
           grad.xz+=wind*(.43+.76*macro)*close*cover*(1.-polished*.86);
+        }
+        if(dirt*close>.01){
+          vec3 grit=texture2D(trailRelief,parkUV).rgb*2.-1.;
+          grad-=vec3(grit.x,0.,grit.y)*.65*close*dirt;
         }
         if(rock*close>.01){
           vec3 nX=texture2D(stoneRelief,pos.zy*.245).rgb*2.-1.;

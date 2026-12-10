@@ -1,11 +1,12 @@
-// The mix follows ski contact. No audio device or sample is opened before the first user gesture.
+// Contact, rolling and drivetrain sounds follow the active equipment. All samples are synthesized on a user gesture.
 (() => {
   'use strict';
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   const key='sueshin.valley.sound.muted.v1';
   function create(){
     let ctx,master,banks,wind,edge,scrape,room,muted=false,paused=false;
-    let lastGround=null,lastLanding=-1,tick=0;
+    let lastGround=null,lastLanding=-1,lastGear='',tick=0,pawls,steel;
+    const seams=[{x:NaN,z:NaN},{x:NaN,z:NaN}];
     try{muted=localStorage.getItem(key)==='1';}catch{}
     function samples(){
       let randomState=73151;
@@ -25,7 +26,23 @@
         texture=.38*texture+.62*noise();grain[i]=texture*(.49+edgeBurst);
         edgeBurst*=burstDecay;
       }
-      return {air,snow};
+      // Pawls striking a freehub ring. Repeating the complete tooth pattern avoids a loop-boundary click.
+      const ringSize=Math.ceil(sampleRate),ring=ctx.createBuffer(1,ringSize,sampleRate),teeth=ring.getChannelData(0);
+      const metal=ctx.createBuffer(1,ringSize,sampleRate),steelGrain=metal.getChannelData(0);
+      const joint=ctx.createBuffer(1,Math.round(.057*sampleRate),sampleRate),tap=joint.getChannelData(0);
+      for(let i=0;i<ringSize;i++){
+        const phase=i*42/ringSize,tooth=Math.floor(phase),t=(phase-tooth)/42;
+        const contact=.73+.24*Math.cos(tooth*2*Math.PI/7);
+        teeth[i]=contact*Math.exp(-t*530)*(.38*Math.sin(t*13140)+.24*Math.sin(t*23650)+.29*noise());
+        const sec=i/ringSize;
+        const grit=.48+.52*grain[i%len];
+        steelGrain[i]=grit*(.29*Math.sin(2*Math.PI*1198*sec)+.12*Math.sin(2*Math.PI*2377*sec))+.39*grain[i%len];
+      }
+      for(let i=0;i<tap.length;i++){
+        const t=i/sampleRate;
+        tap[i]=.68*Math.exp(-t*202)*Math.sin(2*Math.PI*(295*t+585*t*t))+.37*Math.exp(-t*580)*noise();
+      }
+      return {air,snow,ring,metal,joint};
     }
     function voice(buffer,type,frequency,q,pannable,offset){
       const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),level=ctx.createGain();
@@ -60,6 +77,7 @@
       room=voice(banks.air,'lowpass',330,.52,false,1.37);
       edge=voice(banks.snow,'bandpass',1700,.88,true,.32);
       scrape=voice(banks.snow,'lowpass',830,.54,true,1.22);
+      pawls=voice(banks.ring,'lowpass',3200,.68,false,0);steel=voice(banks.metal,'bandpass',1400,1.15,false,0);
     }
     function resume(){
       paused=false;
@@ -104,17 +122,61 @@
       burst.start(at,(s.landingCount*.173)%1.7);burst.stop(at+duration+.05);
       burst.onended=()=>{burst.disconnect();filter.disconnect();amp.disconnect();};
     }
+    function clack(volume,rate){
+      const click=ctx.createBufferSource(),gain=ctx.createGain();click.buffer=banks.joint;
+      click.playbackRate.value=rate;gain.gain.value=volume;
+      click.connect(gain);gain.connect(master);click.start();
+      click.onended=()=>{click.disconnect();gain.disconnect()};
+    }
+    function slabJoints(s,ground){
+      const sin=Math.sin(s.heading),cos=Math.cos(s.heading);
+      for(let i=0;i<2;i++){
+        const lead=i?-.246:.246,seam=seams[i];
+        const z=Math.floor((s.position.z-cos*lead)/5.6);
+        const x=Math.floor((s.position.x+sin*lead)/4.8+.5*(z&1));
+        if(ground&&Number.isFinite(seam.x)&&(seam.x!==x||seam.z!==z)&&s.speed>.65)
+          clack(clamp(.10+s.speed*.020,.10,.45)*(i?.80:1),i?.89:1.12);
+        seam.x=ground?x:NaN;seam.z=ground?z:NaN;
+      }
+    }
+    function wheelContact(s,gear){
+      const bike=gear==='bike',rail=!!s.grinding,ground=s.grounded&&!rail;
+      const moving=clamp(s.speed/3.6,0,1),speed=clamp(s.speed/23,0,1.5);
+      const dirt=s.surface==='dirt'||s.surface==='rock',hard=s.surface==='concrete'||s.surface==='wood';
+      const ford=bike&&globalThis.ValleyTerrain?.park?.isFord?.(s.position.x,s.position.z);
+      const load=clamp(Math.abs(s.lean||0)+.7*(s.speedCheck||0),0,1);
+      const roll=ground*moving*(.18+.50*speed+.11*load);
+      smooth(edge.level,roll*(bike?(ford?.76:dirt?1:.64):(hard?.83:.47)),.035);
+      smooth(edge.frequency,(bike?(ford?920:dirt?640:840):(hard?960:580))*(.7+.6*speed),.08);
+      smooth(edge.rate,.52+.71*speed,.11);
+      smooth(scrape.level,ground*moving*(bike?.07+load*.52+Number(!!ford)*.30:.10+load*.23),.034);
+      smooth(scrape.frequency,(bike?660:1740)+710*speed+450*load,.07);
+      smooth(scrape.rate,.53+.71*speed,.13);
+      smooth(pawls.level,bike?moving*(.24+.19*speed)*(1-.94*(s.drive||0)):0,.022);
+      smooth(pawls.rate,clamp(s.speed*.18,.24,4.1),.042);
+      smooth(pawls.frequency,2900+clamp(s.speed,0,24)*75,.07);
+      smooth(steel.level,rail?moving*(.43+.23*speed):0,.015);
+      smooth(steel.frequency,1180+620*speed+450*Math.abs(s.railBalance||0),.065);
+      smooth(steel.rate,.78+speed*.48,.055);
+      slabJoints(s,!bike&&ground&&s.surface==='concrete');
+    }
     function reset(){
-      lastGround=null;lastLanding=-1;tick=0;
-      if(ctx)for(const bed of [room,wind,edge,scrape])smooth(bed.level,0,.022);
+      lastGround=null;lastLanding=-1;lastGear='';tick=0;
+      for(const seam of seams){seam.x=seam.z=NaN}
+      if(ctx)for(const bed of [room,wind,edge,scrape,pawls,steel])smooth(bed.level,0,.022);
     }
     function update(s,dt){
       const landed=lastLanding>=0&&s.landingCount>lastLanding,contactChanged=s.grounded!==lastGround;
       lastGround=s.grounded;lastLanding=s.landingCount;
       if(!ctx||paused||muted||ctx.state!=='running')return;
-      if(landed)touchdown(s);
+      const gear=s.gear||'ski',switching=gear!==lastGear;lastGear=gear;
+      if(switching)for(const seam of seams){seam.x=seam.z=NaN}
+      if(landed){
+        touchdown(s);
+        if(gear==='skate'&&!s.grinding)clack(.45,.80);
+      }
       tick+=Math.max(0,dt);
-      if(tick<1/30&&!contactChanged&&!landed)return;
+      if(tick<1/30&&!contactChanged&&!landed&&!switching)return;
       tick=0;
       const v=s.velocity,n=s.normal,nx=Math.sin(s.heading),nz=-Math.cos(s.heading);
       const ny=-(nx*n.x+nz*n.z)/Math.max(.1,n.y),inv=1/Math.hypot(1,ny);
@@ -132,6 +194,8 @@
       smooth(wind.rate,.77+speed*.43,.2);
       smooth(room.level,(.016+.21*speed)*moving*air,.034);
       smooth(room.frequency,180+speed*250,.15);
+      if(gear!=='ski'){wheelContact(s,gear);return}
+      if(switching){smooth(pawls.level,0,.018);smooth(steel.level,0,.018)}
       const carveLevel=(.065+.16*speed+.46*load)*contact*(1-.37*slip)*(snow?.68:1);
       smooth(edge.level,carveLevel,s.grounded?.042:.012);
       smooth(edge.frequency,(snow?1050:1390)+speed*1010+load*650+slip*1750+(hard?570:0),.08);

@@ -65,20 +65,32 @@
     const snow=ValleySnow.create(T,terrain,scene,renderer);
     atmosphere.applyMaterial(snow.material);
     const land=mountain(T,terrain,scene,snow.material);
-    const model=ValleySkier.create(T);scene.add(model.root);
-    model.root.traverse(item=>{
-      if(item.isMesh)for(const mat of [].concat(item.material))atmosphere.applyMaterial(mat);
-    });
+    const models={ski:ValleySkier.create(T),bike:ValleyGearModel.create(T,'bike'),skate:ValleyGearModel.create(T,'skate')};
+    const riderMaterials=new Set();
+    for(const [gear,rig] of Object.entries(models)){
+      scene.add(rig.root);rig.root.visible=gear==='ski';
+      rig.root.traverse(item=>{
+        if(item.isMesh)for(const mat of [].concat(item.material)){atmosphere.applyMaterial(mat);riderMaterials.add(mat)}
+      });
+    }
+    const park=ValleyParkland.create(T,terrain,scene,atmosphere),gearFX=ValleyGearFX.create(T,scene);
     const ecology=ValleyEcology.create(T,terrain,scene,atmosphere);
     const flurries=ValleyFlurries.create(T,scene),breath=ValleyBreath.create(T,scene),chase=ValleyCamera.create(T,terrain,camera);
-    const powder=ValleyVFX.create(T,scene),riderMaterials=new Set();
-    model.root.traverse(item=>{if(item.isMesh)for(const mat of [].concat(item.material))riderMaterials.add(mat)});
-    let course,game,hiddenRider=false;
+    const powder=ValleyVFX.create(T,scene);
+    let course,game,hiddenRider=false,current='ski';
+    const quietLens=matchMedia('(prefers-reduced-motion: reduce)');
+    function showGear(id){
+      if(current===id)return;
+      models[current].root.visible=false;current=id;models[id].root.visible=true;
+      models[id].reset();powder.reset();breath.reset();
+    }
+    function switchGear(s){showGear(s.gear);gearFX.burst(s,s.gear)}
     function setGame(challenges){
       game=challenges;course=ValleyCourseView.create(T,terrain,scene,atmosphere,game.routes);
     }
     function setPreset(id){
-      atmosphere.set(id);snow.setAtmosphere(atmosphere.info);breath.setAtmosphere(atmosphere.info);model.setAtmosphere(atmosphere.info);flurries.setAtmosphere(atmosphere.info);
+      atmosphere.set(id);snow.setAtmosphere(atmosphere.info);breath.setAtmosphere(atmosphere.info);flurries.setAtmosphere(atmosphere.info);
+      for(const rig of Object.values(models))rig.setAtmosphere(atmosphere.info);
     }
     let resolution=1;
     function resize(){
@@ -89,7 +101,11 @@
       camera.aspect=w/h;camera.updateProjectionMatrix();
     }
     function setScale(value){if(Math.abs(value-resolution)>.001){resolution=value;resize()}}
-    function draw(s,dt){
+    function draw(s,dt,transition=0){
+      showGear(s.gear||'ski');
+      const model=models[current];
+      const zoom=1+(quietLens.matches?0:transition*.055);
+      if(Math.abs(camera.zoom-zoom)>.0001){camera.zoom=zoom;camera.updateProjectionMatrix()}
       land.update(s.position);model.update(s,terrain,dt);chase.update(s,dt,model);
       if(chase.info.hideRider!==hiddenRider){
         hiddenRider=chase.info.hideRider;
@@ -97,14 +113,17 @@
       }
       atmosphere.update(s,dt,model);
       snow.update(s,dt);ecology.update(s,dt);flurries.update(dt,camera,canvas.height);breath.update(s,dt,model,camera,canvas.height);
-      powder.update(s,dt,model,camera,canvas.height,atmosphere.info);
+      if(current==='ski')powder.update(s,dt,model,camera,canvas.height,atmosphere.info);
+      gearFX.update(s,dt,model,camera,canvas.height,atmosphere.info);
+      park.update?.(s,dt);
       if(course)course.update(s,game,dt);
       renderer.render(scene,camera);
     }
     function reset(){
-      chase.reset();model.reset();snow.reset();breath.reset();powder.reset();
+      chase.reset();for(const rig of Object.values(models))rig.reset();
+      snow.reset();breath.reset();powder.reset();gearFX.reset();
     }
-    resize();return {draw,resize,setScale,reset,setPreset,setGame,cameraInfo:chase.info,
+    resize();return {draw,resize,setScale,reset,setPreset,setGame,switchGear,cameraInfo:chase.info,
       cycleCamera:chase.cycle,setCamera:chase.setMode,drawMap:atlas=>atlas.render(renderer)};
   }
   globalThis.ValleyView={create};

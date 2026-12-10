@@ -163,6 +163,11 @@
           float footprint=(1.-smoothstep(750.,1200.,abs(vCloudPos.x)))*(1.-smoothstep(-130.,295.,vCloudPos.z))*smoothstep(-1680.,-1440.,vCloudPos.z);
           float distanceToEye=distance(vCloudPos,cameraPosition);
           float coverage=smoothstep(.245,.56,bank)*footprint*smoothstep(32.,158.,distanceToEye);
+          // The inhabited valley is below the inversion. A clearing above the river
+          // allows the player to see the rolled dirt and the profile of approaching rails.
+          float belowCloud=1.-smoothstep(cloudBase-12.,cloudBase+46.,cameraPosition.y);
+          float inPark=(1.-smoothstep(-245.,-105.,cameraPosition.z))*(1.-smoothstep(135.,270.,abs(cameraPosition.x-12.)));
+          coverage*=1.-.95*inPark*belowCloud*(1.-smoothstep(175.,670.,distanceToEye));
           float separation=abs(cameraPosition.y-cloudBase);
           coverage*=mix(.17,.82,smoothstep(20.,112.,separation));
           if(coverage<.01)discard;
@@ -299,6 +304,10 @@
           float logRatio=log(max(eyeMedium,.0001)/max(endMedium,.0001));
           float integrated=abs(logRatio)>.025?(eyeMedium-endMedium)/logRatio:.5*(eyeMedium+endMedium);
           float opticalDepth=rangeAir*(atmoDensity.x+atmoDensity.y*integrated);
+          float nearPark=(1.-smoothstep(-245.,-105.,cameraPosition.z))*(1.-smoothstep(135.,270.,abs(cameraPosition.x-12.)));
+          float underBank=1.-smoothstep(baseAir-12.,baseAir+46.,cameraPosition.y);
+          float clearDistance=155.*(1.-exp(-rangeAir/160.));
+          opticalDepth*=1.-nearPark*underBank*clearDistance/max(1.,rangeAir);
           ${exterior?'if(skyKind==1.)opticalDepth*=.85;':''}
           vec3 airTint=atmoFog;
           if(skyKind<.5)airTint=mix(airTint,vec3(.98,.54,.29),.41*pow(max(0.,dot(airPath/max(rangeAir,.01),skySunRay)),8.));

@@ -1,0 +1,59 @@
+.gear-wheel {
+  --diameter: clamp(184px,22vw,236px);
+  position: absolute;
+  right: var(--right);
+  top: 58px;
+  width: var(--diameter);
+  height: var(--diameter);
+  border-radius: 50%;
+  border: 1px solid #f5f1dc9c;
+  pointer-events: auto;
+  background: conic-gradient(from -60deg,#172926e8 0deg 119.5deg,#a3aba9bd 120deg,#1b2826e8 120.5deg 239.5deg,#a3aba9bd 240deg,#1e2928e8 240.5deg 359.5deg,#a3aba9bd 360deg);
+  box-shadow: 0 5px 24px #111a1c30;
+}
+.gear-wheel button { position: absolute; color: #f2f0df; background: none; border: 0; }
+.gear-option {
+  padding: 6px 3px;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 28%;
+  transform: translate(-50%,-50%);
+  font-size: 12px;
+}
+.gear-option kbd { font: italic 26px/1 Georgia,serif; color: #bacac4; }
+.gear-option[aria-pressed=true] { color: #fff7ca; }
+.gear-option[aria-pressed=true] kbd { color: #ffd881; }
+.gear-option[aria-pressed=true]:after {
+  content: '';
+  display: block;
+  width: 13px;
+  height: 2px;
+  background: #ffd881;
+  position: absolute;
+  bottom: 0;
+}
+.gear-option[data-gear=ski] { left: 50%; top: 17%; }
+.gear-option[data-gear=bike] { left: 79%; top: 65%; }
+.gear-option[data-gear=skate] { left: 21%; top: 65%; }
+.gear-wheel #wheel-close {
+  left: 50%; top: 50%;
+  transform: translate(-50%,-50%); width: 27%; height: 27%;
+  border: 1px solid #f5f1dc70; border-radius: 50%;
+  background: #273530;
+  font-size: 20px; font-weight: 300;
+}
+.weather-choice { margin: 13px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.weather-choice span { font-size: 10px; letter-spacing: .8px; margin-right: 5px; }
+.weather-choice button { padding: 3px 6px; font-size: 11px; background: transparent; border: 1px solid #8994866b; border-radius: 1px; }
+.weather-choice button[aria-pressed=true] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.rail-gauge { width: 124px; margin: 5px 0 0 auto; display: flex; align-items: center; gap: 8px; font-size: 10px; }
+.rail-gauge i { position: relative; display: block; flex: 1; height: 4px; background: linear-gradient(to right,#d17d60,#d7c29c 24%,#d6e9d3 44% 56%,#d7c29c 76%,#d17d60); }
+.rail-gauge i:before { content: ''; position: absolute; left: var(--balance,50%); top: -3px; width: 2px; height: 10px; background: white; box-shadow: 0 0 2px #29362d; }
+@media(max-width:700px) {
+  .gear-wheel { top: 44px; --diameter: 182px; }
+  .ride-tools { gap: 3px; }
+  .ride-tools button { font-size: 10px; padding-inline: 2px; }
+  .weather-choice { grid-column: 2; grid-row: 6; margin: 3px 0; }
+  .ride-help { grid-row: 7; }
+}

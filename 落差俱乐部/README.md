@@ -6,29 +6,51 @@ Sueshin 原创离线 3D 极限运动游戏 / 四个分区、十二条线路
 
 [开始游戏](index.html) · [在线试玩](https://husuxin.github.io/sueshin-ai-creations/fallline/) · [十二项实机图鉴](公园实机图鉴.jpg) · [材质近景对照](材质近景对照.jpg) · [雪场视角对照](雪场实机对照.jpg) · [参考作品与数据出处](参考与借鉴.md)
 
-## 开放雪谷
+## 开放山谷 · 三项自由换装
 
-[从主雪脊开滑](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/) · [清冷阴雪天](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?sky=overcast) · [极光午夜](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?sky=aurora) · [离线入口](valley/index.html)
+[从主雪脊开滑](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/) · [从林道骑车](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?gear=bike) · [从小镇玩滑板](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?gear=skate) · [离线入口](valley/index.html)
 
-从主雪脊和东侧雪碗都可以进入这座 2 km × 2 km 的连续山谷。左右或 A / D 压刃，上下或 W / S 调整前后重心，Shift 横板搓雪。按住空格蓄力，在坡唇松开起跳。空中左右转体，按 X 抓板，落地前松开收稳。R 重回这次出发点。
+从主雪脊出发，沿雪道下到林道入口，换山地车压过土弯护坡，从木飞包起跳。过浅溪后跟随土路进镇，在站前广场换滑板，沿扶手磨向碗池。三个出发链接都通向这座 2 km × 2 km 的山谷。
 
-**V 切换四个机位**，依次为动态追尾、护目镜、板尖 GoPro 与远景侧拍。超过 60 km/h 时镜头逐渐下沉并拓宽视野。按 1 / 2 / 3 切换日落、阴雪、极光。点击雪面或按滑行键开启程序合成声景，N 切换静音。
+**1 双板滑雪，2 山地车，3 滑板。** 按数字直接换装，按 E 或点当前装备打开轮盘。换装的四分之一秒内，镜头轻收，雪晶或尘粒散开。运动员沿当前的位置、朝向和速度继续，在空中也能切换。
 
-**M 打开三维山图**。拖动或按方向键旋转，滚轮、双指或加减按钮缩放。可选挑战线、山峰，也可直接点选任意雪面，按「从这里出发」传送。打开山图时滑行和计时暂停；点「返回滑行」或按 Esc 可从原处继续。
+| 项目 | 地面操控 | 腾空与落地 |
+| --- | --- | --- |
+| 双板滑雪 | A / D 压刃，W / S 调整重心，Shift 横板搓雪 | 按住空格预压，坡唇松开。空中左右转体，X 抓板，落地前松开收稳 |
+| 山地速降车 | A / D 压弯，W 踩踏，Shift 制动。进上坡前按住空格压车，坡唇松开，用前后避震回弹提速 | 空中按住 X 甩尾，左右选方向，落地前松开收车 |
+| 街式滑板 | A / D 转向，W 蹬地，Shift 减速。靠近扶手时对准杆头，按住空格再松开做 Ollie | 空中按 X 翻板。板落到杆上会自动吸附，左右轻点把平衡指针拉回中线；在杆上按住再松开空格可提前跳离 |
+
+**V 切换四个机位**，依次为动态追尾、第一人称、装备前端 GoPro 与远景侧拍。T 轮换天气，Shift + 1 / 2 / 3 直达日落、阴雪、极光。点击场地或按运动键开启声音，N 切换静音。R 重回本次出发点。
+
+**M 打开三维山图**。拖动或按方向键旋转，滚轮、双指或加减按钮缩放。可以选雪脊、林道、街区、挑战线或自行点选地面，再按「从这里出发」传送。在山图内也能选择天气。点「返回滑行」或按 Esc 可从原处继续。
 
 | 挑战线路 | 完赛条件 | 本机最佳 |
 | --- | --- | --- |
 | [冰斗极速速降](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?route=speed) | 从东侧雪碗出发，顺序穿过分段门和终点 | 用时最短 |
 | [雪脊双台连击](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?route=park) | 依次通过两座桌台，在空中抓板或转体，顺坡落地 | 技巧分最高，同分比用时 |
 | [云杉野雪穿行](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?route=forest) | 在西侧林间依次穿过旗门，保持出弯速度 | 用时最短 |
+| [林道至镇口](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?route=timber) | 越过木飞包，经浅溪和连续弯道抵达镇口 | 用时最短 |
+| [站前街式线](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?route=street) | 从街口起跳，串联翻板与磨杆后穿过终点 | 技巧分最高，同分比用时 |
 
-穿过起点拱门自动开表。滑偏离开线路或按 Esc 即回到自由滑行。空中 HUD 显示滞空、转体和预计技巧分，落地按对齐程度结算。每条线的个人最佳和滑手动作保存在当前浏览器，下次过同一起点会出现半透明幽灵。公园线每座桌台结算一次，连续干净落地可叠加连击。
+穿过起点拱门自动开表。偏离线路或按 Esc 即回到自由滑行。Whip 和 Kickflip 在干净落地时结算，磨杆按距离与离杆质量计分。成绩和动作保存在当前浏览器，下次过同一起点即可追逐自己的幽灵，重看当时的换装、避震、甩尾、翻板和磨杆。原有滑雪纪录继续有效。
 
-触屏左侧拖动控制压刃和重心。右上按住、松开起跳，空中再按抓板；右下按住搓雪。轻触画面唤回机位、山图与声音按钮。双击左下速度读数重回出发点。
+触屏左侧拖动转向，上推可踩踏或蹬板。屏幕右侧上半部按住、松开起跳，腾空后再点做当前装备的特技，右下按住制动。轻触画面唤回装备轮盘、机位、山图与声音按钮。双击左下速度读数重回出发点。
 
-在 16 GB Apple M5 MacBook Air 上用 Chrome 以 1440 × 900 渲染，日落、阴雪、午夜各采样 35 秒，平均均为 60.00 FPS，P95 帧间隔依次为 16.7 / 16.7 / 16.8 毫秒。每轮都启动合成声景，循环切换四机位两次，并经过公园起点、抓板和落地。
+[三项运动实机图](valley/shots/disciplines-stage4.jpg) · [四机位对照](valley/shots/cameras-stage3.jpg) · [阶段 3 滑雪帧率记录](valley/shots/performance-stage3.json)
 
-[四机位实机对照](valley/shots/cameras-stage3.jpg) · [三维雪山全图](valley/shots/map-stage3.jpg) · [本阶段三套天气帧率数据](valley/shots/performance-stage3.json)
+### 三项运动帧率
+
+Apple M5 MacBook Air（16 GB），Chrome 158 无头模式，Metal 硬件加速。视口为 1440 × 900，DPR 1，使用游戏默认自适应分辨率和追尾机位。每组从对应运动的出发点进入，启用声音，预热 2.5 秒，再记录 20 秒实际绘制帧。滑雪采样经过抓板和落地，山地车经过木飞包和甩尾，滑板经过翻板和磨杆。
+
+| 平均 FPS | 黄金日落 | 清冷阴雪 | 极光午夜 |
+| --- | ---: | ---: | ---: |
+| 双板滑雪 | 59.45 | 60.00 | 60.00 |
+| 山地车 | 60.00 | 59.35 | 57.50 |
+| 滑板 | 59.65 | 60.00 | 60.00 |
+
+九组的 P95 帧间隔为 16.7–16.8 毫秒。极光山地车首测有 12 帧超过 33.34 毫秒，最长一帧 383.2 毫秒。同一路线复测平均 60.00 FPS，最长一帧 16.8 毫秒，首测波动的原因尚未确定。日落滑雪的内部画布宽度在 1267–1425 像素之间，其余八组为 1440 × 900。
+
+[九组实测与复测的帧间隔、画布尺寸和运动轨迹](valley/shots/performance-stage4.json)
 
 ### 地形与光影
 

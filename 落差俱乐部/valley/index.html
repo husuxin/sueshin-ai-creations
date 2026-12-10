@@ -2,22 +2,32 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#162923"><title>Sueshin 落差俱乐部 · 开放雪谷</title>
+<meta name="theme-color" content="#162923"><title>Sueshin 落差俱乐部 · 开放山谷</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23232d28'/%3E%3Cpath d='M23 8H13l-5 8h15l-5 8H8' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="hud.css">
+<link rel="stylesheet" href="gear.css">
 </head>
 <body>
-<canvas id="slope" tabindex="0" aria-label="开放雪谷。方向键压刃与调重心，Shift 搓雪，空格蓄力后松开起跳，空中 X 抓板。V 切换机位，M 打开山图。"></canvas>
+<canvas id="slope" tabindex="0" aria-label="开放山地运动公园。1 滑雪、2 山地车、3 滑板。方向键操控，空格蓄力或压车，X 空中特技。V 切机位，M 山图，T 天气。"></canvas>
 <div id="speed-lines" aria-hidden="true"></div>
 <main id="hud" class="hud" aria-label="滑行遥测">
   <div class="location"><i aria-hidden="true"></i><span id="trail-name">自由滑行</span><span class="slope-value"><b id="slope-angle">0</b>°</span></div>
   <nav class="ride-tools" aria-label="滑行工具">
+    <button id="gear-control" type="button" aria-controls="equipment-wheel" aria-expanded="false" title="打开装备轮盘"><kbd>E</kbd><span>双板滑雪</span></button>
     <button id="camera-control" type="button" title="切换机位"><kbd>V</kbd><span id="camera-name">动态追尾</span></button>
     <button id="map-control" type="button" title="打开雪山全图"><kbd>M</kbd>山图</button>
     <button id="sound-control" type="button" title="切换声音"><kbd>N</kbd><span id="sound-name">开启声音</span></button>
   </nav>
+  <div class="gear-wheel" id="equipment-wheel" role="group" aria-label="装备切换轮盘" hidden>
+    <button class="gear-option" type="button" data-gear="ski"><kbd>1</kbd>双板滑雪</button>
+    <button class="gear-option" type="button" data-gear="bike"><kbd>2</kbd>山地车</button>
+    <button class="gear-option" type="button" data-gear="skate"><kbd>3</kbd>滑板</button>
+    <button id="wheel-close" type="button" aria-label="收起装备轮盘">×</button>
+  </div>
   <div class="speed-block"><button id="speed-read" type="button" title="双击回到出发点" aria-label="速度，双击重回出发点"><b id="speed">0</b><span>km/h</span></button><div class="hairline" aria-hidden="true"><i id="speed-fill"></i></div><div id="run-clock" hidden></div></div>
-  <div class="run-data"><div class="air-detail" id="air-detail" hidden></div><div class="metrics"><span>落差 <b id="drop-read">0</b> m</span><span>技巧 <b id="points-read">0</b></span></div></div>
+  <div class="run-data"><div class="air-detail" id="air-detail" hidden></div><div class="metrics"><span>落差 <b id="drop-read">0</b> m</span><span>技巧 <b id="points-read">0</b></span></div>
+    <div class="rail-gauge" id="rail-gauge" role="meter" aria-label="磨杆平衡" aria-valuemin="-100" aria-valuemax="100" hidden><span>平衡</span><i></i></div>
+  </div>
   <div id="ride-notice" role="status" aria-live="polite"></div>
 </main>
 <section id="atlas" role="dialog" aria-modal="true" aria-labelledby="atlas-title" hidden>
@@ -29,19 +39,20 @@
     <div class="map-zoom"><button type="button" id="zoom-out" aria-label="缩小">−</button><button type="button" id="zoom-in" aria-label="放大">+</button></div>
   </div>
   <aside class="atlas-side">
-    <h1 id="atlas-title">开放雪谷</h1>
+    <h1 id="atlas-title">开放山谷</h1>
     <h2>挑战线路</h2><div id="route-list"></div>
     <h2>自由出发点</h2><div id="peak-list"></div>
     <div class="depart"><div class="destination"><strong id="destination-name"></strong><span id="destination-height"></span></div><p id="destination-detail"></p><button type="button" id="depart-button">从这里出发 <span aria-hidden="true">↗</span></button></div>
-    <details class="ride-help"><summary>滑行操作</summary><p>左右压刃，上下移重心，Shift 搓雪。空格蓄力，松开起跳；空中按 X 抓板，左右转体，落地前松手。Esc 退出挑战，R 重回出发点。</p><p>触屏左侧拖动压刃和移动重心。按住右上再松开起跳，空中再按抓板。按住右下搓雪。</p></details>
+    <div class="weather-choice" role="group" aria-label="天气选择"><span>天气</span><button type="button" data-sky="sunset">日落</button><button type="button" data-sky="overcast">阴雪</button><button type="button" data-sky="aurora">极光</button></div>
+    <details class="ride-help"><summary>运动操作</summary><p>1 双板、2 山地车、3 滑板。V 切机位，T 换天气。左右转向，Shift 制动。雪上空格蓄力后松开起跳，空中按 X 抓板。</p><p>山地车按住 W 踩踏，空格压缩避震，在坡唇松开 Pump，空中 X 甩尾。滑板按 W 蹬地，空格蓄力松开 Ollie，空中 X 翻板。对准杆头起跳，落杆后左右微调平衡。</p><p>触屏左侧拖动转向，向上推可踩踏或蹬地。按住右上再松开压车或起跳，空中再按施展技巧。按住右下制动。双击速度读数重回起点。</p></details>
   </aside>
   <div class="map-guide">拖动旋转 · 滚轮或双指缩放 · 点选雪面</div>
 </section>
 <p id="error" role="alert" hidden></p>
 <script src="../vendor/three.min.js"></script>
-<script src="terrain.js"></script><script src="physics.js"></script><script src="skier.js"></script>
+<script src="parkland.js"></script><script src="terrain.js"></script><script src="physics.js"></script><script src="sports.js"></script><script src="skier.js"></script><script src="gear-model.js"></script>
 <script src="../park-scans.js"></script><script src="../alpine-maps.js"></script><script src="../relief.js"></script><script src="forest-atlas.js"></script>
 <script src="atmosphere.js"></script><script src="snow.js"></script><script src="ecology.js"></script><script src="snowfall.js"></script><script src="breath.js"></script>
-<script src="ranges.js"></script><script src="camera.js"></script><script src="vfx.js"></script><script src="audio.js"></script>
+<script src="ranges.js"></script><script src="camera.js"></script><script src="vfx.js"></script><script src="gear-fx.js"></script><script src="audio.js"></script><script src="gear-wheel.js"></script>
 <script src="challenges.js"></script><script src="course-view.js"></script><script src="map.js"></script><script src="hud.js"></script><script src="view.js"></script><script src="main.js"></script>
 </body></html>

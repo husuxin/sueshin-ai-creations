@@ -44,6 +44,11 @@
       site('west-peak','西侧山峰',-819,531,downhill(-819,531),'山脊向谷内收窄，可自行选择下山方向。'),
       site('east-peak','东侧山峰',679,629,downhill(679,629),'从高点向内横切，俯瞰整座雪谷。')
     ];
+    const park=terrain.park;
+    peaks.push(
+      {id:'trailhead',name:'松针林道',color:'#b26743',spawn:{...park.bikeSpawn,gear:'bike'},detail:'沿泥土护墙出弯，经过木飞包和浅水碎石，一路骑进山脚。'},
+      {id:'plaza',name:'山脚街区',color:'#af8939',spawn:{...park.skateSpawn,gear:'skate'},detail:'从街口蹬地，沿台阶扶手磨行，或转向碗池。'}
+    );
     let scene,camera,surface,selected=peaks[0],custom=null,open=false,dirty=true,player={x:0,y:0,z:820};
     let yaw=2.84,tilt=.76,zoom=1,dragged=false,startX=0,startY=0,lastFocus;
     const mapFocus=new T.Vector3(0,350,0),temp=new T.Vector3(),ray=new T.Raycaster(),pick=new T.Vector2();

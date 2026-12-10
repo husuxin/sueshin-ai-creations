@@ -2,9 +2,15 @@
   'use strict';
   const canvas=document.getElementById('slope'),terrain=ValleyTerrain,physics=ValleyPhysics;
   const query=new URLSearchParams(location.search),presets=['sunset','overcast','aurora'];
-  const game=ValleyChallenges.create(terrain),audio=ValleyAudio.create();
-  let drop=game.routes.find(r=>r.id===query.get('route'))?.spawn||(query.get('drop')==='cirque'?terrain.cirqueSpawn:terrain.spawn);
-  let state=physics.create(terrain,drop),view,atlas,hud,hasGesture=false;
+  const game=ValleyChallenges.create(terrain),audio=ValleyAudio.create(),sports=ValleySports.create(terrain,physics);
+  const gears=['ski','bike','skate'],requestedGear=query.get('gear'),route=game.routes.find(r=>r.id===query.get('route'));
+  const firstGear=gears.includes(requestedGear)?requestedGear:route?.spawn.gear||'ski';
+  const sites={ridge:terrain.spawn,cirque:terrain.cirqueSpawn,trail:terrain.park.bikeSpawn,plaza:terrain.park.skateSpawn};
+  const sportStart=firstGear==='bike'?sites.trail:firstGear==='skate'?sites.plaza:sites.ridge;
+  const startKey=query.get('drop');
+  let drop=route?.spawn||(Object.hasOwn(sites,startKey)?sites[startKey]:sportStart);
+  let state=sports.create(drop,firstGear),view,atlas,hud,wheel,hasGesture=false;
+  let sky=presets.includes(query.get('sky'))?query.get('sky'):'sunset',swapLeft=0;
   const keys=new Set(),pointers=new Map();
   const input={steer:0,fore:0,spin:0,brake:0,charge:false,grab:false};
   const previous={x:0,y:0,z:0,heading:0},drawPoint={x:0,y:0,z:0},display={};
@@ -21,14 +27,15 @@
     if(!view)return;
     if(spawn?.x!==undefined)drop=spawn;
     if(atlas.isOpen)closeMap();
-    state=physics.create(terrain,drop);clear();capture();game.reset(state);view.reset();audio.reset();hud.reset(state);
+    state=sports.create(drop,spawn?.gear||state.gear);wheel.hide();wheel.sync(state.gear);swapLeft=0;
+    clear();capture();game.reset(state);view.reset();audio.reset();hud.reset(state);
     last=debt=0;
   }
   function toggleMap(){
     if(!view)return;
     if(atlas.isOpen)closeMap();
     else{
-      clear();last=debt=0;audio.suspend();atlas.show(state);
+      wheel.hide();clear();last=debt=0;audio.suspend();atlas.show(state);
       document.getElementById('hud').hidden=true;document.getElementById('speed-lines').hidden=true;
       view.drawMap(atlas);
     }
@@ -42,6 +49,15 @@
     hud.wake();hud.sound(!audio.muted,hasGesture);
   }
   function camera(){if(view)hud.cameraLabel(view.cycleCamera())}
+  function weather(id,updateUrl=true){
+    sky=id;view.setPreset(id);
+    for(const button of document.querySelectorAll('[data-sky]'))button.setAttribute('aria-pressed',String(button.dataset.sky===sky));
+    if(updateUrl&&location.protocol!=='file:'){const url=new URL(location.href);url.searchParams.set('sky',id);history.replaceState(history.state,'',url)}
+  }
+  function equip(id){
+    if(id===state.gear)return;
+    sports.equip(state,id);swapLeft=.25;view.switchGear(state);hud.wake();
+  }
   function clear(){keys.clear();pointers.clear();state.held=false;state.charge=0;}
   const bound=new Set(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS','KeyX','ShiftLeft','ShiftRight','Space','KeyR']);
   addEventListener('keydown',e=>{
@@ -57,17 +73,19 @@
       e.preventDefault();if(!e.repeat){toggleMap();if(!atlas.isOpen)unlock()}return;
     }
     if(atlas.isOpen)return;
+    if(e.code==='KeyE'){e.preventDefault();if(!e.repeat){unlock();wheel.toggle()}return}
+    if(e.code==='Escape'&&wheel.visible){e.preventDefault();wheel.hide();return}
     if(e.code==='KeyN'){e.preventDefault();if(!e.repeat)sound();return}
     if(e.code==='Tab'||(e.code==='Space'||e.code==='Enter')&&e.target.closest?.('button'))return;
     unlock();
     if(e.code==='KeyV'){e.preventDefault();if(!e.repeat)camera();return}
+    if(e.code==='KeyT'){e.preventDefault();if(!e.repeat)weather(presets[(presets.indexOf(sky)+1)%3]);return}
     if(e.code==='Escape'){if(game.info.active){e.preventDefault();game.cancel()}return}
     if(/^Digit[1-3]$/.test(e.code)){
       e.preventDefault();
       if(!e.repeat){
-        const preset=presets[Number(e.code.slice(-1))-1];view.setPreset(preset);
-        const url=new URL(location.href);url.searchParams.set('sky',preset);
-        if(location.protocol!=='file:')history.replaceState(history.state,'',url);
+        const slot=Number(e.code.slice(-1))-1;
+        if(e.shiftKey)weather(presets[slot]);else wheel.select(gears[slot]);
       }
       return;
     }
@@ -125,11 +143,13 @@
     if(document.hidden){last=debt=0;requestAnimationFrame(frame);return}
     if(atlas.isOpen){view.drawMap(atlas);last=debt=0;requestAnimationFrame(frame);return}
     const elapsed=last?Math.max(0,(now-last)/1000):0;last=now;
-    const dt=Math.min(elapsed,.15);
+    const wallDt=Math.min(elapsed,.15),slow=Math.min(wallDt,swapLeft);
+    swapLeft=Math.max(0,swapLeft-wallDt);
+    const dt=wallDt-.67*slow;
     readInput();debt+=dt;
     while(debt+1e-10>=physics.fixedStep){
       capture();
-      physics.step(state,input,physics.fixedStep,terrain);
+      sports.step(state,input,physics.fixedStep);
       game.step(state,physics.fixedStep);
       debt-=physics.fixedStep;
     }
@@ -137,19 +157,21 @@
     drawPoint.x=previous.x+(p.x-previous.x)*alpha;
     drawPoint.y=previous.y+(p.y-previous.y)*alpha;
     drawPoint.z=previous.z+(p.z-previous.z)*alpha;
-    if(state.grounded)drawPoint.y=terrain.getHeight(drawPoint.x,drawPoint.z);
+    if(state.grounded&&!state.grinding)drawPoint.y=sports.getContactHeight(drawPoint.x,drawPoint.z,state.gear,state);
     Object.assign(display,state);display.position=drawPoint;
     const dh=state.heading-previous.heading;display.heading=previous.heading+Math.atan2(Math.sin(dh),Math.cos(dh))*alpha;
-    view.draw(display,dt);
-    audio.update(display,dt);hud.update(display,game.info,view.cameraInfo,dt);
+    view.draw(display,dt,swapLeft>0?Math.sin(Math.PI*swapLeft/.25):0);
+    audio.update(display,dt);hud.update(display,game.info,view.cameraInfo,wallDt);
     adjustResolution(elapsed);
     requestAnimationFrame(frame);
   }
   try{view=ValleyView.create(canvas,terrain);view.setGame(game);game.reset(state);
     atlas=ValleyMap.create(THREE,terrain,game,reset);
+    wheel=ValleyGearWheel.create(equip);wheel.sync(state.gear);
     hud=ValleyHUD.create({map:toggleMap,camera:()=>{unlock();camera()},sound,reset:()=>reset()});
     if(query.get('cam'))view.setCamera(query.get('cam'));hud.reset(state);hud.sound(!audio.muted,false);
-    view.setPreset(presets.includes(query.get('sky'))?query.get('sky'):'sunset');
+    for(const button of document.querySelectorAll('[data-sky]'))button.onclick=()=>weather(button.dataset.sky);
+    weather(sky,false);
     capture();new ResizeObserver(()=>{view.resize();atlas.markDirty()}).observe(canvas);requestAnimationFrame(frame);}
   catch(e){
     document.querySelector('.hud').hidden=true;

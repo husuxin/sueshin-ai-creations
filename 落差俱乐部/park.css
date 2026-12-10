@@ -15,6 +15,7 @@
 .atlas::backdrop{background:#071e2cd6}
 .atlas-bar,.atlas-foot{display:flex;align-items:center;justify-content:space-between;padding:13px 21px;flex:none}
 .atlas-bar{border-bottom:1px solid #bdc9bc}
+.valley-entry{margin-inline:auto 1em;color:#284b3b;font-size:.8rem;font-weight:650;text-underline-offset:.3em}
 .atlas-bar h2{margin:1px 0 0;font-size:27px;letter-spacing:-.05em}
 .atlas-bar button{width:33px;height:33px;font:24px/1 Arial;border-radius:50%;border:1px solid #a7b9ac;background:none}
 .atlas-content{display:grid;grid-template-columns:1.3fr 1fr;min-height:0}
