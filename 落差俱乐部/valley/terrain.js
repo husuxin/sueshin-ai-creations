@@ -213,7 +213,7 @@
     return surfaceNames[getMeshData().surfaceIds[iz*stride+ix]];
   }
   const terrain = { min, max, spawn, cirqueSpawn, lips:Object.freeze(lips),
-    getMeshData, getHeight, getNormal, getContactNormal, getSurfaceType };
+    mainX, forkX, getMeshData, getHeight, getNormal, getContactNormal, getSurfaceType };
   terrain.park=parkland.bind(terrain);
   globalThis.ValleyTerrain=Object.freeze(terrain);
 })();

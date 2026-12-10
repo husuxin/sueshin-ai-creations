@@ -416,7 +416,9 @@
       if(down>0)tumble.ground(root,state,normal,contacts);
     }
     return {root,update,headAnchor:head,lampMount,mouthAnchor,reset(){lastX=NaN;},
-      setAtmosphere(info){reflectedSky.value.set(info.id==='aurora'?0x446074:info.id==='sunset'?0xdec8a6:0xb6c8d9);}};
+      setAtmosphere(info){
+        reflectedSky.value.copy(info.fogColor).lerp(info.skyColor,.32);
+      }};
   }
   scope.ValleySkier = {create,fallPose};
 })(globalThis);

@@ -2,13 +2,23 @@
    World coordinates are the terrain's metres. The sun and its horizon mask share the same azimuth. */
 (() => {
   'use strict';
+  const times=['noon','sunset','alpenglow','aurora'];
+  const daySeconds=480;
   const palettes={
-    sunset:{elevation:14,azimuth:-16,sun:0xffbe82,power:3.65,hemi:.34,upper:0xabccef,ground:0xcfb5b4,
-      fill:.24,sky:0x527ba4,horizon:0xf4af84,fog:0xdab4a4,cloud:0xffc49e,shadow:0x9991a1,base:167,density:.00022,thickness:.00175,exposure:1.04},
-    overcast:{elevation:42,azimuth:-42,sun:0xe5ecfc,power:1.00,hemi:.34,upper:0xd4e5fb,ground:0xb8cad9,
-      fill:1.12,sky:0x869bb2,horizon:0xbac9d5,fog:0xb5c5d3,cloud:0xd0dce5,shadow:0x8f9fae,base:218,density:.00087,thickness:.00265,exposure:1.02},
+    noon:{elevation:54,azimuth:-48,sun:0xfff7e9,power:3.18,hemi:.67,upper:0xabcfff,ground:0xa2bbd4,
+      fill:.24,fillTint:0xcbdffd,sky:0x236db5,horizon:0x9ecae3,fog:0xadcbd9,cloud:0xf0f5f3,shadow:0x9dafbf,night:0,warmth:0,pink:0,exposure:1.04},
+    sunset:{elevation:14,azimuth:-16,sun:0xffc898,power:3.46,hemi:.52,upper:0xb2d3ff,ground:0xb8b7c2,
+      fill:.24,fillTint:0xc2c7e5,sky:0x527ba4,horizon:0xf4af84,fog:0xdab4a4,cloud:0xffc49e,shadow:0x9991a1,night:0,warmth:1,pink:.1,exposure:1.04},
+    alpenglow:{elevation:6,azimuth:11,sun:0xffb5af,power:1.18,hemi:.55,upper:0x9fb5e5,ground:0x9f9bb1,
+      fill:.28,fillTint:0xc2c1e1,sky:0x465fa7,horizon:0xf2abc5,fog:0xb4a9ca,cloud:0xf1bdd0,shadow:0x8988aa,night:.03,warmth:.17,pink:1,exposure:1.08},
     aurora:{elevation:24,azimuth:68,sun:0xb2c4f0,power:.40,hemi:.245,upper:0xaebfe4,ground:0x7f95b0,
-      fill:.15,sky:0x0d1634,horizon:0x304857,fog:0x415573,cloud:0x596983,shadow:0x26324d,base:158,density:.00019,thickness:.00142,exposure:.97}
+      fill:.15,fillTint:0x909cda,sky:0x0d1634,horizon:0x304857,fog:0x415573,cloud:0x596983,shadow:0x26324d,night:1,warmth:0,pink:0,exposure:.97}
+  };
+  const weathers={
+    clear:{cover:.035,dim:0,wind:.14,snow:0,density:.00011,thickness:.00019,base:110,bank:false},
+    flurries:{cover:.39,dim:.22,wind:.42,snow:.35,density:.00028,thickness:.00063,base:178,bank:false},
+    storm:{cover:.97,dim:.91,wind:1,snow:1,density:.00164,thickness:.0028,base:225,bank:false},
+    inversion:{cover:.09,dim:.045,wind:.23,snow:0,density:.00022,thickness:.00175,base:167,bank:true}
   };
   const radians=deg=>deg*Math.PI/180;
   function sunRay(T,style){
@@ -43,11 +53,17 @@
   // Sweep uphill toward the light. Each cell stores the highest upstream obstacle
   // projected onto the current column of air. This retains kilometre-scale shadows
   // outside the skier's high-resolution shadow camera.
-  function horizonTexture(T,terrain,sun){
-    const side=257,span=terrain.max-terrain.min,step=span/(side-1),data=new Float32Array(side*side);
-    const out=new Uint8Array(side*side*4),xPerRow=sun.x/Math.abs(sun.z),rise=sun.y/Math.abs(sun.z)*step;
+  function horizonTexture(T,terrain){
+    const side=257,width=side*2,span=terrain.max-terrain.min,step=span/(side-1);
+    const heights=new Float32Array(side*side),data=new Float32Array(side*side),out=new Uint8Array(width*width*4);
+    for(let z=0;z<side;z++)for(let x=0;x<side;x++)heights[z*side+x]=terrain.getHeight(terrain.min+x*step,terrain.min+z*step);
+    // Four packed horizons share one height sampling pass and a single GPU texture.
+    // Intermediate sun positions crossfade neighbouring shadow silhouettes.
+    times.forEach((name,slot)=>{
+    const sun=sunRay(T,palettes[name]),xPerRow=sun.x/Math.abs(sun.z),rise=sun.y/Math.abs(sun.z)*step;
+    const ox=(slot%2)*side,oz=Math.floor(slot/2)*side;
     for(let z=0;z<side;z++)for(let x=0;x<side;x++){
-      const i=z*side+x,h=terrain.getHeight(terrain.min+x*step,terrain.min+z*step);
+      const i=z*side+x,h=heights[i];
       const px=x+xPerRow;
       let projected=h-30;
       if(z>0&&px>=0&&px<=side-1){
@@ -56,15 +72,16 @@
       }
       data[i]=Math.max(h,projected);
       const q=Math.round(Math.max(0,Math.min(1,(projected+200)/1600))*65535);
-      out[4*i]=q>>8;out[4*i+1]=q&255;out[4*i+3]=255;
+      const k=4*((oz+z)*width+ox+x);out[k]=q>>8;out[k+1]=q&255;out[k+3]=255;
     }
-    const map=new T.DataTexture(out,side,side,T.RGBAFormat,T.UnsignedByteType);
+    });
+    const map=new T.DataTexture(out,width,width,T.RGBAFormat,T.UnsignedByteType);
     map.minFilter=map.magFilter=T.LinearFilter;map.generateMipmaps=false;map.needsUpdate=true;return map;
   }
   function sky(T,scene,u){
     const material=new T.ShaderMaterial({side:T.BackSide,depthTest:false,depthWrite:false,fog:false,uniforms:u,
       vertexShader:`varying vec3 skyRay;void main(){skyRay=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader:`varying vec3 skyRay;uniform sampler2D skyNoise;uniform float skyKind,skyTime;
+      fragmentShader:`varying vec3 skyRay;uniform sampler2D skyNoise;uniform float skyTime,skyNight,skyWarmth,skyPink,skyCover,skyWind;
       uniform vec3 skyTop,skyRim,skySunRay,skyCloud,skyBaseCloud;
       float hsh(vec2 p){vec3 f=fract(vec3(p.xyx)*.1031);f+=dot(f,f.yzx+31.3);return fract((f.x+f.y)*f.z);}
       float stars(vec2 uv,float scale,float threshold){
@@ -98,40 +115,40 @@
       void main(){
         vec3 d=normalize(skyRay);float h=d.y,elev=asin(d.y),az=atan(d.x,-d.z);
         float toward=max(0.,dot(d,skySunRay));
-        vec2 wind=vec2(skyTime*.000060,skyTime*.000012);
-        vec2 projection=d.xz/max(.055,h+.115);
-        vec3 c=mix(skyRim,skyTop,smoothstep(-.11,.68,h));
-        if(skyKind<.5){
-          c=mix(c,vec3(.73,.39,.235),.17*exp(-abs(h-.017)*7.));
-          c+=vec3(.94,.43,.14)*(.31*pow(toward,8.)+.36*pow(toward,42.));
-          vec2 uv=projection*vec2(.097,.049)+wind;
-          float veil=texture2D(skyNoise,uv).r;
-          float wisps=texture2D(skyNoise,uv*vec2(2.2,1.21)+veil*.15).g;
-          float cirrus=smoothstep(.42,.68,.47*veil+.53*wisps)*smoothstep(-.015,.12,h);
-          c=mix(c,mix(vec3(.62,.39,.32),vec3(1.26,.79,.46),pow(toward,6.)),cirrus*.29);
+        vec2 wind=vec2(.000055,.000019)*skyTime*(.35+skyWind*1.8);
+        vec2 projection=d.xz/max(.065,h+.145);
+        float upperEdge=mix(.48,.67,max(skyNight,max(skyWarmth,skyPink)));
+        float high=smoothstep(-.10,upperEdge,h),rim=exp(-abs(h-.025)*7.6);
+        vec3 c=mix(skyRim,skyTop,high);
+        c=mix(c,vec3(.73,.39,.235),skyWarmth*.17*rim);
+        c+=vec3(.59,.17,.30)*skyPink*rim*.38;
+        float openSun=(1.-skyCover*.94)*(1.-skyNight);
+        vec3 halo=mix(vec3(.80,.89,.99),vec3(1.,.55,.27),skyWarmth);
+        c+=halo*(.12+.24*skyWarmth)*pow(toward,12.)*openSun;
+        if(toward>.94&&openSun>.04){
           vec3 side=normalize(cross(vec3(0.,1.,0.),skySunRay)),top=cross(skySunRay,side);
           vec2 disc=vec2(dot(d,side),dot(d,top));float radius=length(disc);
-          if(toward>.9){
-            float theta=atan(disc.y,disc.x);
-            float rays=pow(abs(cos(theta*3.+.37)),36.)*exp(-radius*38.)+
-                       pow(abs(cos(theta*2.-.64)),64.)*exp(-radius*53.)*.38;
-            float core=1.-smoothstep(.0056,.0086,radius);
-            c+=vec3(1.,.75,.44)*(8.*core+1.72*exp(-radius*87.)+.54*rays);
-          }
-        }else if(skyKind<1.5){
-          vec2 uv=projection*.11+wind*.82;
-          float mass=texture2D(skyNoise,uv).r,fracture=texture2D(skyNoise,uv*1.54+mass*.18).g;
-          float shadow=texture2D(skyNoise,uv+skySunRay.xz*.021).r;
-          float bank=smoothstep(.25,.74,.74*mass+.26*fracture)*smoothstep(-.08,.22,h);
-          float lit=clamp(.58+3.2*(mass-shadow),0.,1.);
-          c=mix(c,mix(skyBaseCloud*.80,skyCloud*1.03,lit),bank*.73);
-          c+=vec3(.18,.20,.23)*pow(toward,21.)*(.95-.62*bank);
-        }else{
-          c+=vec3(.008,.026,.027)*exp(-abs(h-.045)*5.);
-          float seedStars=stars(vec2(az,elev),112.,.966)+.38*stars(vec2(az+.4,elev-.52),178.,.955);
-          c+=vec3(.69,.82,1.02)*seedStars*smoothstep(.015,.18,h);
-          c+=curtain(az,elev,0.,.1)*.99+curtain(az,elev-.105,2.57,.59)*.33;
+          float theta=atan(disc.y,disc.x);
+          float rays=pow(abs(cos(theta*3.+.37)),36.)*exp(-radius*38.)+
+                     pow(abs(cos(theta*2.-.64)),64.)*exp(-radius*53.)*.38;
+          float core=1.-smoothstep(.0056,.0084,radius);
+          c+=mix(vec3(1.,.99,.94),vec3(1.,.75,.44),skyWarmth)*
+              (8.*core+1.38*exp(-radius*87.)+(.11+.42*skyWarmth)*rays)*openSun;
         }
+        if(skyNight>.018){
+          float starfield=stars(vec2(az,elev),112.,.966)+.38*stars(vec2(az+.4,elev-.52),178.,.955);
+          c+=skyNight*(vec3(.69,.82,1.02)*starfield*smoothstep(.015,.18,h)+
+             curtain(az,elev,0.,.1)*.99+curtain(az,elev-.105,2.57,.59)*.33);
+        }
+        vec2 uv=projection*vec2(.105,.080)+wind;
+        float mass=texture2D(skyNoise,uv).r;
+        float fibre=texture2D(skyNoise,uv*vec2(1.89,1.18)+mass*.18).g;
+        float field=.68*mass+.32*fibre;
+        float cover=smoothstep(.68-.43*skyCover,.86-.44*skyCover,field);
+        float ceiling=skyCover*mix(.04+.82*cover,.67+.33*cover,skyCover*skyCover);
+        float massLit=clamp(.49+3.9*(mass-texture2D(skyNoise,uv+skySunRay.xz*.023).r)+.15*fibre,0.,1.);
+        vec3 cloudTint=mix(skyBaseCloud,skyCloud,massLit+.12*pow(toward,6.));
+        c=mix(c,cloudTint,ceiling*(.37+.63*smoothstep(-.09,.18,h)));
         gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -152,7 +169,7 @@
           vCloudPos=vec3(position.x,cloudBase+up,position.z);vUnder=low.r;
           gl_Position=projectionMatrix*viewMatrix*vec4(vCloudPos,1.);
         }`,
-      fragmentShader:`uniform sampler2D skyNoise;uniform float skyTime,skyKind,cloudBase;uniform vec3 skyCloud,skyBaseCloud,skySunRay;
+      fragmentShader:`uniform sampler2D skyNoise;uniform float skyTime,cloudBase;uniform vec3 skyCloud,skyBaseCloud,skySunRay;
         varying vec3 vCloudPos;varying float vUnder;
         void main(){
           vec2 drift=vec2(skyTime*.000025,-skyTime*.000008),uv=vCloudPos.xz*.00086+drift;
@@ -182,7 +199,7 @@
           #include <colorspace_fragment>
         }`
     });
-    const mesh=new T.Mesh(geometry,material);mesh.frustumCulled=false;mesh.renderOrder=3;scene.add(mesh);
+    const mesh=new T.Mesh(geometry,material);mesh.frustumCulled=false;mesh.renderOrder=3;scene.add(mesh);return mesh;
   }
   function headlight(T,scene){
     const spot=new T.SpotLight(0xffefd9,0,68,.485,.92,2);
@@ -191,24 +208,25 @@
     scene.add(spot,spot.target);
     const coneGeo=new T.ConeGeometry(1,1,40,1,true);coneGeo.translate(0,-.5,0);
     const coneMat=new T.ShaderMaterial({side:T.DoubleSide,transparent:true,depthWrite:false,
-      blending:T.AdditiveBlending,uniforms:{mistTime:{value:0}},
+      blending:T.AdditiveBlending,uniforms:{mistTime:{value:0},lampGain:{value:0}},
       vertexShader:`varying vec3 localBeam;varying vec3 beamWorld;varying vec3 radialNormal;
         void main(){localBeam=position;beamWorld=(modelMatrix*vec4(position,1.)).xyz;radialNormal=normalize(mat3(modelMatrix)*vec3(normal.x,0.,normal.z));
           gl_Position=projectionMatrix*viewMatrix*vec4(beamWorld,1.);}`,
-      fragmentShader:`varying vec3 localBeam;varying vec3 beamWorld;varying vec3 radialNormal;uniform float mistTime;
+      fragmentShader:`varying vec3 localBeam;varying vec3 beamWorld;varying vec3 radialNormal;uniform float mistTime,lampGain;
         void main(){float t=-localBeam.y;
           float incidence=abs(dot(normalize(cameraPosition-beamWorld),normalize(radialNormal)));
           float strands=.91+.09*sin(beamWorld.x*.7+beamWorld.y*1.3+beamWorld.z*.38+mistTime*.52);
           float alpha=smoothstep(.001,.030,t)*exp(-t*3.1)*(1.-smoothstep(.75,1.,t))*smoothstep(.035,.36,incidence)*.069;
-          gl_FragColor=vec4(.74,.78,.71,alpha*strands);}`
+          gl_FragColor=vec4(.74,.78,.71,alpha*strands*lampGain);}`
     });
     const cone=new T.Mesh(coneGeo,coneMat);cone.frustumCulled=false;cone.renderOrder=5;scene.add(cone);
     const down=new T.Vector3(0,-1,0),dir=new T.Vector3(),guided=new T.Vector3(),q=new T.Quaternion(),n=new T.Vector3();
     const reach=24;
     cone.scale.setScalar(reach);cone.scale.x=cone.scale.z=Math.tan(spot.angle*.80)*reach;
     function move(s,model,terrain,t,active){
-      spot.intensity=active?195:0;spot.shadow.autoUpdate=active;cone.visible=active;
-      if(!active)return;
+      spot.intensity=195*active;spot.shadow.autoUpdate=active>.002;cone.visible=active>.002;
+      if(!cone.visible)return;
+      coneMat.uniforms.lampGain.value=active;
       const mount=model?.lampMount||model?.headAnchor,base=model?.root;
       if(mount){
         mount.getWorldPosition(spot.position);mount.getWorldQuaternion(q);
@@ -246,40 +264,85 @@
     renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
     scene.fog=null;scene.background=new T.Color(0xa6bbc6);
     const direction=new T.Vector3(),fogColor=new T.Color(),tex=noiseTexture(T);
-    const mask=horizonTexture(T,terrain,sunRay(T,palettes.sunset));
-    const u={skyKind:U(0),skyTime:U(0),skySunRay:U(direction),skyNoise:U(tex),skyTop:U(new T.Color()),skyRim:U(new T.Color()),
+    const mask=horizonTexture(T,terrain);
+    const u={skyTime:U(0),skyNight:U(0),skyWarmth:U(0),skyPink:U(0),skyCover:U(0),skyWind:U(0),
+      skySunRay:U(direction),skyNoise:U(tex),skyTop:U(new T.Color()),skyRim:U(new T.Color()),
       skyCloud:U(new T.Color()),skyBaseCloud:U(new T.Color()),cloudBase:U(167),
-      atmoRidge:U(mask),atmoFog:U(fogColor),atmoDensity:U(new T.Vector3()),atmoRidgeAmount:U(.94)};
-    const dome=sky(T,scene,u);inversion(T,scene,u);
+      atmoRidge:U(mask),atmoMaskUV:U(new T.Vector4()),atmoMaskMix:U(0),
+      atmoFog:U(fogColor),atmoDensity:U(new T.Vector3()),atmoRidgeAmount:U(.94)};
+    const dome=sky(T,scene,u),cloudSea=inversion(T,scene,u);
     const head=headlight(T,scene),wrapped=new WeakSet();
-    const info={id:'sunset',sunDirection:direction,sunColor:sun.color,sunStrength:sun.intensity,fogColor,applyMaterial};
+    const info={id:'noon',timeOfDay:'noon',liveTime:'noon',weather:'clear',dynamic:false,phase:0,
+      sunDirection:direction,sunColor:sun.color,sunStrength:sun.intensity,fogColor,skyColor:u.skyTop.value,
+      daylight:1,night:0,warmth:0,windStrength:0,precipitation:0,applyMaterial};
     const right=new T.Vector3(),up=new T.Vector3(),focal=new T.Vector3(),point=new T.Vector3(),vertical=new T.Vector3(0,1,0);
-    let time=0,ready=false;
-    function set(id){
-      if(!Object.hasOwn(palettes,id))id='sunset';
-      if(ready&&id===info.id)return info;
-      const p=palettes[id];info.id=id;ready=true;
-      u.skyKind.value=id==='sunset'?0:id==='overcast'?1:2;
-      direction.copy(sunRay(T,p));u.skyTop.value.setHex(p.sky);u.skyRim.value.setHex(p.horizon);
-      u.skyCloud.value.setHex(p.cloud);u.skyBaseCloud.value.setHex(p.shadow);u.cloudBase.value=p.base;
-      u.atmoDensity.value.set(p.density,p.thickness,p.base);u.atmoRidgeAmount.value=id==='sunset'?.95:0;
-      fogColor.setHex(p.fog);scene.background.copy(fogColor);
-      sun.color.setHex(p.sun);sun.intensity=p.power;info.sunStrength=p.power;
-      fill.color.setHex(id==='aurora'?0x909cda:id==='sunset'?0xc2c7e5:0xc6d9ed);fill.intensity=p.fill;
-      hemi.color.setHex(p.upper);hemi.groundColor.setHex(p.ground);hemi.intensity=p.hemi;
-      renderer.toneMappingExposure=p.exposure;
+    const cloudyDay={sun:0xdce7f5,upper:0xd4e5fb,ground:0xb8cad9,fillTint:0xc6d9ed,sky:0x798da3,
+      horizon:0xbdcbd6,fog:0xb1c2d0,cloud:0xcad7e3,shadow:0x8494a5};
+    const cloudyNight={sun:0x818eae,upper:0x879bc7,ground:0x616e81,fillTint:0x8c99bd,sky:0x18243a,
+      horizon:0x344554,fog:0x39475a,cloud:0x364459,shadow:0x222c41};
+    // Mix colours in linear-light space. All 16 stops are immutable, including
+    // their wind-specific direct/sky ratio. A moving clock only blends two stops.
+    const stops={};
+    for(const [weather,w] of Object.entries(weathers)){
+      stops[weather]=times.map(name=>{
+        const p=palettes[name],stop={...p};
+        for(const key of Object.keys(cloudyDay)){
+          const grey=new T.Color(cloudyDay[key]).lerp(new T.Color(cloudyNight[key]),p.night);
+          stop[key]=new T.Color(p[key]).lerp(grey,w.dim*(p.pink>.5?.78:1));
+        }
+        stop.power=p.power*(1-.82*w.dim);
+        stop.hemi=p.hemi+.31*w.dim*(1-.76*p.night);
+        stop.fill=p.fill+w.dim*(.74-.61*p.night);
+        return stop;
+      });
+    }
+    let time=0,phase=0;
+    function sample(){
+      const i=Math.floor(phase),j=(i+1)%times.length,w=weathers[info.weather];
+      const a=stops[info.weather][i],b=stops[info.weather][j],f=phase-i,blend=f*f*(3-2*f);
+      const number=key=>a[key]+(b[key]-a[key])*blend;
+      const color=(dest,key)=>dest.lerpColors(a[key],b[key],blend);
+      const elevation=radians(number('elevation')),az=radians(number('azimuth'));
+      direction.set(Math.sin(az)*Math.cos(elevation),Math.sin(elevation),-Math.cos(az)*Math.cos(elevation));
       right.crossVectors(vertical,direction).normalize();up.crossVectors(direction,right).normalize();
-      head.spot.intensity=id==='aurora'?195:0;head.spot.shadow.autoUpdate=id==='aurora';
+      color(u.skyTop.value,'sky');color(u.skyRim.value,'horizon');color(u.skyCloud.value,'cloud');color(u.skyBaseCloud.value,'shadow');
+      color(fogColor,'fog');scene.background.copy(fogColor);
+      color(sun.color,'sun');color(fill.color,'fillTint');color(hemi.color,'upper');color(hemi.groundColor,'ground');
+      sun.intensity=number('power');fill.intensity=number('fill');hemi.intensity=number('hemi');
+      renderer.toneMappingExposure=number('exposure');
+      info.night=number('night');info.warmth=number('warmth')*(1-w.dim);
+      info.daylight=(1-.84*info.night)*(1-.44*w.dim);
+      info.sunStrength=sun.intensity;info.windStrength=w.wind;info.precipitation=w.snow;
+      info.phase=phase;info.liveTime=times[blend<.5?i:j];
+      info.id=info.liveTime==='aurora'?'aurora':info.weather==='storm'?'overcast':info.liveTime;
+      u.skyNight.value=info.night;u.skyWarmth.value=info.warmth;u.skyPink.value=number('pink')*(1-.66*w.dim);
+      u.skyCover.value=w.cover;u.skyWind.value=w.wind;
+      u.atmoDensity.value.set(w.density,w.thickness,w.base);u.cloudBase.value=w.base;cloudSea.visible=w.bank;
+      u.atmoMaskUV.value.set((i%2)*.5,Math.floor(i/2)*.5,(j%2)*.5,Math.floor(j/2)*.5);
+      u.atmoMaskMix.value=blend;u.atmoRidgeAmount.value=(1-w.dim*.9)*(.93-.54*info.night);
+      head.spot.intensity=195*info.night**2;head.spot.shadow.autoUpdate=info.night>.045;
+    }
+    function conditions(timeOfDay='noon',weather='clear',dynamic=false){
+      if(!Object.hasOwn(palettes,timeOfDay))timeOfDay='noon';
+      if(!Object.hasOwn(weathers,weather))weather='clear';
+      if(timeOfDay!==info.timeOfDay||!dynamic)phase=times.indexOf(timeOfDay);
+      info.timeOfDay=timeOfDay;info.weather=weather;info.dynamic=!!dynamic;sample();
       return info;
+    }
+    function set(id){
+      if(id==='overcast')return conditions('noon','storm');
+      if(id==='aurora')return conditions('aurora','inversion');
+      if(id==='noon'||id==='alpenglow')return conditions(id,'clear');
+      return conditions('sunset','inversion');
     }
     function applyMaterial(m,exterior=false){
       if(!m||wrapped.has(m)||m.isShaderMaterial)return m;
       wrapped.add(m);const old=m.onBeforeCompile,oldKey=m.customProgramCacheKey.bind(m),key=oldKey();
-      m.customProgramCacheKey=()=>key+'-valley-atmosphere-3'+(exterior?'-exterior':'');
+      m.customProgramCacheKey=()=>key+'-valley-atmosphere-6'+(exterior?'-exterior':'');
       m.onBeforeCompile=function(shader,webgl){
         old.call(this,shader,webgl);
-        for(const name of ['atmoRidge','atmoFog','atmoDensity','atmoRidgeAmount','skySunRay','skyKind','skyTop','skyRim'])shader.uniforms[name]=u[name];
-        shader.vertexShader=`varying vec4 atmoWorldShade;uniform sampler2D atmoRidge;uniform float atmoRidgeAmount;
+        for(const name of ['atmoRidge','atmoMaskUV','atmoMaskMix','atmoFog','atmoDensity','atmoRidgeAmount','skySunRay','skyWarmth','skyTop','skyRim'])shader.uniforms[name]=u[name];
+        shader.vertexShader=`varying vec4 atmoWorldShade;uniform sampler2D atmoRidge;uniform vec4 atmoMaskUV;uniform float atmoRidgeAmount,atmoMaskMix;
           `+shader.vertexShader.replace('#include <worldpos_vertex>',`#include <worldpos_vertex>
           vec4 ap=vec4(transformed,1.);
           #ifdef USE_BATCHING
@@ -290,15 +353,20 @@
           #endif
           ap=modelMatrix*ap;
           ${exterior?'atmoWorldShade=vec4(ap.xyz,1.);':`
-          vec2 posUV=((ap.xz+1000.)/2000.*256.+.5)/257.;
-          vec2 packedH=texture2D(atmoRidge,posUV).rg;
-          float farBlock=(packedH.x*65280.+packedH.y*255.)*(1600./65535.)-200.;
-          atmoWorldShade=vec4(ap.xyz,1.-atmoRidgeAmount*smoothstep(.55,6.2,farBlock-ap.y));`}`);
+          vec2 posUV=(clamp((ap.xz+1000.)/2000.,0.,1.)*256.+.5)/514.;
+          vec2 packedH=texture2D(atmoRidge,posUV+atmoMaskUV.xy).rg;
+          vec2 unpack=vec2(65280.,255.)*(1600./65535.);
+          float occlusion=smoothstep(.55,6.2,dot(packedH,unpack)-200.-ap.y);
+          if(atmoMaskMix>.001){
+            float nextH=dot(texture2D(atmoRidge,posUV+atmoMaskUV.zw).rg,unpack)-200.;
+            occlusion=mix(occlusion,smoothstep(.55,6.2,nextH-ap.y),atmoMaskMix);
+          }
+          atmoWorldShade=vec4(ap.xyz,1.-atmoRidgeAmount*occlusion);`}`);
         const direct=T.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );',`getDirectionalLightInfo( directionalLight, directLight );
           #if ( UNROLLED_LOOP_INDEX == 0 )
           directLight.color*=atmoWorldShade.w;
           #endif`);
-        shader.fragmentShader=`varying vec4 atmoWorldShade;uniform vec3 atmoFog,atmoDensity,skySunRay,skyTop,skyRim;uniform float skyKind;
+        shader.fragmentShader=`varying vec4 atmoWorldShade;uniform vec3 atmoFog,atmoDensity,skySunRay,skyTop,skyRim;uniform float skyWarmth;
         `+shader.fragmentShader.replace('#include <lights_fragment_begin>',direct)
           .replace('#include <opaque_fragment>',`
           vec3 airPath=atmoWorldShade.xyz-cameraPosition;
@@ -318,12 +386,11 @@
           float elevated=clamp((cameraPosition.y+atmoWorldShade.y)*.5-baseAir,0.,1500.);
           float broadHaze=rangeAir*(atmoDensity.x+.67*atmoDensity.y*exp(-elevated/680.));
           opticalDepth=mix(opticalDepth,broadHaze,.83*distantColumn);
-          ${exterior?'if(skyKind==1.)opticalDepth*=.94;':''}
           vec3 ray=airPath/max(rangeAir,.01);
           vec3 horizon=mix(skyRim,skyTop,smoothstep(-.11,.68,ray.y));
           vec3 airTint=atmoFog;
-          if(skyKind<.5){
-            float forward=pow(max(0.,dot(ray,skySunRay)),8.);
+          if(skyWarmth>.001){
+            float forward=pow(max(0.,dot(ray,skySunRay)),8.)*skyWarmth;
             airTint=mix(airTint,vec3(.98,.54,.29),.41*forward);
             horizon+=vec3(.94,.43,.14)*.31*forward;
           }
@@ -334,16 +401,18 @@
       m.needsUpdate=true;return m;
     }
     function update(s,dt,model){
-      time+=Math.max(0,Math.min(dt,.16));u.skyTime.value=time;dome.position.copy(camera.position);
+      const step=Math.max(0,Math.min(dt,.16));time+=step;
+      if(info.dynamic&&step>0){phase=(phase+4*step/daySeconds)%4;sample()}
+      u.skyTime.value=time;dome.position.copy(camera.position);
       const v=s.velocity,h=Math.hypot(v.x,v.z),p=s.position;
       focal.set(p.x+(h>1?v.x/h*10:0),p.y,p.z+(h>1?v.z/h*10:0));
       const texel=2*extent/resolution;
       const x=Math.round(focal.dot(right)/texel)*texel,y=Math.round(focal.dot(up)/texel)*texel;
       point.copy(right).multiplyScalar(x).addScaledVector(up,y).addScaledVector(direction,focal.dot(direction));
       sun.target.position.copy(point);sun.position.copy(point).addScaledVector(direction,182);
-      head.move(s,model,terrain,time,info.id==='aurora');
+      head.move(s,model,terrain,time,info.night**2);
     }
-    set('sunset');return {set,update,applyMaterial,info};
+    conditions();return {conditions,set,update,applyMaterial,info};
   }
   globalThis.ValleyAtmosphere={create};
 })();

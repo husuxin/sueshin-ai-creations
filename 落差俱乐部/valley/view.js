@@ -21,15 +21,15 @@
     }
     return new T.Uint16BufferAttribute(indices,1);
   }
-  function mountain(T,terrain,scene,mat){
+  function mountain(T,terrain,scene,snow){
     const data=terrain.getMeshData(), row=data.segments+1,step=data.spacing,origin=terrain.min;
     const indices=[1,2,5].map(v=>patchIndices(v,T)),patches=[];
     for(let iz=0;iz<data.segments;iz+=patchCells)for(let ix=0;ix<data.segments;ix+=patchCells){
       const vertices=(patchCells+1)**2,p=new Float32Array(vertices*3),n=new Float32Array(vertices*3),mix=new Uint8Array(vertices*4),groom=new Float32Array(vertices);
       for(let j=0;j<=patchCells;j++)for(let i=0;i<=patchCells;i++){
         const from=(iz+j)*row+ix+i,to=j*(patchCells+1)+i;
-        p[to*3]=origin+(ix+i)*step;p[to*3+1]=data.heights[from];p[to*3+2]=origin+(iz+j)*step;
-        n[to*3]=data.normals[from*3];n[to*3+1]=data.normals[from*3+1];n[to*3+2]=data.normals[from*3+2];
+        p[to*3]=origin+(ix+i)*step;p[to*3+1]=data.heights[from]+snow.reliefGrid[from];p[to*3+2]=origin+(iz+j)*step;
+        n[to*3]=snow.reliefNormals[from*3];n[to*3+1]=snow.reliefNormals[from*3+1];n[to*3+2]=snow.reliefNormals[from*3+2];
         const surface=data.surfaceIds[from];if(surface<4)mix[to*4+surface]=255;
         groom[to]=data.grooming[from];
       }
@@ -37,7 +37,7 @@
       geo.setAttribute('position',new T.BufferAttribute(p,3));geo.setAttribute('normal',new T.BufferAttribute(n,3));
       geo.setAttribute('surfaceMix',new T.BufferAttribute(mix,4,true));geo.setAttribute('grooming',new T.BufferAttribute(groom,1));
       geo.setIndex(indices[2]);geo.computeBoundingSphere();
-      const mesh=new T.Mesh(geo,mat);mesh.receiveShadow=true;scene.add(mesh);
+      const mesh=new T.Mesh(geo,snow.material);mesh.receiveShadow=true;scene.add(mesh);
       patches.push({x:origin+(ix+patchCells*.5)*step,z:origin+(iz+patchCells*.5)*step,mesh,level:2});
     }
     let lastX=Infinity,lastZ=Infinity;
@@ -64,7 +64,7 @@
     ValleyRanges.create(T,terrain,scene,atmosphere);
     const snow=ValleySnow.create(T,terrain,scene,renderer);
     atmosphere.applyMaterial(snow.material);
-    const land=mountain(T,terrain,scene,snow.material);
+    const land=mountain(T,terrain,scene,snow);
     const models={ski:ValleySkier.create(T),bike:ValleyGearModel.create(T,'bike'),skate:ValleyGearModel.create(T,'skate')};
     const riderMaterials=new Set();
     for(const [gear,rig] of Object.entries(models)){
@@ -74,9 +74,12 @@
       });
     }
     const park=ValleyParkland.create(T,terrain,scene,atmosphere),gearFX=ValleyGearFX.create(T,scene);
-    const ecology=ValleyEcology.create(T,terrain,scene,atmosphere);
-    const flurries=ValleyFlurries.create(T,scene),breath=ValleyBreath.create(T,scene),chase=ValleyCamera.create(T,terrain,camera);
-    const powder=ValleyVFX.create(T,scene);
+    const ecology=ValleyEcology.create(T,terrain,scene,atmosphere,snow.relief);
+    const opticalTerrain={...terrain,getHeight:(x,z)=>terrain.getHeight(x,z)+snow.relief(x,z),
+      park:{...terrain.park,rideHeight:(x,z)=>terrain.park.rideHeight(x,z)+snow.relief(x,z)}};
+    const flurries=ValleyFlurries.create(T,scene),breath=ValleyBreath.create(T,scene),chase=ValleyCamera.create(T,opticalTerrain,camera);
+    const powder=ValleyVFX.create(T,scene,terrain,snow);
+    ValleyNav.buildSigns(T,scene,terrain,atmosphere,snow.relief);
     let course,game,hiddenRider=false,current='ski';
     const quietLens=matchMedia('(prefers-reduced-motion: reduce)');
     function showGear(id){
@@ -88,10 +91,12 @@
     function setGame(challenges){
       game=challenges;course=ValleyCourseView.create(T,terrain,scene,atmosphere,game.routes);
     }
-    function setPreset(id){
-      atmosphere.set(id);snow.setAtmosphere(atmosphere.info);breath.setAtmosphere(atmosphere.info);flurries.setAtmosphere(atmosphere.info);
-      for(const rig of Object.values(models))rig.setAtmosphere(atmosphere.info);
+    function syncAtmosphere(){
+      const info=atmosphere.info;snow.setAtmosphere(info);breath.setAtmosphere(info);flurries.setAtmosphere(info);
+      for(const rig of Object.values(models))rig.setAtmosphere(info);
     }
+    function setPreset(id){atmosphere.set(id);syncAtmosphere()}
+    function setConditions(time,weather,dynamic){atmosphere.conditions(time,weather,dynamic);syncAtmosphere()}
     let resolution=1;
     function resize(){
       const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);
@@ -101,29 +106,57 @@
       camera.aspect=w/h;camera.updateProjectionMatrix();
     }
     function setScale(value){if(Math.abs(value-resolution)>.001){resolution=value;resize()}}
-    function draw(s,dt,transition=0){
+    const pose={},foot=new T.Vector3(),centre=new T.Vector3();
+    let orbit=0,stageWidth=0,stageHeight=0,wasIdle=false;
+    function summitCamera(p,dt){
+      const w=canvas.clientWidth,h=canvas.clientHeight,narrow=w/h<.9;
+      if(!quietLens.matches)orbit+=dt*.095;
+      // Look down the main piste. A shallower arc keeps the cabins in the portrait frame.
+      const angle=(narrow?.082:.005)+(narrow?.064:.16)*Math.sin(orbit),radius=narrow?4.9:5.6;
+      camera.position.set(p.x+radius*Math.sin(angle),p.y+.76+.045*Math.sin(orbit*.57),p.z+radius*Math.cos(angle));
+      camera.position.y=Math.max(camera.position.y,opticalTerrain.getHeight(camera.position.x,camera.position.z)+.72);
+      camera.up.set(0,1,0);camera.lookAt(centre.set(p.x,p.y+1.4,p.z));
+      if(!wasIdle||stageWidth!==w||stageHeight!==h){
+        stageWidth=w;stageHeight=h;camera.fov=narrow?56:52;camera.near=.12;
+        camera.setViewOffset(w,h,-w*(narrow?.13:.18),h*(narrow?.12:.02),w,h);
+      }
+    }
+    function draw(s,dt,transition=0,idle=false){
       showGear(s.gear||'ski');
       const model=models[current];
+      if(!idle&&wasIdle)camera.clearViewOffset();
       const zoom=1+(quietLens.matches?0:transition*.055);
       if(Math.abs(camera.zoom-zoom)>.0001){camera.zoom=zoom;camera.updateProjectionMatrix()}
-      land.update(s.position);model.update(s,terrain,dt);chase.update(s,dt,model);
-      if(chase.info.hideRider!==hiddenRider){
-        hiddenRider=chase.info.hideRider;
+      foot.copy(s.position);
+      if(!s.grinding&&!s.underDeck){
+        const contact=s.grounded?1:Math.max(0,1-Math.max(0,foot.y-terrain.getHeight(foot.x,foot.z))/.65);
+        foot.y+=snow.relief(foot.x,foot.z)*contact;
+      }
+      foot.y+=snow.visualOffset(s,dt);
+      Object.assign(pose,s);pose.position=foot;
+      land.update(foot);model.update(pose,terrain,dt);
+      if(idle)summitCamera(foot,dt);else chase.update(pose,dt,model);
+      wasIdle=idle;
+      const hide=!idle&&chase.info.hideRider;
+      if(hide!==hiddenRider){
+        hiddenRider=hide;
         for(const m of riderMaterials){m.colorWrite=m.depthWrite=!hiddenRider}
       }
-      atmosphere.update(s,dt,model);
-      snow.update(s,dt);ecology.update(s,dt);flurries.update(dt,camera,canvas.height);breath.update(s,dt,model,camera,canvas.height);
-      if(current==='ski')powder.update(s,dt,model,camera,canvas.height,atmosphere.info);
-      gearFX.update(s,dt,model,camera,canvas.height,atmosphere.info);
+      atmosphere.update(pose,dt,model);
+      if(atmosphere.info.dynamic)syncAtmosphere();
+      if(!idle)snow.update(s,dt);
+      ecology.update(pose,dt);flurries.update(dt,camera,canvas.height);breath.update(pose,dt,model,camera,canvas.height);
+      powder.update(pose,dt,model,camera,canvas.height,atmosphere.info);
+      gearFX.update(pose,dt,model,camera,canvas.height,atmosphere.info);
       park.update?.(s,dt);
-      if(course)course.update(s,game,dt);
+      if(course)course.update(s,game,dt,idle,snow);
       renderer.render(scene,camera);
     }
     function reset(){
       chase.reset();for(const rig of Object.values(models))rig.reset();
       snow.reset();breath.reset();powder.reset();gearFX.reset();
     }
-    resize();return {draw,resize,setScale,reset,setPreset,setGame,switchGear,cameraInfo:chase.info,
+    resize();return {draw,resize,setScale,reset,setPreset,setConditions,setGame,switchGear,cameraInfo:chase.info,climate:atmosphere.info,
       look:chase.look,crash:gearFX.crash,railTap:gearFX.tap,
       cycleCamera:chase.cycle,setCamera:chase.setMode,drawMap:atlas=>atlas.render(renderer)};
   }

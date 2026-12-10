@@ -107,8 +107,8 @@
     const material=new T.MeshStandardMaterial({color:0xc9f5ee,emissive:0x6fb8bd,emissiveIntensity:.54,
       roughness:.82,transparent:true,opacity:.36,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
     atmosphere.applyMaterial(material);
-    function update(s,game,dt){
-      const playing=game.sampleGhost(ghostState);
+    function update(s,game,dt,idle,snow){
+      const playing=!idle&&game.sampleGhost(ghostState);
       const distance=playing?ghostState.position.distanceTo(s.position):Infinity;
       if(!playing||distance>340){
         if(ghost)ghost.root.visible=false;
@@ -135,6 +135,10 @@
       const {x,y,z}=ghostState.position,park=terrain.park;
       if(gear!=='ski'&&park&&ghostState.grounded&&Math.abs(y-park.rideHeight(x,z))<.18)park.rideNormal(x,z,ghostState.normal);
       else terrain.getContactNormal(x,z,ghostState.normal);
+      if(ghostState.grounded&&!ghostState.grinding){
+        ghostState.surface=terrain.getSurfaceType(x,z);
+        ghostState.position.y+=snow.relief(x,z)-snow.sinkDepth(ghostState);
+      }
       ghost.root.visible=true;ghost.update(ghostState,terrain,dt);wasVisible=true;
     }
     return {update};

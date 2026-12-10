@@ -5,7 +5,7 @@
     const count=36,position=new Float32Array(3*count),motion=new Float32Array(3*count);
     const ages=new Float32Array(count),lifespan=new Float32Array(count),sizes=new Float32Array(count),seeds=new Float32Array(count);
     const opacities=new Float32Array(count),diameters=new Float32Array(count);
-    let rng=389920,clock=0,next=0,interval=0,mode='sunset';
+    let rng=389920,clock=0,next=0,interval=0,air;
     const random=()=>((rng=Math.imul(1664525,rng)+1013904223>>>0)/4294967296);
     const g=new T.BufferGeometry(),dynamic=(name,array,n)=>g.setAttribute(name,new T.BufferAttribute(array,n).setUsage(T.DynamicDrawUsage));
     dynamic('position',position,3);dynamic('opacity',opacities,1);dynamic('diameter',diameters,1);
@@ -27,10 +27,13 @@
     });
     const cloud=new T.Points(g,mat);cloud.frustumCulled=false;cloud.renderOrder=6;scene.add(cloud);
     const mouth=new T.Vector3(),forward=new T.Vector3(),q=new T.Quaternion();
-    function reset(){lifespan.fill(0);opacities.fill(0);g.attributes.opacity.needsUpdate=true;clock=.66;interval=0;next=0;cloud.visible=false;}
-    function setAtmosphere(info){mode=info.id;mat.uniforms.tint.value.set(mode==='sunset'?0xffe2c5:mode==='aurora'?0x94b9d3:0xdaeaf4);}
+    function reset(){lifespan.fill(0);opacities.fill(0);g.attributes.opacity.needsUpdate=true;clock=.035;interval=0;next=0;cloud.visible=false;}
+    const dayMist=new T.Color(0xd7eafa),goldMist=new T.Color(0xffe7d3),moonMist=new T.Color(0x9cbed6);
+    function setAtmosphere(info){air=info;}
     function update(s,dt,model,camera,renderHeight){
       dt=Math.min(.12,dt);if(!dt)return;
+      const night=air?.night??0,wind=air?.windStrength??.23;
+      mat.uniforms.tint.value.lerpColors(dayMist,goldMist,air?.warmth??0).lerp(moonMist,night);
       const v=s.velocity,effort=Math.min(1,s.speed/26+Math.abs(s.lean)*.28);
       clock+=dt*(.44+effort*.24);const phase=clock%1;
       const envelope=phase<.34?Math.sin(Math.PI*phase/.34):0;
@@ -49,9 +52,9 @@
         const k=i*3,t=(ages[i]+=dt)/lifespan[i];
         if(t>=1){lifespan[i]=0;opacities[i]=0;continue}
         active=true;
-        motion[k]=motion[k]*drag+(1-drag)*.62;motion[k+1]=motion[k+1]*drag+(1-drag)*.30;motion[k+2]*=drag;
+        motion[k]=motion[k]*drag+(1-drag)*(.26+1.65*wind);motion[k+1]=motion[k+1]*drag+(1-drag)*.30;motion[k+2]*=drag;
         position[k]+=motion[k]*dt;position[k+1]+=motion[k+1]*dt;position[k+2]+=motion[k+2]*dt;
-        diameters[i]=sizes[i]+.33*t;opacities[i]=(.43+.18*effort)*(1-t)*(1-t)*Math.min(1,t*12)*(mode==='aurora'?.70:1);
+        diameters[i]=sizes[i]+.33*t;opacities[i]=(.47+.18*effort)*(1-t)*(1-t)*Math.min(1,t*12)*(1-.30*night);
       }
       cloud.visible=active;
       if(active){for(const key of ['position','opacity','diameter'])g.attributes[key].needsUpdate=true;

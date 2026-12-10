@@ -1,7 +1,8 @@
 (() => {
   'use strict';
   const canvas=document.getElementById('slope'),terrain=ValleyTerrain,physics=ValleyPhysics;
-  const query=new URLSearchParams(location.search),presets=['sunset','overcast','aurora'];
+  const query=new URLSearchParams(location.search),times=['noon','sunset','alpenglow','aurora'],weathers=['clear','flurries','storm','inversion'];
+  const presets={sunset:['sunset','inversion'],overcast:['noon','storm'],aurora:['aurora','inversion']};
   const game=ValleyChallenges.create(terrain),audio=ValleyAudio.create(),sports=ValleySports.create(terrain,physics);
   const gears=['ski','bike','skate'],requestedGear=query.get('gear'),route=game.routes.find(r=>r.id===query.get('route'));
   const firstGear=gears.includes(requestedGear)?requestedGear:route?.spawn.gear||'ski';
@@ -9,8 +10,16 @@
   const sportStart=firstGear==='bike'?sites.trail:firstGear==='skate'?sites.plaza:sites.ridge;
   const startKey=query.get('drop');
   let drop=route?.spawn||(Object.hasOwn(sites,startKey)?sites[startKey]:sportStart);
-  let state=sports.create(drop,firstGear),view,atlas,hud,wheel,hasGesture=false;
-  let sky=presets.includes(query.get('sky'))?query.get('sky'):'sunset';
+  let state=sports.create(drop,firstGear),view,atlas,hud,wheel,lodge,hasGesture=false;
+  const summit={x:-22,z:868,heading:-1.95},preview=sports.create(summit,firstGear);
+  let atHome=query.get('play')!=='1',hasRun=!atHome,initialDrop=true;
+  const modes=['free','park','speed','timber','street'];
+  let mode=modes.includes(route?.id)?route.id:firstGear==='bike'?'timber':firstGear==='skate'?'street':'free';
+  let saved={};try{saved=JSON.parse(localStorage.getItem('sueshin.valley.conditions')||'{}')||{}}catch{}
+  const legacy=Object.hasOwn(presets,query.get('sky'))?presets[query.get('sky')]:null;
+  let timeOfDay=query.get('time')||legacy?.[0]||saved.time,weatherType=query.get('weather')||legacy?.[1]||saved.weather;
+  let dynamic=query.has('cycle')?query.get('cycle')==='1':!legacy&&!query.has('time')&&saved.dynamic===true;
+  if(!times.includes(timeOfDay))timeOfDay='noon';if(!weathers.includes(weatherType))weatherType='clear';
   const moments=ValleyPresentation.create(),mouseLook={id:null,x:0,y:0,dx:0,dy:0};
   const vignette=document.getElementById('swap-vignette');let lastPulse=0;
   const keys=new Set(),pointers=new Map();
@@ -25,11 +34,38 @@
     atlas.hide();document.getElementById('hud').hidden=false;document.getElementById('speed-lines').hidden=false;
     clear();last=debt=0;hud.wake();audio.resume();canvas.focus({preventScroll:true});
   }
+  function showHUD(visible){
+    document.getElementById('hud').hidden=!visible;document.getElementById('speed-lines').hidden=!visible;
+    vignette.hidden=!visible;
+  }
+  function home(){
+    if(atHome)return;
+    if(atlas.isOpen)closeMap();
+    clear();audio.suspend();wheel.hide();atHome=true;last=debt=0;
+    sports.equip(preview,state.gear);lodge.show(mode,state.gear,hasRun);showHUD(false);
+  }
+  function resumeRide(){
+    if(!hasRun||!atHome)return;
+    atHome=false;lodge.hide();lodge.equipment(state.gear);wheel.sync(state.gear);showHUD(true);clear();last=debt=0;
+    hud.wake();audio.resume();unlock();canvas.focus({preventScroll:true});
+  }
+  function depart(choice,gear){
+    if(!atHome)return;
+    const line=game.routes.find(r=>r.id===choice);
+    const linked=initialDrop&&choice===mode&&(query.has('drop')||route||requestedGear===gear);
+    const start=linked?drop:line?.spawn||sites.ridge;
+    initialDrop=false;mode=choice;hasRun=true;atHome=false;lodge.hide();showHUD(true);
+    reset({...start,gear});audio.resume();unlock();canvas.focus({preventScroll:true});
+  }
+  function guide(open){
+    clear();debt=last=0;
+    if(open)audio.suspend();else if(!atHome&&!atlas.isOpen){audio.resume();hud.wake()}
+  }
   function reset(spawn){
     if(!view)return;
     if(spawn?.x!==undefined)drop=spawn;
     if(atlas.isOpen)closeMap();
-    state=sports.create(drop,spawn?.gear||state.gear);wheel.hide();wheel.sync(state.gear);moments.reset();
+    state=sports.create(drop,spawn?.gear||state.gear);wheel.hide();wheel.sync(state.gear);lodge.equipment(state.gear);moments.reset();
     clear();capture();game.reset(state);view.reset();audio.reset();hud.reset(state);
     last=debt=0;
   }
@@ -51,14 +87,21 @@
     hud.wake();hud.sound(!audio.muted,hasGesture);
   }
   function camera(){if(view)hud.cameraLabel(view.cycleCamera())}
-  function weather(id,updateUrl=true){
-    sky=id;view.setPreset(id);
-    for(const button of document.querySelectorAll('[data-sky]'))button.setAttribute('aria-pressed',String(button.dataset.sky===sky));
-    if(updateUrl&&location.protocol!=='file:'){const url=new URL(location.href);url.searchParams.set('sky',id);history.replaceState(history.state,'',url)}
+  function conditions(time,weather,cycle=false,save=true){
+    if(!times.includes(time)||!weathers.includes(weather))return;
+    timeOfDay=time;weatherType=weather;dynamic=cycle;
+    view.setConditions(time,weather,cycle);lodge.settings(time,weather,cycle);
+    if(!save)return;
+    try{localStorage.setItem('sueshin.valley.conditions',JSON.stringify({time,weather,dynamic:cycle}))}catch{}
+    if(location.protocol!=='file:'){
+      const url=new URL(location.href);url.searchParams.delete('sky');url.searchParams.set('time',time);url.searchParams.set('weather',weather);
+      if(cycle)url.searchParams.set('cycle','1');else url.searchParams.delete('cycle');history.replaceState(history.state,'',url);
+    }
   }
+  function previewGear(id){if(gears.includes(id)){sports.equip(preview,id);lodge.equipment(id)}}
   function equip(id){
     if(id===state.gear)return;
-    sports.equip(state,id);moments.switchGear();view.switchGear(state);hud.wake();
+    sports.equip(state,id);lodge.equipment(id);moments.switchGear();view.switchGear(state);hud.wake();
   }
   function clear(){
     keys.clear();pointers.clear();state.held=false;state.charge=0;
@@ -69,8 +112,18 @@
   const lookKeys=new Set(['KeyI','KeyJ','KeyK','KeyL']);
   addEventListener('keydown',e=>{
     if(e.metaKey||e.ctrlKey||e.altKey||!view)return;
+    if(e.code==='KeyH'){e.preventDefault();if(!e.repeat)lodge.toggleGuide();return}
+    if(lodge.guideOpen){
+      if(e.code==='Escape'){e.preventDefault();lodge.closeGuide()}return;
+    }
+    if(atHome){
+      if(e.target.closest?.('select,input'))return;
+      if(/^Digit[1-3]$/.test(e.code)){e.preventDefault();previewGear(gears[Number(e.code.slice(-1))-1])}
+      else if(e.code==='Enter'&&!e.repeat&&!e.target.closest?.('button')){e.preventDefault();lodge.depart()}
+      return;
+    }
     if(atlas.isOpen&&e.key==='Tab'){
-      const nodes=[...document.querySelectorAll('#atlas button:not([hidden]),#map-plate')].filter(el=>el.getClientRects().length);
+      const nodes=[...document.querySelectorAll('#atlas button,#atlas select,#atlas input,#map-plate')].filter(el=>el.getClientRects().length);
       const first=nodes[0],end=nodes[nodes.length-1];
       if(e.shiftKey&&document.activeElement===first){e.preventDefault();end.focus()}
       else if(!e.shiftKey&&document.activeElement===end){e.preventDefault();first.focus()}
@@ -87,13 +140,13 @@
     if(e.code==='Tab'||(e.code==='Space'||e.code==='Enter')&&e.target.closest?.('button'))return;
     unlock();
     if(e.code==='KeyV'){e.preventDefault();if(!e.repeat)camera();return}
-    if(e.code==='KeyT'){e.preventDefault();if(!e.repeat)weather(presets[(presets.indexOf(sky)+1)%3]);return}
+    if(e.code==='KeyT'){e.preventDefault();if(!e.repeat)conditions(timeOfDay,weathers[(weathers.indexOf(weatherType)+1)%weathers.length],dynamic);return}
     if(e.code==='Escape'){if(game.info.active){e.preventDefault();game.cancel()}return}
     if(/^Digit[1-3]$/.test(e.code)){
       e.preventDefault();
       if(!e.repeat){
         const slot=Number(e.code.slice(-1))-1;
-        if(e.shiftKey)weather(presets[slot]);else wheel.select(gears[slot]);
+        if(e.shiftKey)conditions(...[presets.sunset,presets.overcast,presets.aurora][slot]);else wheel.select(gears[slot]);
       }
       return;
     }
@@ -103,10 +156,10 @@
     if(!e.repeat)moments.dismiss();
     keys.add(e.code);
   });
-  addEventListener('keyup',e=>{if(bound.has(e.code)||lookKeys.has(e.code)){e.preventDefault();keys.delete(e.code)}});
+  addEventListener('keyup',e=>{if(bound.has(e.code)||lookKeys.has(e.code)){keys.delete(e.code);if(rideActive()&&!e.target.closest?.('button'))e.preventDefault()}});
   canvas.addEventListener('contextmenu',e=>e.preventDefault());
   canvas.addEventListener('pointerdown',e=>{
-    if(!view||atlas.isOpen)return;unlock();
+    if(!view||atHome||lodge.guideOpen||atlas.isOpen)return;unlock();
     if(e.pointerType==='mouse'){
       if(e.button===2){
         e.preventDefault();mouseLook.id=e.pointerId;mouseLook.x=e.clientX;mouseLook.y=e.clientY;
@@ -139,8 +192,9 @@
   }
   canvas.addEventListener('pointercancel',cancelPointer);canvas.addEventListener('lostpointercapture',cancelPointer);
   window.addEventListener('blur',()=>{clear();audio.suspend();last=debt=0});
-  window.addEventListener('focus',()=>{if(!atlas?.isOpen&&!document.hidden)audio.resume()});
-  document.addEventListener('visibilitychange',()=>{clear();last=debt=0;if(document.hidden)audio.suspend();else if(!atlas?.isOpen)audio.resume()});
+  const rideActive=()=>!atHome&&!atlas?.isOpen&&!lodge?.guideOpen;
+  window.addEventListener('focus',()=>{if(rideActive()&&!document.hidden)audio.resume()});
+  document.addEventListener('visibilitychange',()=>{clear();last=debt=0;if(document.hidden)audio.suspend();else if(rideActive())audio.resume()});
   function readInput(){
     const pressed=(a,b)=>Number(keys.has(a)||keys.has(b));
     let turn=pressed('ArrowRight','KeyD')-pressed('ArrowLeft','KeyA'),weight=pressed('ArrowUp','KeyW')-pressed('ArrowDown','KeyS');
@@ -167,6 +221,11 @@
   function frame(now){
     if(document.hidden){last=debt=0;requestAnimationFrame(frame);return}
     if(atlas.isOpen){view.drawMap(atlas);last=debt=0;requestAnimationFrame(frame);return}
+    if(atHome||lodge.guideOpen){
+      const elapsed=last?Math.max(0,(now-last)/1000):0;last=now;debt=0;
+      if(atHome){view.draw(preview,Math.min(.12,elapsed),0,true);adjustResolution(elapsed)}
+      requestAnimationFrame(frame);return;
+    }
     const elapsed=last?Math.max(0,(now-last)/1000):0;last=now;
     const wallDt=Math.min(elapsed,.15),dt=Math.min(.15,moments.advance(elapsed));
     readInput();debt+=dt;
@@ -207,13 +266,14 @@
   try{view=ValleyView.create(canvas,terrain);view.setGame(game);game.reset(state);
     atlas=ValleyMap.create(THREE,terrain,game,reset);
     wheel=ValleyGearWheel.create(equip);wheel.sync(state.gear);
-    hud=ValleyHUD.create({map:toggleMap,camera:()=>{unlock();camera()},sound,reset:()=>reset()});
+    hud=ValleyHUD.create({map:toggleMap,camera:()=>{unlock();camera()},sound,reset:()=>reset()},ValleyNav.create(terrain,game.routes));
+    lodge=ValleyLodge.create({routes:game.routes,start:depart,equip:previewGear,conditions,guide,home,resume:resumeRide});
     if(query.get('cam'))view.setCamera(query.get('cam'));hud.reset(state);hud.sound(!audio.muted,false);
-    for(const button of document.querySelectorAll('[data-sky]'))button.onclick=()=>weather(button.dataset.sky);
-    weather(sky,false);
+    conditions(timeOfDay,weatherType,dynamic,false);
+    if(atHome){lodge.show(mode,firstGear,false);showHUD(false)}else{lodge.hide();showHUD(true);initialDrop=false}
     capture();new ResizeObserver(()=>{view.resize();atlas.markDirty()}).observe(canvas);requestAnimationFrame(frame);}
   catch(e){
-    document.querySelector('.hud').hidden=true;
+    document.getElementById('summit-lodge').hidden=true;document.querySelector('.hud').hidden=true;
     const error=document.getElementById('error');error.hidden=false;error.textContent='雪谷未能开始绘制。请在支持 WebGL 的浏览器中打开，并启用硬件加速。';
     console.error(e);
   }

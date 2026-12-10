@@ -23,19 +23,11 @@ jobs:
         with:
           sparse-checkout: 落差俱乐部
           persist-credentials: false
-      - name: Check the open valley, three sports, camera and mixed replays
+      - name: Check the mountain, three sports, conditions and presentation
         run: |
-          node "落差俱乐部/valley/tests/terrain.cjs"
-          node "落差俱乐部/valley/tests/physics.cjs"
-          node "落差俱乐部/valley/tests/camera.cjs"
-          node "落差俱乐部/valley/tests/challenges.cjs"
-          node "落差俱乐部/valley/tests/parkland.cjs"
-          node "落差俱乐部/valley/tests/sports.cjs"
-          node "落差俱乐部/valley/tests/mixed-replay.cjs"
-          node "落差俱乐部/valley/tests/ridge-to-bowl.cjs"
-          node "落差俱乐部/valley/tests/presentation.cjs"
-          node "落差俱乐部/valley/tests/poses-stage5.cjs"
-          node "落差俱乐部/valley/tests/lens-stage5.cjs"
+          for test in "落差俱乐部/valley/tests/"*.cjs; do
+            node "$test" || exit 1
+          done
       - name: Prepare the game
         run: |
           mkdir -p _site/fallline

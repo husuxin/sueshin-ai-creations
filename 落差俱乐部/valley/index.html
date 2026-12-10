@@ -4,20 +4,45 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#162923"><title>Sueshin 落差俱乐部 · 开放山谷</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23232d28'/%3E%3Cpath d='M23 8H13l-5 8h15l-5 8H8' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="hud.css">
+<link rel="stylesheet" href="hud.css?v=6">
 <link rel="stylesheet" href="gear.css?v=5">
+<link rel="stylesheet" href="lodge.css?v=6">
 </head>
 <body>
 <canvas id="slope" tabindex="0" aria-label="开放山地运动公园。1 滑雪、2 山地车、3 滑板。方向键操控，空格蓄力或压车，X 空中特技。V 切机位，M 山图，T 天气。"></canvas>
 <div id="speed-lines" aria-hidden="true"></div>
 <div id="swap-vignette" aria-hidden="true"></div>
-<main id="hud" class="hud" aria-label="滑行遥测">
+<section id="summit-lodge" class="summit-lodge" aria-labelledby="summit-title" hidden>
+  <header class="summit-mast">
+    <h1 id="summit-title"><i lang="en">Sueshin</i><span><b aria-hidden="true">·</b> 落差俱乐部</span></h1>
+    <button type="button" class="summit-guide-trigger" data-open-guide aria-haspopup="dialog" aria-controls="guide-book"><span aria-hidden="true" class="guide-glyph">?</span>操作指南 <kbd>H</kbd></button>
+  </header>
+  <div class="summit-dock">
+    <div class="summit-routes" role="group" aria-label="出发模式">
+      <button type="button" class="summit-route" data-mode="free" aria-pressed="true"><canvas aria-hidden="true"></canvas><span><strong>自由滑行</strong><small>开放山谷</small></span></button>
+      <button type="button" class="summit-route" data-mode="park" aria-pressed="false"><canvas aria-hidden="true"></canvas><span><strong>公园跳台线</strong><small>雪脊双台 · 技巧</small></span></button>
+      <button type="button" class="summit-route" data-mode="speed" aria-pressed="false"><canvas aria-hidden="true"></canvas><span><strong>极速速降</strong><small>东侧雪碗 · 计时</small></span></button>
+      <button type="button" class="summit-route" data-mode="timber" aria-pressed="false"><canvas aria-hidden="true"></canvas><span><strong>林道山地车</strong><small>松针林道 · 计时</small></span></button>
+      <button type="button" class="summit-route" data-mode="street" aria-pressed="false"><canvas aria-hidden="true"></canvas><span><strong>街区滑板</strong><small>站前广场 · 技巧</small></span></button>
+    </div>
+    <div class="summit-launch">
+      <div class="summit-options">
+        <label class="summit-choice"><span>装备</span><select id="summit-gear"><option value="ski">双板滑雪</option><option value="bike">山地速降车</option><option value="skate">街式滑板</option></select></label>
+        <div class="summit-conditions" data-conditions aria-label="山顶环境"></div>
+      </div>
+      <div class="summit-actions"><button type="button" id="summit-resume" hidden>继续滑行</button><button type="button" id="summit-start"><span>出发</span><b aria-hidden="true">↗</b></button></div>
+    </div>
+  </div>
+</section>
+<main id="hud" class="hud" hidden aria-label="滑行遥测">
   <div class="location"><i aria-hidden="true"></i><span id="trail-name">自由滑行</span><span class="slope-value"><b id="slope-angle">0</b>°</span></div>
   <nav class="ride-tools" aria-label="滑行工具">
     <button id="gear-control" type="button" aria-controls="equipment-wheel" aria-expanded="false" title="打开装备轮盘"><kbd>E</kbd><span>双板滑雪</span></button>
     <button id="camera-control" type="button" title="切换机位"><kbd>V</kbd><span id="camera-name">动态追尾</span></button>
     <button id="map-control" type="button" title="打开雪山全图"><kbd>M</kbd>山图</button>
+    <button id="summit-home" type="button" title="返回山顶主界面，可继续原处滑行">山顶</button>
     <button id="sound-control" type="button" title="切换声音"><kbd>N</kbd><span id="sound-name">开启声音</span></button>
+    <button id="guide-control" type="button" data-open-guide aria-haspopup="dialog" aria-controls="guide-book" title="操作指南"><kbd>H</kbd>指南</button>
   </nav>
   <div class="gear-wheel" id="equipment-wheel" role="group" aria-label="装备切换轮盘" hidden>
     <button class="gear-option" type="button" data-gear="ski"><kbd>1</kbd>双板滑雪</button>
@@ -48,16 +73,22 @@
     <h2>挑战线路</h2><div id="route-list"></div>
     <h2>自由出发点</h2><div id="peak-list"></div>
     <div class="depart"><div class="destination"><strong id="destination-name"></strong><span id="destination-height"></span></div><p id="destination-detail"></p><button type="button" id="depart-button">从这里出发 <span aria-hidden="true">↗</span></button></div>
-    <div class="weather-choice" role="group" aria-label="天气选择"><span>天气</span><button type="button" data-sky="sunset">日落</button><button type="button" data-sky="overcast">阴雪</button><button type="button" data-sky="aurora">极光</button></div>
-    <details class="ride-help"><summary>运动操作</summary><p>1 双板、2 山地车、3 滑板。V 切机位，T 换天气。I / K 抬头低头，J / L 转头，或按住鼠标右键拖动环顾。松开后镜头会自动回正。</p><p>左右转向，Shift 制动。滑雪时按住 W，低速撑杖、高速收身。空格蓄力后松开起跳，空中按 X 抓板。</p><p>山地车按住 W 踩踏，空格压缩避震，在坡唇松开 Pump，空中 X 甩尾。滑板按 W 蹬地，空格蓄力松开 Ollie，空中 X 翻板。对准杆头起跳，落杆后左右微调平衡。</p><p>触屏左侧拖动转向，向上推可踩踏或蹬地。按住右上再松开压车或起跳，空中再按施展技巧。按住右下制动。双击速度读数重回起点。</p></details>
+    <div class="atlas-conditions" data-conditions aria-label="雪山环境"></div>
+    <button class="atlas-guide" type="button" data-open-guide aria-haspopup="dialog" aria-controls="guide-book">操作指南 <kbd>H</kbd></button>
   </aside>
   <div class="map-guide">拖动旋转 · 滚轮或双指缩放 · 点选雪面</div>
 </section>
+<dialog id="guide-book" class="guide-book" aria-labelledby="guide-title">
+  <header class="guide-heading"><h2 id="guide-title">操作指南</h2><button id="guide-close" type="button" aria-label="关闭操作指南">关闭 <kbd>Esc</kbd></button></header>
+  <div class="guide-tabs" role="group" aria-label="选择运动"></div>
+  <div class="guide-sports"></div>
+  <div class="guide-shared"><section><h3>机位与装备</h3><p><kbd>V</kbd> 切换机位　<kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> 或右键拖动环顾</p><p><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 切换装备　<kbd>M</kbd> 山图　<kbd>T</kbd> 换天气</p></section><section><h3>触屏操作</h3><p>左侧拖动转向，上推前压或发力。右侧上方按住蓄力、松开起跳，腾空后再点施展特技。右下按住制动。</p></section></div>
+</dialog>
 <p id="error" role="alert" hidden></p>
 <script src="../vendor/three.min.js"></script>
-<script src="parkland.js?v=5"></script><script src="terrain.js"></script><script src="physics.js"></script><script src="sports.js?v=5"></script><script src="skier.js?v=5"></script><script src="gear-model.js?v=5"></script>
+<script src="parkland.js?v=5"></script><script src="terrain.js?v=6"></script><script src="physics.js"></script><script src="sports.js?v=5"></script><script src="skier.js?v=6"></script><script src="gear-model.js?v=5"></script>
 <script src="../park-scans.js"></script><script src="../alpine-maps.js"></script><script src="../relief.js"></script><script src="forest-atlas.js"></script>
-<script src="atmosphere.js?v=5"></script><script src="snow.js?v=5"></script><script src="ecology.js"></script><script src="snowfall.js"></script><script src="breath.js"></script>
-<script src="ranges.js?v=5"></script><script src="camera.js?v=5"></script><script src="vfx.js"></script><script src="gear-fx.js?v=5"></script><script src="audio.js?v=5"></script><script src="gear-wheel.js"></script>
-<script src="challenges.js?v=5"></script><script src="course-view.js?v=5"></script><script src="map.js"></script><script src="hud.js?v=5"></script><script src="view.js?v=5"></script><script src="presentation.js?v=5"></script><script src="main.js?v=5"></script>
+<script src="atmosphere.js?v=6"></script><script src="snow.js?v=6"></script><script src="ecology.js?v=6"></script><script src="snowfall.js?v=6"></script><script src="breath.js?v=6"></script>
+<script src="ranges.js?v=5"></script><script src="camera.js?v=5"></script><script src="vfx.js?v=6"></script><script src="gear-fx.js?v=6"></script><script src="audio.js?v=5"></script><script src="gear-wheel.js"></script>
+<script src="challenges.js?v=5"></script><script src="course-view.js?v=6"></script><script src="map.js"></script><script src="hud.js?v=6"></script><script src="view.js?v=6"></script><script src="presentation.js?v=5"></script><script src="nav.js?v=6"></script><script src="lodge.js?v=6"></script><script src="main.js?v=6"></script>
 </body></html>

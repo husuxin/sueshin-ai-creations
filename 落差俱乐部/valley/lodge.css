@@ -1,0 +1,164 @@
+.summit-lodge {
+  --snow: #f5f5eb; --ice: #c0e4dc; --line: #e0f0ef66; --slate: #203740;
+  --pad-x: max(4.1vw,env(safe-area-inset-left));
+  position: fixed; inset: 0; color: var(--snow);
+  display: flex; flex-direction: column; justify-content: space-between;
+  background: radial-gradient(ellipse at 0% 0%,#13263875,transparent 53%),
+    linear-gradient(to top,#122630f5,#152e39dc 12%,#192d387e 24%,transparent 42%);
+  pointer-events: none;
+}
+.summit-lodge button,.summit-lodge select,.summit-lodge label { pointer-events: auto; }
+.summit-lodge button { -webkit-tap-highlight-color: transparent; }
+.summit-mast {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  padding: max(5.8vh,env(safe-area-inset-top)) max(var(--pad-x),env(safe-area-inset-right)) 0 var(--pad-x);
+}
+#summit-title { margin: 0; font-weight: 500; text-shadow: 0 2px 20px #1a2a3544; }
+#summit-title i { display: block; font: italic 500 clamp(65px,8.3vw,150px)/.78 Georgia,'Times New Roman',serif; letter-spacing: -.086em; }
+#summit-title span { display: flex; align-items: center; gap: .32em; margin: .62em 0 0 .12em; font: 600 clamp(22px,2.35vw,42px)/1 'Songti SC','STSong','Noto Serif CJK SC',serif; letter-spacing: .09em; }
+#summit-title b { font: italic 1.18em/.55 Georgia,serif; color: var(--ice); }
+.summit-guide-trigger,.summit-actions button,.summit-route { border: 0; }
+.summit-guide-trigger { display: flex; align-items: center; gap: 9px; padding: 10px 14px; background: #172c38a6; color: var(--snow); border: 1px solid #e4f3ef83; border-radius: 3px; font-size: 13px; }
+.summit-guide-trigger:hover { background: #213c48f2; }
+.guide-glyph { width: 17px; height: 17px; text-align: center; border: 1px solid #d3e3e3; border-radius: 50%; font: italic bold 13px/16px Georgia,serif; }
+.summit-guide-trigger kbd,.atlas-guide kbd,.guide-heading kbd {
+  font: 10px/1.45 system-ui,sans-serif; border: 1px solid currentColor; border-radius: 2px; padding: 0 4px; opacity: .8;
+}
+.summit-dock { margin: 0 var(--pad-x) max(4.1vh,env(safe-area-inset-bottom)); }
+.summit-routes { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 4px; }
+.summit-route {
+  --route-ink:#a9cabb; min-width: 0; display: flex; align-items: center; justify-content: space-between;
+  flex-direction: row-reverse; text-align: left; padding: 11px clamp(10px,1.3vw,23px); min-height: 75px;
+  border-top: 1px solid #d0e2dc7d; border-bottom: 1px solid #d0e2dc3d; color: var(--snow);
+  background: #1d343f7a; transition: background .2s,color .2s;
+}
+.summit-route[data-mode=park] { --route-ink:#7db9d6; }
+.summit-route[data-mode=speed] { --route-ink:#e9a082; }
+.summit-route[data-mode=timber] { --route-ink:#d8a16a; }
+.summit-route[data-mode=street] { --route-ink:#dfc17f; }
+.summit-route span { min-width: 0; }
+.summit-route strong,.summit-route small { display: block; white-space: nowrap; }
+.summit-route strong { font: 620 clamp(14px,1.18vw,22px)/1.3 'PingFang SC',system-ui,sans-serif; }
+.summit-route small { margin-top: 6px; color: #d2dfd9; font-size: clamp(10px,.75vw,13px); }
+.summit-route canvas { width: clamp(32px,4vw,80px); height: 37px; margin-left: 5px; flex-shrink: 1; min-width: 0; color: var(--route-ink); }
+.summit-route:hover { background: #45616cbb; }
+.summit-route[aria-pressed=true] { background: #e7eee5; color: #162e33; border-color: #fff9; box-shadow: inset 0 3px var(--route-ink); }
+.summit-route[aria-pressed=true] small { color: #465c5a; }
+.summit-launch { display: flex; align-items: end; justify-content: space-between; gap: 18px; margin-top: clamp(14px,2.8vh,32px); }
+.summit-options,.summit-conditions { display: flex; align-items: end; }
+.summit-choice { display: block; position: relative; color: inherit; }
+.summit-choice >span { display: block; letter-spacing: .08em; font-size: 11px; font-weight: 500; color: #cfdbd8; }
+.summit-choice select { font: inherit; font-size: 14px; font-weight: 550; line-height: 1.6; border: 0; border-bottom: 1px solid var(--line); color: inherit; background: transparent; border-radius: 0; padding: 4px 19px 3px 0; appearance: none; cursor: pointer; width: 100%; }
+.summit-choice option { background: #f2f4eb; color: #193039; }
+.summit-choice:after { content:''; position:absolute; right:4px; bottom:9px; width:5px; height:5px; border:solid currentColor; border-width:0 1px 1px 0; transform:rotate(45deg); pointer-events:none; }
+.summit-options,.summit-conditions { gap: clamp(14px,2.3vw,42px); }
+.summit-options .summit-choice { min-width: clamp(90px,8vw,145px); }
+.day-auto { display: flex; align-items:center; align-self:end; gap:7px; padding:5px 0; white-space:nowrap; color:inherit; font-size:12px; cursor:pointer; }
+.day-auto input { appearance:none; color:inherit; margin:0; width:25px; height:14px; border:1px solid currentColor; border-radius:14px; display:grid; align-items:center; cursor:pointer; }
+.day-auto input:before { content:''; width:8px; height:8px; background:currentColor; border-radius:50%; transform:translateX(2px); }
+.day-auto input:checked { background:#9dd0c7; color:#1c4547; }
+.day-auto input:checked:before { transform:translateX(13px); }
+.summit-actions { display:flex; align-items:center; justify-content:end; gap:16px; }
+.summit-actions button { color:inherit; font:600 14px/1 system-ui,sans-serif; }
+#summit-resume { padding:12px 0; background:transparent; border-bottom:1px solid var(--line); white-space:nowrap; }
+#summit-start { min-width:clamp(135px,13vw,222px); padding:13px 20px; color:var(--slate); background:var(--ice); font-size:18px; display:flex; justify-content:space-between; align-items:center; gap:12px; }
+#summit-start:hover { background:#e6fcf5; }
+#summit-start b { font:22px/.85 system-ui,sans-serif; }
+.summit-lodge :focus-visible,.guide-book :focus-visible,.atlas-conditions :focus-visible { outline:2px solid #eda559; outline-offset:3px; }
+.atlas-conditions { display:flex; flex-wrap:wrap; align-items:end; gap:12px; padding-top:14px; }
+.atlas-conditions .summit-choice { color:#203d34; flex:1; min-width:75px; }
+.atlas-conditions .summit-choice >span { color:#52685b; font-size:10px; }
+.atlas-conditions .summit-choice select { font-size:12px; border-color:#748a7a; }
+.atlas-conditions .day-auto { width:100%; font-size:11px; }
+.atlas-guide { margin-top:10px; border:0; border-bottom:1px solid #879887; padding:4px 0; background:none; color:var(--ink); font-size:12px; }
+.atlas-guide kbd { margin-left:5px; }
+.guide-book {
+  --book-ink:#223941; width:min(920px,94vw); max-height:88dvh; overflow:auto; overscroll-behavior:contain;
+  padding:0; color:var(--book-ink); background:#f2f4ee; border:0; border-top:4px solid #759e99;
+  box-shadow:0 18px 90px #10252c59; border-radius:3px; font-size:13px;
+}
+.guide-book::backdrop { background:#12242cb8; }
+.guide-heading { display:flex; align-items:center; justify-content:space-between; padding:18px 26px 16px; }
+.guide-heading h2 { margin:0; font:600 28px/1.12 'Songti SC','STSong',Georgia,serif; }
+.guide-heading button { border:0; background:transparent; font-size:13px; color:inherit; padding:8px 0 8px 12px; }
+.guide-heading kbd { margin-left:6px; }
+.guide-sports { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1px; background:#becdc4; }
+.guide-sport { margin:0; min-width:0; background:#f2f4ee; padding-bottom:8px; }
+.guide-photo { height:clamp(65px,9vw,105px); background-image:url('shots/disciplines-stage4.jpg'); background-size:300% auto; background-repeat:no-repeat; }
+.guide-sport h3 { font-size:17px; margin:14px 17px 7px; }
+.guide-sport dl { margin:0 17px; }
+.guide-sport dl>div { padding:8px 0; border-top:1px solid #d0d9d0; display:grid; gap:4px; }
+.guide-sport dt,.guide-sport dd { margin:0; }
+.guide-book p { margin:3px 0; line-height:1.65; }
+.guide-book kbd:not(#guide-close kbd) { display:inline-block; border:1px solid #99aaa1; border-bottom-width:2px; border-radius:3px; background:#fbfcf7; padding:1px 4px; margin:0 3px 0 0; min-width:20px; text-align:center; color:#30474a; font:600 11px/1.35 system-ui,sans-serif; }
+.guide-sport dd { font-size:12px; line-height:1.55; color:#3e5558; }
+.guide-shared { display:grid; grid-template-columns:1fr 1fr; gap:20px; border-top:1px solid #becdc4; padding:14px 24px 17px; }
+.guide-shared h3 { margin:0 0 5px; font-size:12px; font-weight:700; }
+.guide-shared p { font-size:12px; margin-bottom:5px; }
+.guide-tabs { display:none; }
+@media(max-width:850px) {
+  .summit-route { padding:9px 10px; min-height:63px; }
+  .summit-route canvas { width:28px; height:28px; }
+  .summit-options,.summit-conditions { gap:12px; }
+  .summit-options .summit-choice { min-width:78px; }
+}
+@media(max-width:700px) {
+  .atlas-conditions { grid-column:2; grid-row:6; gap:6px; padding-top:3px; }
+  .atlas-conditions .summit-choice { min-width:60px; }
+  .atlas-guide { grid-column:2; grid-row:7; justify-self:start; margin:0; }
+  .hud .ride-tools { max-width:calc(100vw - 115px); gap:4px; flex-wrap:wrap; justify-content:end; }
+}
+@media(max-width:620px) {
+  .summit-lodge { --pad-x:max(16px,env(safe-area-inset-left)); background:radial-gradient(ellipse at top left,#18324469,transparent 54%),linear-gradient(to top,#102936 0%,#172c37e3 24%,#20374470 38%,transparent 51%); }
+  .summit-mast { padding-top:max(25px,env(safe-area-inset-top)); }
+  #summit-title i { font-size:clamp(57px,16vw,80px); }
+  #summit-title span { font-size:20px; margin-top:12px; }
+  .summit-guide-trigger { padding:8px 9px; gap:6px; font-size:12px; }
+  .summit-guide-trigger kbd { display:none; }
+  .summit-dock { margin-bottom:max(14px,env(safe-area-inset-bottom)); }
+  .summit-routes { grid-template-columns:repeat(6,minmax(0,1fr)); gap:4px; }
+  .summit-route { grid-column:span 2; min-height:46px; padding:5px 8px; }
+  .summit-route:nth-last-child(-n+2) { grid-column:span 3; }
+  .summit-route:nth-child(-n+3) { flex-direction:row; }
+  .summit-route:nth-child(-n+3) canvas { display:none; }
+  .summit-route strong { font-size:14px; }
+  .summit-route small { margin-top:2px; font-size:10px; }
+  .summit-launch { display:block; margin-top:13px; }
+  .summit-options,.summit-conditions { display:contents; }
+  .summit-launch { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); align-items:end; column-gap:10px; row-gap:10px; }
+  .summit-options .summit-choice { min-width:0; }
+  .summit-choice >span { font-size:10px; }
+  .summit-choice select { font-size:13px; padding-top:3px; }
+  .summit-actions { grid-column:2/4; gap:10px; }
+  #summit-start { min-width:103px; padding:11px 12px; font-size:15px; }
+  #summit-resume { font-size:12px; }
+  .day-auto { padding:8px 0; }
+  .guide-book { max-height:90dvh; }
+  .guide-heading { padding:13px 15px; }
+  .guide-heading h2 { font-size:23px; }
+  .guide-sports,.guide-shared { display:block; }
+  .guide-tabs { display:flex; padding:0 13px; gap:12px; }
+  .guide-tabs button { flex:1; background:transparent; border:0; border-bottom:3px solid transparent; color:#4f6262; padding:8px 0; }
+  .guide-tabs button[aria-pressed=true] { border-color:#547f78; color:#223c3d; font-weight:650; }
+  .guide-sport:not(.chosen) { display:none; }
+  .guide-sport h3 { display:none; }
+  .guide-photo { height:65px; }
+  .guide-sport dl>div { grid-template-columns:minmax(82px,.8fr) 2fr; align-items:center; gap:8px; padding:7px 0; }
+  .guide-shared { padding:10px 16px; }
+  .guide-shared section+section { margin-top:8px; }
+}
+@media(max-height:520px) and (min-width:621px) {
+  .summit-mast { padding-top:13px; }
+  #summit-title i { font-size:54px; }
+  #summit-title span { font-size:17px; }
+  .summit-dock { margin-bottom:max(8px,env(safe-area-inset-bottom)); }
+  .summit-route { min-height:48px; padding-block:4px; }
+  .summit-launch { margin-top:7px; }
+  .summit-actions button { padding-block:7px; }
+  .guide-book { max-height:96dvh; }
+  .guide-heading { padding-block:7px; }
+  .guide-photo { height:42px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .summit-route { transition:none; }
+}

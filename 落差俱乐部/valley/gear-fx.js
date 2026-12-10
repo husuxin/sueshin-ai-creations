@@ -118,7 +118,7 @@
         budget+=Math.min(24,dt*rate*clamp(s.speed*.23,0,1));
         while(budget>=1){emit(s,water);budget--}
       }else budget=0;
-      if(sky){m.uniforms.daylight.value=sky.id==='aurora'?.16:sky.id==='overcast'?.58:.95;m.uniforms.sun.value.copy(sky.sunDirection);}
+      if(sky){m.uniforms.daylight.value=sky.daylight??(sky.id==='aurora'?.16:sky.id==='overcast'?.58:.95);m.uniforms.sun.value.copy(sky.sunDirection);}
       let active=0;
       for(let i=0;i<count;i++){
         if(!life[i])continue;const t=(age[i]+=dt)/life[i];if(t>=1){life[i]=0;continue}

@@ -4,6 +4,65 @@
   'use strict';
   const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
   const tileMeters=8,tilePixels=160,slotsAcross=8,texelMeters=tileMeters/tilePixels;
+  const grooveRange=.18;
+  function smooth(a,b,v){const t=clamp((v-a)/(b-a),0,1);return t*t*(3-2*t)}
+
+  // The relief grid uses the same triangle diagonal as the collision field. It
+  // is used only by the renderer and never writes to the terrain's contact data.
+  function snowpack(terrain,trees){
+    const data=terrain.getMeshData(),n=data.segments+1,step=data.spacing,origin=data.min;
+    const reliefGrid=new Float32Array(n*n),reliefNormals=new Float32Array(n*n*3);
+    for(let iz=0;iz<n;iz++)for(let ix=0;ix<n;ix++){
+      const i=iz*n+ix;
+      if(data.surfaceIds[i]>1)continue;
+      const x=origin+ix*step,z=origin+iz*step,g=data.grooming[i],ny=data.normals[3*i+1];
+      const retained=smooth(.819,.91,ny),wild=1-smooth(.15,.89,g);
+      const wind=x*.43+z*.32+1.9*Math.sin(z*.044-x*.035)+1.6*Math.sin(x*.076+z*.013);
+      const crest=(.5+.5*Math.cos(wind))**3;
+      const envelope=.50+.50*Math.sin(z*.062-x*.023)**2;
+      const windSlab=(.015+.24*wild)*envelope*crest;
+      const bank=.31*(1-smooth(.05,.39,Math.abs(g-.42)))*(.76+.24*Math.cos(z*.23+x*.027));
+      reliefGrid[i]=(windSlab+bank)*retained;
+    }
+    // Accumulate snow around the actual tree stems. The leeward side of each
+    // collar extends farther than its upwind rim. Adjacent collars can merge.
+    for(const stem of trees){
+      if(terrain.getSurfaceType(stem.x,stem.z)!=='powder')continue;
+      const radius=3.0+.16*stem.h,height=.25+.025*stem.h;
+      const x0=Math.max(0,Math.floor((stem.x-radius-origin)/step)),x1=Math.min(n-1,Math.ceil((stem.x+radius-origin)/step));
+      const z0=Math.max(0,Math.floor((stem.z-radius-origin)/step)),z1=Math.min(n-1,Math.ceil((stem.z+radius-origin)/step));
+      for(let iz=z0;iz<=z1;iz++)for(let ix=x0;ix<=x1;ix++){
+        const i=iz*n+ix;if(data.surfaceIds[i]!==1)continue;
+        const dx=origin+ix*step-stem.x-.45,dz=origin+iz*step-stem.z-.24;
+        const l=(.84*dx+.54*dz)/radius,w=(.84*dz-.54*dx)/(radius*.80);
+        const cap=Math.max(0,1-l*l-w*w);
+        reliefGrid[i]+=height*cap*cap;
+      }
+    }
+    for(let iz=0;iz<n;iz++)for(let ix=0;ix<n;ix++){
+      const i=iz*n+ix,k=i*3,x0=Math.max(0,ix-1),x1=Math.min(n-1,ix+1),z0=Math.max(0,iz-1),z1=Math.min(n-1,iz+1);
+      const gx=(reliefGrid[iz*n+x1]-reliefGrid[iz*n+x0])/((x1-x0)*step);
+      const gz=(reliefGrid[z1*n+ix]-reliefGrid[z0*n+ix])/((z1-z0)*step);
+      const y=data.normals[k+1],nx=data.normals[k]-gx*y,nz=data.normals[k+2]-gz*y,inv=1/Math.hypot(nx,y,nz);
+      reliefNormals[k]=nx*inv;reliefNormals[k+1]=y*inv;reliefNormals[k+2]=nz*inv;
+    }
+    function relief(x,z){
+      const gx=clamp((x-origin)/step,0,n-1),gz=clamp((z-origin)/step,0,n-1);
+      const ix=Math.min(Math.floor(gx),n-2),iz=Math.min(Math.floor(gz),n-2),a=gx-ix,b=gz-iz,i=iz*n+ix;
+      return reliefGrid[i]*(1-Math.max(a,b))+reliefGrid[i+(a>=b?1:n)]*Math.abs(a-b)+reliefGrid[i+n+1]*Math.min(a,b);
+    }
+    let sink=0;
+    function sinkDepth(s){
+      return s.gear==='ski'&&s.grounded&&s.surface==='powder'?
+        (.065+.033*(1-smooth(4,21,s.speed))+.033*clamp(s.compression||0,0,1))*smooth(.819,.858,s.normal?.y??1):0;
+    }
+    function visualOffset(s,dt){
+      const target=sinkDepth(s);
+      sink+=(target-sink)*(-Math.expm1(-Math.max(0,dt)*(target>sink?9:14)));
+      return -sink;
+    }
+    return {reliefGrid,reliefNormals,relief,sinkDepth,visualOffset,resetSink(){sink=0}};
+  }
 
   function texture(T,data,w,h,format,filter){
     const tex=new T.DataTexture(data,w,h,format,T.UnsignedByteType);
@@ -98,9 +157,9 @@
           const rx=x-t*dx,rz=z-t*dz,r=Math.sqrt(rx*rx+rz*rz)/radius;
           if(r>=1)continue;
           const floor=Math.max(0,1-r*r*2.85),wall=Math.max(0,1-Math.abs(r-.74)*4.3);
-          const shape=(-floor*floor+.43*wall*wall)*depth;
+          const shape=(-floor*floor+.47*wall*wall)*depth;
           const offset=((iz-tz*tilePixels)*tilePixels+ix-tx*tilePixels)*channels;
-          const old=data[offset]-128,value=Math.round(127*shape/.09);
+          const old=data[offset]-128,value=Math.round(127*shape/grooveRange);
           if(value<0)data[offset]=Math.max(1,128+Math.min(old,value));
           else if(old>=0)data[offset]=Math.min(254,128+Math.max(old,value));
           const compression=press*(Math.max(0,1-r*r)+wall*.13);
@@ -137,19 +196,19 @@
         oldCellX=cx;oldCellZ=cz;
       }
       const kind=s.surface||terrain.getSurfaceType(p.x,p.z);
-      if((s.gear&&s.gear!=='ski')||!s.grounded||(kind!=='groomed'&&kind!=='powder')){last=null;flush();return}
+      if((s.gear&&s.gear!=='ski')||!s.grounded||(kind!=='groomed'&&kind!=='powder')||s.normal?.y<.819){last=null;flush();return}
       const heading=s.heading,lean=s.lean||0,skid=clamp(s.speedCheck||0,0,1);
       const current={x:p.x,z:p.z,h:heading,land:s.landingCount};
       if(last&&last.land===current.land){
         const distance=Math.hypot(p.x-last.x,p.z-last.z);
         if(distance<.085){flush();return}
         if(distance<7){
-          const powder=kind==='powder',centerDepth=powder?.052:.032;
+          const powder=kind==='powder',centerDepth=powder?.13:.032;
           for(const side of [-1,1]){
             const load=clamp(.73-side*Math.sin(lean)*1.10,.02,1);
             const engaged=clamp((load-.11)/.28,0,1);
             if(engaged===0)continue;
-            const width=(.077+.037*load+(powder?.024:0)+skid*.22)*(1-.15*Math.abs(Math.sin(lean)));
+            const width=(.077+.037*load+(powder?.11:0)+skid*.22)*(1-.15*Math.abs(Math.sin(lean)));
             const oldX=last.x+side*.14*Math.cos(last.h),oldZ=last.z+side*.14*Math.sin(last.h);
             const x=p.x+side*.14*Math.cos(heading),z=p.z+side*.14*Math.sin(heading);
             stroke(oldX,oldZ,x,z,width,load*engaged,centerDepth*(.38+.79*load)*engaged);
@@ -240,6 +299,7 @@
   `;
   function create(T,terrain,scene,renderer){
     const tracks=makeHistory(T,terrain,renderer),noise=weathering(T);
+    const pack=snowpack(terrain,globalThis.ValleyEcology?.placements(terrain)||[]);
     const grey=texture(T,new Uint8Array([28,28,28,255]),1,1,T.RGBAFormat,T.LinearFilter);
     const flat=texture(T,new Uint8Array([128,128,255,255]),1,1,T.RGBAFormat,T.LinearFilter);
     const uniforms={
@@ -264,7 +324,7 @@
       const a=guide[i];return 'x+='+ (b.x-a.x).toFixed(1)+'*smoothstep('+(-a.z).toFixed(1)+','+(-b.z).toFixed(1)+',-z);';
     }).join('')+'return x;}\n';
     material.name='风蚀积雪与层理岩壁';
-    material.customProgramCacheKey=()=>'valley-folded-rock-and-yard-3';
+    material.customProgramCacheKey=()=>'valley-wind-slab-and-ice-6';
     material.onBeforeCompile=shader=>{
       Object.assign(shader.uniforms,uniforms);
       shader.vertexShader='attribute vec4 surfaceMix;attribute float grooming;varying vec3 snowWorld,snowWorldNormal;varying vec4 snowSurface;varying float snowGroom;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -280,8 +340,8 @@
         rock*=1.-max(dirt,concrete);
         float cover=clamp(1.-rock-dirt-concrete,0.,1.);
         float close=1.-smoothstep(35.,130.,dist);
-        vec3 albedo=mix(vec3(.78,.826,.864),vec3(.88,.90,.907),macro);
-        albedo*=.965+.035*snowGroom;
+        vec3 albedo=mix(vec3(.884,.944,.977),vec3(.959,.981,.998),macro);
+        albedo*=.987+.013*snowGroom;
         vec3 weights=layerWeights(wn),cliffGradient=vec3(0.);
         float dampPaving=0.;
         if(rock>.002){
@@ -371,13 +431,38 @@
             vec2 origin=(floor(page.rg*255.+.5)*160.+.5)/1280.;
             vec2 uv=origin+clamp(fract(cell)*160.-.5,0.,159.)/1280.;
             vec2 track=texture2D(trackHeight,uv).rg;
+            vec2 xy=1./vec2(1280.);vec2 last=origin+159.*xy;
+            // Intersect the first snow surface, starting above the rolled
+            // shoulder. Fixed-point displacement can jump between both walls
+            // when a shallow view ray crosses a narrow powder trench.
+            vec3 sight=normalize(cameraPosition-pos);
+            vec2 projected=sight.xz/max(.36,dot(wn,sight))/(1280.*.05),baseUV=uv;
+            const float top=.076,layerDepth=.038;
+            vec2 topUV=clamp(baseUV+projected*top,origin,last);
+            vec2 first=texture2D(trackHeight,topUV).rg;
+            if(max(first.g,track.g)>.002){
+              float prior=top-((first.r*255.-128.)/127.)*.18;
+              for(int layer=1;layer<=6;layer++){
+                float ray=top-float(layer)*layerDepth;
+                vec2 sampleUV=clamp(baseUV+projected*ray,origin,last);
+                vec2 sampleRG=texture2D(trackHeight,sampleUV).rg;
+                float error=ray-((sampleRG.r*255.-128.)/127.)*.18;
+                if(error<=0.){
+                  float level=ray+layerDepth*(-error)/max(.0001,prior-error);
+                  uv=clamp(baseUV+projected*level,origin,last);
+                  track=texture2D(trackHeight,uv).rg;
+                  break;
+                }
+                prior=error;
+              }
+            }
             polished=track.g;trough=(track.r*255.-128.)/127.;
             if(polished>.003){
-              vec2 xy=1./vec2(1280.);vec2 last=origin+159.*xy;
               traceGradient=vec2(stamp(min(uv+vec2(xy.x,0.),last)).r-stamp(max(uv-vec2(xy.x,0.),origin)).r,
-                                 stamp(min(uv+vec2(0.,xy.y),last)).r-stamp(max(uv-vec2(0.,xy.y),origin)).r)*1.807;
+                                 stamp(min(uv+vec2(0.,xy.y),last)).r-stamp(max(uv-vec2(0.,xy.y),origin)).r)*3.614;
               albedo*=mix(vec3(1.),vec3(.82,.875,.92),polished*cover);
-              albedo*=1.+min(0.,trough)*.15;
+              albedo*=vec3(1.)-vec3(.25,.17,.095)*max(0.,-trough);
+              albedo=mix(albedo,vec3(1.,.999,.995),smoothstep(.015,.36,trough)*.85);
             }
           }
         }
@@ -386,6 +471,18 @@
         roughnessFactor=mix(mix(.84,.91,rock),mix(.84,.32,dampPaving),concrete)-polished*.28;
       `).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
         vec3 grad=vec3(traceGradient.x,0.,traceGradient.y)+cliffGradient*rock;
+        if(cover>.005){
+          // Broken 3–7 m wind ribs cross the 8–12 m drift geometry. Filter
+          // by pixel footprint instead of switching the normal off at 130 m.
+          vec2 lee=vec2(.86,.51),along=vec2(-lee.y,lee.x);
+          float longitudinal=dot(pos.xz,along),crossSlope=dot(pos.xz,lee);
+          float waves=crossSlope*1.13+.91*sin(longitudinal*.20)+.65*sin(pos.z*.071)+3.8*macro;
+          float shortWaves=crossSlope*1.97+.66*sin(longitudinal*.24+waves*.32)+5.2*macro;
+          float fin=.5+.5*cos(waves),windPocket=smoothstep(.14,.78,macro);
+          vec2 slabs=-lee*(sin(waves)*fin*fin*.245*band(waves)
+            +sin(shortWaves)*.083*band(shortWaves))*(.46+.62*windPocket);
+          grad.xz+=slabs*mix(1.,.29,snowGroom)*cover*(1.-.78*polished);
+        }
         if(close>.001&&cover>.005){
           // Two wind scales cross obliquely. The highest frequencies fade with their pixel footprint.
           vec2 lead=vec2(.87,.493),crossWind=vec2(-.49,.872);
@@ -408,6 +505,25 @@
         }
         normal=normalize(normal-mat3(viewMatrix)*(grad-wn*dot(grad,wn)));
       `).replace('#include <opaque_fragment>',`
+        if(cover>.003){
+          vec3 N=normalize(inverseTransformDirection(normal,viewMatrix));
+          vec3 V=normalize(cameraPosition-pos);
+          float nl=dot(N,crystalSun),nv=clamp(dot(N,V),0.,1.);
+          float limb=1.-smoothstep(.06,.76,abs(nl));
+          float backlight=pow(clamp(dot(-V,crystalSun),0.,1.),2.);
+          float exposed=clamp(max(0.,nl)*2.,0.,1.);
+          float daylight=clamp(crystalStrength,0.,1.35);
+          float skyEnergy=clamp(dot(reflectedLight.indirectDiffuse,vec3(.21,.72,.07))*2.7,0.,1.);
+          // Short-wavelength transmission is strongest through the terminal
+          // slope and the thin upwind lip. The ice crust reflects the sky at grazing angles.
+          vec3 glacial=vec3(.025,.178,.268)*daylight*(.16+.90*limb+.30*(1.-exposed))*
+            (.58+.85*backlight)*(.61+.39*skyEnergy);
+          float fresnel=.022+.78*pow(1.-nv,4.);
+          vec3 skyReturn=vec3(.32,.58,.82)*(.38*daylight+.60*skyEnergy);
+          float shoulder=smoothstep(.02,.32,trough),powder=snowSurface.y;
+          outgoingLight+=(glacial+skyReturn*fresnel*(.44+.54*snowGroom+.26*polished)
+            +shoulder*vec3(.27,.37,.46)*(.30+.75*daylight)*powder)*cover;
+        }
         if(dampPaving>.015){
           float grazing=1.-clamp(dot(wn,normalize(cameraPosition-pos)),0.,1.);
           outgoingLight+=wetHorizon*dampPaving*(.013+.26*grazing*grazing*grazing);
@@ -434,7 +550,7 @@
       if(info.sunColor)uniforms.crystalColour.value.copy(info.sunColor);
       uniforms.crystalStrength.value=Math.min(1.5,Math.max(0,(info.sunStrength??2)/2));
     }
-    return {material,update:tracks.update,reset:tracks.reset,setAtmosphere};
+    return {...pack,material,update:tracks.update,reset(){tracks.reset();pack.resetSink()},setAtmosphere};
   }
-  globalThis.ValleySnow={create};
+  globalThis.ValleySnow={create,snowpack};
 })();

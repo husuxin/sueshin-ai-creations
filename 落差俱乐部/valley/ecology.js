@@ -6,7 +6,9 @@
   function randomSequence(seed){
     return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
   }
+  const placementCache=new WeakMap();
   function placements(terrain){
+    if(placementCache.has(terrain))return placementCache.get(terrain);
     const rand=randomSequence(814724), list=[],buckets=new Map(),normal={};
     const data=terrain.getMeshData(),row=data.segments+1;
     const key=(a,b)=>a+','+b;
@@ -46,6 +48,7 @@
       const x=terrain.park.trailX(z);grove(x-23,z,25,48);grove(x+25,z-17,31,57);
     }
     for(let i=0;i<175;i++)grove((rand()-.5)*1790,rand()*1830-965,32+rand()*112,31+rand()*78);
+    placementCache.set(terrain,list);
     return list;
   }
   function boughGeometry(T,type){
@@ -284,7 +287,7 @@
     part(new T.BoxGeometry(),[.25,-.30,0],[.48,.18,.42],'#6f7f7c');part(new T.BoxGeometry(),[.11,-.10,0],[.25,.16,.58],'#2d3a3e');
     const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('color',new T.Float32BufferAttribute(color,3));g.setIndex(idx);return g;
   }
-  function parkDye(T,terrain,scene,atmosphere){
+  function parkDye(T,terrain,scene,atmosphere,relief){
     const size=128,canvas=document.createElement('canvas');canvas.width=size;canvas.height=size;
     const ctx=canvas.getContext('2d'),pixels=ctx.createImageData(size,size),bytes=pixels.data,rand=randomSequence(49176);
     for(let j=0;j<size;j++)for(let i=0;i<size;i++){
@@ -297,7 +300,7 @@
     const parts=[],up=new T.Vector3(),side=new T.Vector3(),dir=new T.Vector3(),m=new T.Matrix4(),sc=new T.Vector3(),a=new T.Vector3(),b=new T.Vector3();
     function point(lip,out,across,along){
       const c=Math.cos(lip.heading),s=Math.sin(lip.heading),x=lip.x+s*along+c*across,z=lip.z-c*along+s*across;
-      return out.set(x,terrain.getHeight(x,z)+.012,z);
+      return out.set(x,terrain.getHeight(x,z)+relief(x,z)+.012,z);
     }
     function stroke(lip,x0,d0,x1,d1,width){
       const steps=Math.ceil(Math.hypot(x1-x0,d1-d0)/.60);point(lip,a,x0,d0);
@@ -306,7 +309,7 @@
         dir.subVectors(b,a);const len=dir.length();dir.normalize();
         const x=(a.x+b.x)*.5,z=(a.z+b.z)*.5;
         terrain.getNormal(x,z,up);dir.addScaledVector(up,-dir.dot(up)).normalize();side.crossVectors(up,dir).normalize();
-        m.makeBasis(side,up,dir).scale(sc.set(width,1,len+.025));m.setPosition(x,terrain.getHeight(x,z)+.012,z);
+        m.makeBasis(side,up,dir).scale(sc.set(width,1,len+.025));m.setPosition(x,terrain.getHeight(x,z)+relief(x,z)+.012,z);
         parts.push(m.clone());a.copy(b);
       }
     }
@@ -322,10 +325,10 @@
     const mesh=new T.InstancedMesh(g,mat,parts.length);mesh.name='Blue-dyed lip and landing edges';mesh.receiveShadow=true;mesh.renderOrder=2;parts.forEach((part,i)=>mesh.setMatrixAt(i,part));scene.add(mesh);
     return parts.length;
   }
-  function create(T,terrain,scene,atmosphere){
-    const stand=treeStand(T,terrain,scene,atmosphere),gondolas=lift(T,terrain,scene,atmosphere),paint=parkDye(T,terrain,scene,atmosphere);
+  function create(T,terrain,scene,atmosphere,relief=()=>0){
+    const stand=treeStand(T,terrain,scene,atmosphere),gondolas=lift(T,terrain,scene,atmosphere),paint=parkDye(T,terrain,scene,atmosphere,relief);
     const stats=stand.stats;stats.cabins=gondolas.count;stats.towers=gondolas.towerCount;stats.paintStamps=paint;
     return {stats,update(state,dt){stand.update(state.position);gondolas.update(dt)}};
   }
-  globalThis.ValleyEcology={create};
+  globalThis.ValleyEcology={create,placements};
 })();

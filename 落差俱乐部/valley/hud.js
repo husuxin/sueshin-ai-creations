@@ -14,7 +14,7 @@
     }
     byId('speed-lines').style.setProperty('--streaks','url('+canvas.toDataURL()+')');
   }
-  function create(actions){
+  function create(actions,navigation){
     const nodes=Object.fromEntries(['hud','trail-name','slope-angle','camera-name','sound-name','speed','speed-fill','run-clock','drop-read','points-read','air-detail','ride-notice','speed-lines'].map(id=>[id,byId(id)]));
     let from=0,elapsed=0,idle=0,cameraToast='',toastLeft=0,oldStrength=-1,selectedRoute='',lastZone='';
     const gauge=byId('rail-gauge');
@@ -36,8 +36,9 @@
     function wake(){idle=0;nodes.hud.classList.remove('tools-hidden')}
     function cameraLabel(c){write('camera-name',c.name);cameraToast=c.name;toastLeft=1.55;wake()}
     function sound(enabled,unlocked){write('sound-name',enabled?(unlocked?'声音开':'开启声音'):'已静音');byId('sound-control').setAttribute('aria-pressed',String(enabled&&unlocked))}
-    function reset(s){from=s.position.y;elapsed=1;toastLeft=0;lastZone='';resultStrip(null);wake()}
+    function reset(s){from=s.position.y;elapsed=1;toastLeft=0;lastZone='';resultStrip(null);navigation.reset();wake()}
     function update(s,info,cam,dt){
+      const tip=navigation.update(s,info,dt);
       resultStrip(s.finishResult||null);
       if(s.speed>1.5)idle+=dt;else idle=0;
       const hide=idle>3;nodes.hud.classList.toggle('tools-hidden',hide);
@@ -73,7 +74,7 @@
         if(zone==='town'&&s.gear!=='skate'){cameraToast='街区到了 · 3 换滑板';toastLeft=3.1}
         if(zone==='woods'&&s.gear==='ski'){cameraToast='进入林道 · 2 换山地车';toastLeft=3.1}
       }
-      const note=toastLeft>0?cameraToast:info.notice;nodes['ride-notice'].classList.toggle('shown',!!note);write('ride-notice',note||'');
+      const note=toastLeft>0?cameraToast:info.notice||(!s.finishResult&&tip);nodes['ride-notice'].classList.toggle('shown',!!note);write('ride-notice',note||'');
     }
     function rideButton(action){return e=>{action();if(e.detail)byId('slope').focus({preventScroll:true})}}
     byId('camera-control').onclick=rideButton(actions.camera);byId('map-control').onclick=actions.map;byId('sound-control').onclick=rideButton(actions.sound);
