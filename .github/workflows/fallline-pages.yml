@@ -1,0 +1,52 @@
+name: Publish Fallline Club
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '落差俱乐部/**'
+      - '.github/workflows/fallline-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: 落差俱乐部
+          persist-credentials: false
+      - name: Prepare the game
+        run: |
+          mkdir -p _site/fallline
+          cp -R "落差俱乐部/." _site/fallline/
+          cat > _site/index.html <<'HTML'
+          <!doctype html><html lang="zh-CN"><meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <meta http-equiv="refresh" content="0;url=./fallline/">
+          <title>Sueshin 落差俱乐部</title><a href="./fallline/">进入落差俱乐部</a></html>
+          HTML
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}fallline/
+    steps:
+      - name: Deploy the game
+        id: deployment
+        uses: actions/deploy-pages@v4
