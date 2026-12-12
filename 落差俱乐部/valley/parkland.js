@@ -213,11 +213,14 @@
       [-37,-909,18,10,12],[-12,-913,17,10,14],[12,-917,16,10,13],
       [63,-916,21,10,11],[86,-910,14,10,14]
     ].map(([x,z,w,d,h])=>({x,z,w,d,h,base:terrain.getHeight(x,z)}));
+    const chalet={x:-35.7,z:2754.4,w:12.2,d:10.4,h:9.45,base:terrain.getHeight(-35.7,2754.4)-.51};
+    const alpine=[{...chalet,w:chalet.w*.87,d:chalet.d*.87}];
     const buildings=blocks.concat(townLots);
     function obstacles(s,from){
-      if(s.position.z> -682||s.position.z< -932)return;
+      const summit=Math.abs(s.position.z-chalet.z)<7;
+      if(!summit&&(s.position.z> -682||s.position.z< -932))return;
       const p=s.position,v=s.velocity,pad=.45;
-      for(const b of buildings){
+      for(const b of summit?alpine:buildings){
         const dx=p.x-b.x,dz=p.z-b.z,wx=b.w/2+pad,wz=b.d/2+pad;
         if(Math.abs(dx)>=wx||Math.abs(dz)>=wz||p.y>(b.base??floor(p.z))+b.h+2.2)continue;
         if(Math.abs(from.x-b.x)>=wx||wx-Math.abs(dx)<wz-Math.abs(dz)){
@@ -226,7 +229,7 @@
         if(s.grounded)p.y=rideHeight(p.x,p.z);
       }
     }
-    return {townLots,bikeSpawn,skateSpawn,forestSpawn,forestGuide,forestX,trailX,guide,bowl,secondBowl,rails,snowRails,jumps,bridge,halfpipe:terrain.halfpipe,stairs,rideHeight,rideNormal,
+    return {townLots,chalet,bikeSpawn,skateSpawn,forestSpawn,forestGuide,forestX,trailX,guide,bowl,secondBowl,rails,snowRails,jumps,bridge,halfpipe:terrain.halfpipe,stairs,rideHeight,rideNormal,
       resolveObstacle:obstacles,clearTrees,isFord:(x,z)=>Math.abs(z+372+(x+12)*.28)<3.0&&Math.abs(x+12)<18};
   }
   function create(T,terrain,scene,atmosphere){
@@ -403,18 +406,22 @@
       place(crownGeo,leaves,['#677047','#6a6a42','#4c643e','#6e624b'][i%4],x,ground(x,z)+s*.30,z,s*1.5,s*.76,s,0,6*random());
     }
     const gableVertices=[],gableColors=[];
+    const mill=ValleyArchitecture.factory(T,atmosphere);
+    const siding=ValleyArchitecture.surface(T,atmosphere,'weathered_plank_siding',3.7);
+    const masonry=ValleyArchitecture.surface(T,atmosphere,'concrete_wall_004',3.65);
+    const tiles=ValleyArchitecture.surface(T,atmosphere,'grey_roof_tiles',3.25);
     for(const b of blocks){
       // The eastern loading yards occupy the old block footprints.
       if(b.x===30||b.z===-810)continue;
-      const {x,z,w,d,h,style}=b,y=floor(z),wall=style===1?wood:stone,
+      const {x,z,w,d,h,style}=b,y=floor(z),wall=style===1?siding:masonry,
         c=['#bdb6a1','#ad8861','#996c54'][style],frame=style===2?'#495851':'#4a4d46';
       box(stone,'#858780',x,y+.42,z,w+.32,1.1,d+.32);
-      box(wall,c,x,y+h*.5,z,w,h,d);
+      box(wall,style===1?'#f8ead6':'#fff5e5',x,y+h*.5,z,w,h,d);
       const slope=.26;
       // A shallow folded steel roof, with bargeboards, gutters and ridge seam.
       const rise=w*.5*Math.tan(slope),sheet=w*.5/Math.cos(slope)+.68;
       for(const side of [-1,1]){
-        box(metal,style===2?'#735b4d':'#656f68',x+side*w*.25,y+h+rise*.5,z,sheet,.25,d+1.5,0,0,-side*slope);
+        box(tiles,style===2?'#e7cfc0':'#d4e4e5',x+side*w*.25,y+h+rise*.5,z,sheet,.25,d+1.5,0,0,-side*slope);
         rod(P(x+side*(w*.5+.48),y+h-.04,z-d*.5-.7),P(x+side*(w*.5+.48),y+h-.04,z+d*.5+.7),.11,metal,'#424e48');
         for(let zz=-d*.5;zz<d*.5+.1;zz+=2.3)rod(P(x,y+h+rise+.13,z+zz),P(x+side*(w*.5+.54),y+h-.03,z+zz),.048,metal,'#84908a');
       }
@@ -435,12 +442,15 @@
       }
       // Inner-facing shopfront, canopy and clerestory glazing.
       const side=x<0?1:-1,fx=x+side*(w*.5+.08);
-      for(let i=0;i<4;i++){
+      const heritage=x===-31||x===-39||x===-40||x===121;
+      if(heritage)mill(b,y,place);
+      else for(let i=0;i<4;i++){
         const pz=z-d*.36+i*d*.24;
         box(metal,frame,fx,y+h*.67,pz,.16,1.7,d*.16);
         box(glass,'#5a726c',fx+side*.10,y+h*.67,pz,.075,1.48,d*.15);
         box(metal,frame,fx+side*.14,y+h*.67,pz,.12,1.6,.075);
       }
+      if(z===-849)continue;
       box(metal,'#575f56',fx+side*.04,y+1.41,z,.14,2.8,5.8);
       for(let i=0;i<9;i++)box(metal,'#7d8070',fx+side*.13,y+.2+i*.28,z,.08,.06,5.65);
       box(metal,frame,fx+side*.9,y+3.17,z,1.9,.16,7.35,0,0,side*.065);

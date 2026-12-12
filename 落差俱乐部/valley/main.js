@@ -507,7 +507,8 @@
     drop={...drop,gear:state.gear};previewGear(firstGear);fittingRider.grounded=true;
     if(atHome){lodge.show(mode,firstGear,false);showHUD(false)}else{lodge.hide();showHUD(true);initialDrop=false}
     const launch=document.getElementById('summit-start');launch.disabled=true;launch.querySelector('span').textContent='准备雪场';
-    await view.ready;view.draw(preview,0,0,true);sports.prime();audio.prime();await view.warm();
+    await Promise.all([view.ready, RidgeAlpineMaps.ready, ValleyForestAtlas.ready, ValleyHorse.ready, ValleyAssets.ready()]);
+    view.draw(preview,0,0,true);sports.prime();audio.prime();await view.warm();
     launch.disabled=false;launch.querySelector('span').textContent='出发';ready=true;
     if(atHome&&query.get('adventure')==='1')field.open();
     else if(atHome&&query.get('tour')==='1')tour.open();

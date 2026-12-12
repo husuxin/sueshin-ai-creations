@@ -78,4 +78,6 @@ if __name__ == "__main__":
 打开「公园地图」选项目，点「进入线路」。P 或 Esc 暂停。
 """)
         archive.write(ROOT / "参考与借鉴.md", "参考与借鉴.md")
+        for credits in sorted((ROOT / "valley/assets").glob("*/CREDITS.md")):
+            archive.write(credits, credits.relative_to(ROOT))
     print(target, target.stat().st_size, "bytes")

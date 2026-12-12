@@ -58,6 +58,8 @@
     const rings=new T.InstancedMesh(new T.RingGeometry(.944,1,64),new T.MeshBasicMaterial({side:T.DoubleSide,toneMapped:false}),10);
     const ticks=new T.InstancedMesh(new T.RingGeometry(.862,.974,6,1,-.08,.16),new T.MeshBasicMaterial({side:T.DoubleSide,toneMapped:false}),40);
     for(const obj of [flags,strips,rings,ticks]){
+      // Compile with the same instance attributes used by markers during a race.
+      obj.setColorAt(0,new T.Color(0xffffff));
       obj.visible=false;obj.frustumCulled=false;obj.count=0;obj.name='巡回赛 · 赛标';scene.add(obj);
     }
     const temp=new T.Object3D(),color=new T.Color(),p=new T.Vector3(),other={};

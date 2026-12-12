@@ -349,16 +349,27 @@
           vec3 kitReflectionRay=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
           float grazing=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.);
           outgoingLight+=kitSky*(.045+.32*grazing)*vKitFinish.y*smoothstep(-.15,.27,kitReflectionRay.y);
+          if(vKitFinish.y>.83&&vKitFinish.y<.86){
+            vec3 r=kitReflectionRay;
+            float ridge=.10+.09*sin(r.x*12.+r.z*5.)+.043*sin(r.x*30.-r.z*13.)+.019*sin(r.x*108.);
+            vec3 rim=mix(vec3(.033,.045,.052),kitSky*.60,smoothstep(ridge-.01,ridge+.012,r.y));
+            rim+=vec3(.25,.29,.28)*smoothstep(.03,.32,-r.y);
+            outgoingLight+=rim*(.16+.74*kitDay)*(.30+.64*grazing);
+          }
           if(vKitFinish.y>.90){
             // A curved dielectric/metal film catches an alpine horizon. The
             // reflection is evaluated in world space so it slides as you turn.
             vec3 r=kitReflectionRay;
             float a=r.x*.8+r.z*.58;
-            float peaks=.065+.091*sin(a*8.)+.037*sin(a*27.)+.018*cos(a*73.);
+            float peaks=.065+.091*sin(a*8.)+.037*sin(a*27.)+.018*cos(a*73.)+.009*sin(a*186.);
+            float distortion=.013*sin(a*22.+r.y*11.)+.004*sin(a*79.+r.y*44.);
             float mountain=smoothstep(peaks-.024,peaks+.006,r.y);
             float snow=1.-smoothstep(-.18,-.055,r.y+.044*sin(a*19.));
-            vec3 mirror=mix(vec3(.011,.049,.132),vec3(.21,.63,1.)*(1.-.78*smoothstep(.08,.61,r.y)),mountain);
-            mirror+=vec3(.18,.36,.64)*snow;
+            vec3 mirror=mix(vec3(.022,.051,.092),vec3(.32,.61,.82)*(1.-.87*smoothstep(.08,.64,r.y)),mountain);
+            mirror+=vec3(.32,.49,.60)*(1.-mountain)*smoothstep(peaks-.114,peaks+.009,r.y+distortion)
+              *smoothstep(.31,.73,.55+.36*cos(a*103.+r.y*63.)-.28*sin(a*194.-r.y*83.));
+            mirror+=vec3(.34,.44,.50)*snow*(.57+.43*smoothstep(-.66,-.31,r.y+distortion));
+            mirror*=.92+.075*sin(11.*r.y+4.*a);
             mirror+=.47*exp(-abs(r.y-.16)*10.)*mountain;
             float skyGain=.14+dot(kitSky,vec3(.34,.57,.34));
             outgoingLight+=skyGain*mirror*mix(diffuseColor.rgb,vec3(.85,.92,.98),grazing*.72);
@@ -414,6 +425,10 @@
           case 'sleeve': if(oi===3){rect=weave;kind='tube';rough=.60}break;
           case 'shell': rough=oi===1?.93:oi===3?.48:.74;metalness=oi===3?.24:.06;if(oi===1){rect=knit;kind='helmet'}break;
           case 'lens': hide=oi===1;rough=.11;metalness=.94;break;
+          case 'snood': rect=weave;kind='snood';shade=[0x344643,0x605947,0x403650,0x292e32,0xc9bc9e][oi];rough=.94;break;
+          case 'streetFrame': hide=oi!==1;break;
+          case 'streetOptic': hide=oi!==1;rough=.14;metalness=.84;shade=0x61482e;break;
+          case 'sportOptic': rough=.14;metalness=.84;shade=[0x425252,0x604834,0x563755,0x3c484a,0x7b5942][oi];break;
           case 'glasses': hide=oi===1;break;
           case 'winterStrap': hide=oi===1;shade=k.cuff;break;
           case 'helmVent': hide=oi===1;shade=0x283131;break;
@@ -476,6 +491,7 @@
           if(kind==='snowboard'){u=clamp((role==='snowBase'?-x:x)/.323+.5);v=clamp((z+.805)/1.61)}
           if(kind==='deck'){u=clamp((role==='deck'?-x:x)/.216+.5);v=clamp((z+.42)/.84)}
           if(kind==='ski'){u=clamp(x/.13+.5);v=clamp((z+.92)/1.695)}
+          if(kind==='snood'){u=clamp(.5+x*4);v=clamp((-y-.018)*5.85)}
           if(kind==='helmet'){u=clamp(x/.24+.5);v=clamp((.17-y)/.23)}
           if(kind==='tube'){u=clamp(x/.16+.5);v=clamp(y/.30)}
           if(kind==='frame'){u=clamp(.5+x*.55+z*.63);v=clamp((y+.04)*.95)}
@@ -485,7 +501,7 @@
           }
           const w=kind==='jacket'?rect[2]/2:rect[2];
           uv.setXY(i,(rect[0]+3+u*(w-6))/W,1-(rect[1]+3+v*(rect[3]-6))/H);
-          const finish=kind==='skin'?-2:kind==='bay'?-4:rect===fibres?-3:kind==='jacket'?w/W:isCloth&&role!=='armBand'?-1:0;
+          const finish=kind==='snood'?-1:kind==='skin'?-2:kind==='bay'?-4:rect===fibres?-3:kind==='jacket'?w/W:isCloth&&role!=='armBand'?-1:0;
           pbr.setXYZW(i,rough,metalness,emission,finish);
         }
       }

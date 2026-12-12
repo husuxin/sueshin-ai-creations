@@ -80,10 +80,11 @@
     const park=ValleyParkland.create(T,terrain,scene,atmosphere),gearFX=ValleyGearFX.create(T,effects);
     const ecology=ValleyEcology.create(T,terrain,scene,atmosphere,snow.relief);
     const festival=ValleyFestivalView.create(T,terrain,scene,atmosphere,snow.relief,season);
+    const lodgeBuildings=ValleyArchitecture.hamlet(T,scene,terrain,atmosphere);
     const town=ValleyTown.create(T,terrain,scene,atmosphere,snow.relief);
     const locals=ValleyLocals.create(T,terrain,scene,atmosphere,snow.relief);
     const sites=Object.values(ValleyAdventure.locations).map(site=>site.create(T,terrain,scene,atmosphere));
-    function scenery(s,dt,away=false){for(const site of sites)site.update(s,dt);festival.update(s,dt,away);town.update(s,dt);locals.update(s,dt)}
+    function scenery(s,dt,away=false){lodgeBuildings(s.position);for(const site of sites)site.update(s,dt);festival.update(s,dt,away);town.update(s,dt);locals.update(s,dt)}
     const opticalTerrain={...terrain,getHeight:(x,z)=>terrain.getHeight(x,z)+snow.relief(x,z),
       park:{...terrain.park,rideHeight:(x,z)=>terrain.park.rideHeight(x,z)+snow.relief(x,z)}};
     const flurries=ValleyFlurries.create(T,scene),breath=ValleyBreath.create(T,effects),chase=ValleyCamera.create(T,opticalTerrain,camera);
@@ -238,9 +239,19 @@
           for(const u of Object.values(m.uniforms||{}))if(u.value?.isTexture)textures.add(u.value);
         }
       });
-      const seedRanges=[];
+      const seedRanges=[],primed=new Set();
       scene.traverse(o=>{
         const g=o.geometry;if(!g)return;
+        // compile() covers materials, but ANGLE can defer the shadow pipeline
+        // and vertex bindings until a non-empty batch actually reaches draw().
+        // Seed one off-camera representative, never submit the whole forest.
+        if(o.isInstancedMesh&&o.instanceMatrix.count){
+          const count=o.count,culled=o.frustumCulled,bounds=o.boundingSphere;
+          const key=[o.material.id,o.customDepthMaterial?.id,!!o.instanceColor,o.castShadow].join('/');
+          o.count=1;
+          if(!primed.has(key)){o.frustumCulled=false;primed.add(key)}
+          seedRanges.push(()=>{o.count=count;o.frustumCulled=culled;o.boundingSphere=bounds});
+        }
         if(g.isInstancedBufferGeometry&&g.instanceCount===0){g.instanceCount=1;seedRanges.push(()=>{g.instanceCount=0})}
         if(g.drawRange.count===0){g.setDrawRange(0,Math.min(g.index?.count||g.attributes.position.count,6));seedRanges.push(()=>g.setDrawRange(0,0))}
       });

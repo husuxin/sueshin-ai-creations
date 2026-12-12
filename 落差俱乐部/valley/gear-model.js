@@ -122,11 +122,13 @@
       for(const s of [-1,1])f.oval(wheel,p.carbon,[s*.054,0,0],[.009,.013,.013],null,true);
       if(z>0)for(let j=0;j<5;j++)f.bar(wheel,p.alloy,[.038+j*.0035,0,0],[.042+j*.0035,0,0],.081-j*.009,true);
     }
-    const bb=[0,.349,.072],seat=[0,.765,.227],top=[0,.816,-.40],crown=[0,.67,-.46];
+    const bb=[0,.349,.072],seat=[0,.695,.201],top=[0,.816,-.40],crown=[0,.67,-.46];
     f.bar(frame,p.frame,bb,crown,.049,true,.057);f.bar(frame,p.frame,seat,top,.038,true,.043);
     f.bar(frame,p.frame,bb,seat,.037,true);f.bar(frame,p.teal,crown,top,.047,true);
-    f.bar(frame,p.cream,[0,.754,.169],[0,.769,.077],.041,true);
-    f.bar(frame,p.carbon,seat,[0,.92,.277],.019,true);f.oval(frame,p.carbon,[0,.933,.232],[.082,.033,.134]);
+    f.bar(frame,p.cream,[0,.702,.169],[0,.720,.077],.041,true);
+    f.bar(frame,p.carbon,seat,[0,.807,.261],.019,true);
+    f.oval(frame,p.carbon,[0,.826,.247],[.078,.026,.131]);
+    f.oval(frame,p.leather,[0,.837,.241],[.075,.018,.117]);
     f.bar(frame,p.carbon,top,[0,.924,-.454],.02,true);
     const bars=f.bone('Rotating handlebar',frame);
     f.pipe(bars,p.carbon,[[-.344,.958,-.46],[-.21,.94,-.477],[-.095,.899,-.49],[.095,.899,-.49],[.21,.94,-.477],[.344,.958,-.46]],.014,true);
@@ -261,22 +263,18 @@
     const bikeGrips=bike?[vec(),vec()]:null;
     const {finish,mesh}=f.finish();
     root.name=wing?'Sueshin / ram-air suit':snow?'Sueshin / alpine twin':bike?'Sueshin / downhill bike':'Sueshin / street deck';
-    const up=vec(0,1,0),Y=vec(0,1,0),forward=vec(),right=vec(),back=vec(),chord=vec(),bend=vec(),aim=vec(),normal=vec(),point=vec(),hint=vec(),h=vec(),knee=vec(),ankle=vec(),shoulder=vec(),hand=vec(),elbow=vec();
+    const up=vec(0,1,0),Y=vec(0,1,0),forward=vec(),right=vec(),back=vec(),aim=vec(),normal=vec(),point=vec(),hint=vec(),h=vec(),knee=vec(),ankle=vec(),shoulder=vec(),hand=vec(),elbow=vec();
     const axes=new T.Matrix4(),q=new T.Quaternion(),euler=new T.Euler();
     const tumble=ValleySkier.fallPose(T),settle=ValleySkier.landingPose(T);
     const contacts=[[body,.13],[head,.13]];
     for(const limb of limbs)contacts.push([limb.shin,.07],[limb.forearm,.061],[limb.foot,.04]);
-    const deckSurface=new T.Quaternion();
+    const deckSurface=new T.Quaternion(),axesTurn=new T.Quaternion();
+    const ik=rider.ik, waist=rider.waist,targets=[vec(),vec()];
+    const fitContacts=snow||bike;
     let ready=false,wheelAngle=0,showcase=null;
     function segment(b,start,end,length){
       aim.subVectors(end,start);const d=aim.length();b.position.copy(start);b.scale.y=d/length;
       b.quaternion.setFromUnitVectors(Y,aim.multiplyScalar(1/Math.max(.001,d)));
-    }
-    function twoBone(start,end,hint,u,l,out){
-      chord.subVectors(end,start);const length=chord.length();chord.multiplyScalar(1/Math.max(.001,length));
-      const d=clamp(length,Math.abs(u-l)+.002,u+l-.002);
-      const a=(u*u-l*l+d*d)/(2*d);bend.copy(hint).addScaledVector(chord,-hint.dot(chord)).normalize();
-      out.copy(start).addScaledVector(chord,a).addScaledVector(bend,Math.sqrt(Math.max(0,u*u-a*a)));
     }
     function grabbingSide(id){return id===2||id===14||id===5?1:-1}
     function boardGrip(id,out){
@@ -325,7 +323,7 @@
         for(const link of cycle.links){
           point.copy(link.to).applyMatrix4(cycle.frame.matrix);segment(link.bone,link.from,point,1);
         }
-        body.position.set(.083*bank+.08*toboggan,.997-.145*load-.059*(front+rear)+.13*superman,.195+.081*load+.20*superman+.10*toboggan+.11*manual);
+        body.position.set(.083*bank+.08*toboggan,.997-.068*load-.059*(front+rear)+.13*superman,.195+.065*load+.20*superman+.10*toboggan+.11*manual);
         body.rotation.set(-.83-.25*load-.61*superman+.16*toboggan-.24*manual,.27*whip+.46*toboggan,-.48*bank,'YXZ');
         body.position.applyMatrix4(cycle.rig.matrix);
         settle.apply(body,s,dt);
@@ -355,7 +353,7 @@
           const nose=s.trickId===2,tail=s.trickId===3,heel=s.trickId===14||s.trickId===5;
           board.rotation.set((nose?.45:tail?-.45:0)*grab+.10*lift,.42*method,
             -bank*.63+method*.78+(heel?.12:-.24)*grab,'YXZ');
-          board.position.set(.035*Math.sin(bank),.14*Math.abs(Math.sin(board.rotation.z))+.205*grab,.12*method);
+          board.position.set(.035*Math.sin(bank)+.18*method,.14*Math.abs(Math.sin(board.rotation.z))+.205*grab-.055*method,.12*method);
           body.position.set(.17*bank+.097*grab,.82-.20*load-.067*grab,.055*bank+(tail?.04:nose?-.04:0)*grab);
           body.rotation.set(-.17-.28*load+(heel?.43:-.32)*grab+.30*method,
             1.39-.18*bank-.49*method,-.37*bank-grabbingSide(s.trickId)*.54*grab,'YXZ');
@@ -366,18 +364,52 @@
           body.position.set(-.015,.91,.005);body.rotation.set(-.05,.09,-.025,'YXZ');
         }
       }
-      if(snow&&air&&trickPose>0&&!handCarry){
-        // Bring the pelvis over the chosen edge so the mitten meets the board
-        // without stretching either arm. Feet remain in their two bindings.
-        shoulder.set(grabbingSide(s.trickId)*.186,.402,-.008).applyQuaternion(body.quaternion).add(body.position);
-        aim.subVectors(boardGrip(s.trickId,point),shoulder);
-        const span=aim.length();
-        if(span>.53)body.position.addScaledVector(aim,(span-.53)/span*trickPose);
-      }
       if(board&&!handCarry)settle.apply(body,s,dt);
       body.position.x-=fallSide*.12*down;body.position.y-=.24*down;body.position.z+=.10*down;
       body.rotation.x-=.40*down;body.rotation.y-=fallSide*.21*down;
       rider.breathe(s,dt);
+      if(snow&&!handCarry){
+        waist.quaternion.copy(board.quaternion).multiply(q.setFromEuler(euler.set(0,1.45,0)));
+        waist.quaternion.slerp(body.quaternion,.22);
+      }else if(bike){
+        waist.quaternion.copy(cycle.rig.quaternion).slerp(body.quaternion,.38+.62*superman);
+      }else waist.quaternion.copy(body.quaternion);
+      if(fitContacts&&!handCarry&&!down){
+        // Solve for a feasible pelvis over both bindings/pedals before the
+        // skeleton poses. Extend neither the shin nor the sleeve to "reach".
+        for(let i=0;i<2;i++){
+          const l=limbs[i],side=l.s,a=cadence+i*Math.PI;
+          if(snow){
+            q.setFromEuler(euler.set(0,1.45-side*.22,0));
+            targets[i].set(0,.085,.01).applyQuaternion(q).add(point.set(0,.052,-side*.265))
+              .applyQuaternion(board.quaternion).add(board.position);
+          }else{
+            q.setFromEuler(euler.set(-.07*Math.sin(a),0,0));
+            point.set(side*.122,.372+.152*Math.sin(a),.072+.152*Math.cos(a));
+            if(superman)point.lerp(h.set(side*.15,1.17+side*.045,1.15+side*.04),superman);
+            targets[i].set(0,.085,.01).applyQuaternion(q).add(point)
+              .applyMatrix4(cycle.frame.matrix).applyMatrix4(cycle.rig.matrix);
+          }
+        }
+        for(let pass=0;pass<6;pass++){
+          let correction=0;
+          for(let i=0;i<2;i++){
+            const side=limbs[i].s;
+            waist.position.copy(body.position);
+            correction+=ik.fit(waist,h.set(side*.096,.013,0),targets[i],.258,.86);
+            body.position.copy(waist.position);
+          }
+          if(bike){
+            for(let i=0;i<2;i++)
+              correction+=ik.fit(body,shoulder.set(limbs[i].s*.186,.402,-.008),bikeGrips[i],.148,.542);
+          }else if(air&&trickPose>0&&pass===0){
+            const d=grabbingSide(s.trickId);
+            ik.reach(body,shoulder.set(d*.186,.402,-.008),boardGrip(s.trickId,point),trickPose);
+          }
+          if(pass>0&&correction<.0001)break;
+        }
+      }
+      settle.capture(body);waist.position.copy(body.position);waist.updateMatrix();
       body.updateMatrix();head.position.set(0,.624,-.01).applyMatrix4(body.matrix);
       head.rotation.set((bike?-.14-.11*load:-.07-.12*load)-.30*down,
         (bike?.20*whip:.12+.13*bank)-fallSide*.18*down,-.21*bank,'YXZ');
@@ -385,6 +417,7 @@
         head.rotation.y+=(s.switchStance?2.59:0)+.22*trickPose;
         head.rotation.x-=.23*trickPose;
       }
+      if(air&&snow&&trickPose>0)head.quaternion.slerp(body.quaternion,.53*trickPose);
       if(wing){
         // Lift the visor towards the flight path. The whole root already banks.
         head.rotation.set(1.08-.12*trim,-.26*bank,.12*bank,'YXZ');
@@ -393,7 +426,7 @@
       rider.blinkEyes(s);
       for(let i=0;i<limbs.length;i++){
         const l=limbs[i],side=l.s;
-        h.set(side*.096,.013,0).applyMatrix4(body.matrix);
+        h.set(side*.096,.013,0).applyMatrix4(waist.matrix);
         shoulder.set(side*.186,.402,-.008).applyMatrix4(body.matrix);
         if(wing){
           const panel=wings[i],dihedral=.092-.14*trim-.10*side*bank;
@@ -409,7 +442,7 @@
           const a=cadence+i*Math.PI;
           cycle.cranks[i].position.set(0,.349,.072);cycle.cranks[i].rotation.x=-a;
           cycle.pedals[i].position.set(side*.122,.349+.152*Math.sin(a),.072+.152*Math.cos(a));
-          l.foot.position.copy(cycle.pedals[i].position).y+=.021;
+          l.foot.position.copy(cycle.pedals[i].position).y+=.023;
           if(superman)l.foot.position.lerp(point.set(side*.15,1.17+side*.045,1.15+side*.04),superman);
           l.foot.position.applyMatrix4(cycle.frame.matrix).applyMatrix4(cycle.rig.matrix);
           l.foot.quaternion.copy(cycle.rig.quaternion).multiply(cycle.frame.quaternion).multiply(q.setFromEuler(euler.set(-.07*Math.sin(a),0,0)));
@@ -419,6 +452,14 @@
           const push=side<0&&s.grounded&&!s.grinding?drive*(.5-.5*Math.cos(cadence)):0;
           l.foot.position.set(side*.007+.19*push,.102+.19*lift+.16*Math.abs(Math.sin(roll))-.092*push,-side*.219+.42*push*Math.sin(cadence));
           l.foot.rotation.set(-.09*push,1.28+side*.14-.86*push,-.13*bank,'YXZ');
+          if(!snow&&!air&&!down){
+            // Non-pushing feet share the board basis, including bank and
+            // manual. Release only the rear sole for the street push.
+            point.set(side*.007,.095,-side*.219).applyQuaternion(board.quaternion).add(board.position);
+            l.foot.position.lerp(point,1-push);
+            q.copy(board.quaternion).multiply(axesTurn.setFromEuler(euler.set(0,1.28+side*.14,0)));
+            l.foot.quaternion.slerp(q,1-push);
+          }
           if(air&&!snow){
             // The leading foot flicks past the rail and returns as the grip
             // tape faces up. A Shuvit lifts the rear foot over the rotating tail.
@@ -435,7 +476,7 @@
             l.foot.quaternion.copy(board.quaternion).multiply(q.setFromEuler(euler.set(0,1.45-side*.22,0)));
             if(air&&trickPose>.01){
               // Fold the knee above the edge instead of through the deck.
-              hint.set(-1,.85*trickPose,-side*.43).applyQuaternion(board.quaternion);
+              hint.set(-1,.62*trickPose,-side*(.63+.20*trickPose)).applyQuaternion(board.quaternion);
               if(side===grabbingSide(s.trickId)){
                 hand.lerp(boardGrip(s.trickId,point),trickPose);
               }else{
@@ -457,10 +498,17 @@
           hand.lerp(point,.88*down);
         }
         ankle.set(0,.085,.01).applyQuaternion(l.foot.quaternion).add(l.foot.position);
-        twoBone(h,ankle,hint,.427,.436,knee);
-        segment(l.thigh,h,knee,.427);segment(l.shin,knee,ankle,.436);
-        hint.set(side*.62,-.23,.78);twoBone(shoulder,hand,hint,.284,.264,elbow);
-        segment(l.arm,shoulder,elbow,.284);segment(l.forearm,elbow,hand,.264);
+        point.copy(ankle);
+        ik.solve(l.thigh,l.shin,h,ankle,hint,knee,body,true);
+        if(!snow&&!bike)l.foot.position.add(ankle.sub(point));
+        // A side stance needs outward elbows along the deck. A forward
+        // stance pole would line up with a reaching arm and flip the elbow.
+        if(board&&!handCarry)hint.set(.50,-.40,-side*.90);
+        else hint.set(side*.62,-.23,.78);
+        const grasp=bike?1-Math.min(1,Math.abs(Math.sin((s.barSpin||0)*.5))*2.5):
+          handCarry&&side>0?1:snow&&air&&side===grabbingSide(s.trickId)?trickPose:0;
+        ik.solve(l.arm,l.forearm,shoulder,hand,hint,elbow,body,false,grasp);
+        if(wing)wings[i].tip.copy(hand);
       }
       if(down>0){
         tumble.ground(root,s,n,contacts);

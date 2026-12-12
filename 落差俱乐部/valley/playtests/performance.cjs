@@ -14,7 +14,7 @@ for(const [gear,mode,time,weather] of cases){
  const p=await b.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1});
  await p.addInitScript(()=>{
  const hook=(k,cb)=>Object.defineProperty(window,k,{configurable:true,set(api){Object.defineProperty(window,k,{value:{...api,create(...a){const obj=api.create(...a);cb(obj,a);return obj}}})}});
- const perf=window.benchmark={deltas:[],gears:new Set(),peak:0,programs:new Set(),widths:new Set(),tasks:[]};
+ const perf=window.benchmark={deltas:[],gears:new Set(),peak:0,programs:new Set(),widths:new Set(),tasks:[],newPrograms:[],stalls:[]};
  new PerformanceObserver(list=>{if(perf.start)for(const e of list.getEntries())if(e.startTime>=perf.start)perf.tasks.push(Math.round(e.duration))}).observe({type:'longtask'});
  hook('ValleyAtmosphere',(_,args)=>{perf.renderer=args[2]});
  hook('ValleyView',v=>{const draw=v.draw;v.draw=(s,dt,pulse,idle)=>{
@@ -22,6 +22,12 @@ for(const [gear,mode,time,weather] of cases){
  if(!idle&&perf.start){
  const t=performance.now(),r=perf.renderer;
  if(perf.last)perf.deltas.push(t-perf.last);else{perf.first=t;perf.initialCalls=r.info.programs.length}
+ if(r.info.programs.length>perf.initialCalls){
+   const added=r.info.programs.slice(perf.initialCalls);
+   perf.newPrograms.push({atMs:Math.round(t-perf.first),names:added.map(p=>p.name||p.type)});
+   perf.initialCalls=r.info.programs.length;
+ }
+ if(t-perf.last>=50)perf.stalls.push({atMs:Math.round(t-perf.first),durationMs:+(t-perf.last).toFixed(2)});
  perf.last=t;perf.gears.add(s.gear);perf.programs.add(r.info.programs.length);perf.widths.add(r.domElement.width);
  perf.peak=Math.max(perf.peak,s.speed*3.6);perf.calls=Math.max(perf.calls||0,r.info.render.calls);
  }return value};});
@@ -45,7 +51,7 @@ for(const [gear,mode,time,weather] of cases){
  const metrics=await p.evaluate(()=>{const f=benchmark,sorted=f.deltas.slice().sort((a,b)=>a-b),q=x=>+sorted[Math.ceil(x*sorted.length)-1].toFixed(2);const gl=f.renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info');return {
  gpu:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER),browser:navigator.userAgent,
  seconds:+((f.last-f.first)/1000).toFixed(3),frames:sorted.length,fps:+(1000*sorted.length/(f.last-f.first)).toFixed(2),p95ms:q(.95),p99ms:q(.99),maxMs:q(1),over100ms:sorted.filter(x=>x>=100).length,
- launchToFirstRenderMs:+(f.first-f.start).toFixed(2),gears:[...f.gears],maxDrawCalls:f.calls,programCounts:[...f.programs],bufferWidths:[...f.widths],topKmh:+f.peak.toFixed(1),longTasksMs:f.tasks};});
+ launchToFirstRenderMs:+(f.first-f.start).toFixed(2),gears:[...f.gears],maxDrawCalls:f.calls,programCounts:[...f.programs],bufferWidths:[...f.widths],topKmh:+f.peak.toFixed(1),longTasksMs:f.tasks,newPrograms:f.newPrograms,stalls:f.stalls};});
  if(errors.length)console.log(errors[0].slice(0,900));assert.deepEqual(errors,[]);assert.deepEqual(metrics.gears,[gear]);results.push({gear,mode,time,weather,...metrics});console.log(gear,metrics.fps,metrics.p95ms,metrics.maxMs,metrics.bufferWidths);
  if(process.argv[2])fs.writeFileSync(process.argv[2],JSON.stringify({viewport:[1440,900],method:'Chrome headless, native GPU, one fresh page per case. Includes all consecutive play renders over first 12 seconds after departure. Wall time after each renderer.render; launch latency measured separately from capture-phase click.',runs:results},null,2)+'\n');
  await p.close();

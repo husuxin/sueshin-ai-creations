@@ -122,11 +122,28 @@
     const surface=(x,z)=>terrain.getHeight(x,z)+relief(x,z);
     const atlas=printShop(T,rand),night={value:0};
     const surfaces=atmosphere.applyMaterial(new T.MeshStandardMaterial({roughness:.78,metalness:.04}));
+    // PBR for the larger surfaces. Small trim stays in the single colour batch.
+    const brick=ValleyArchitecture.surface(T,atmosphere,'brick',3.2);
+    const lime=ValleyArchitecture.surface(T,atmosphere,'concrete_wall_004',3.9);
+    const larch=ValleyArchitecture.surface(T,atmosphere,'weathered_plank_siding',3.1);
+    const slate=ValleyArchitecture.surface(T,atmosphere,'grey_roof_tiles',3.3);
     const signage=new T.MeshStandardMaterial({map:atlas.map,roughness:.61});
     signage.onBeforeCompile=program=>{
       program.uniforms.townNight=night;
       program.vertexShader='attribute float occupied; varying float interior;\n'+program.vertexShader.replace('#include <begin_vertex>',
         '#include <begin_vertex>\n interior=occupied;');
+      program.fragmentShader=program.fragmentShader.replace('#include <opaque_fragment>',`
+        if(vMapUv.y>.75){
+          vec2 pane=fract(vMapUv*vec2(4.,8.));
+          vec3 reflectDir=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+          vec2 edge=abs(pane-.5);
+          float glazing=(1.-smoothstep(.451,.484,max(edge.x,edge.y)));
+          float sky=smoothstep(.012,.21,reflectDir.y-.07*sin(reflectDir.z*16.+reflectDir.x*37.));
+          vec3 env=mix(vec3(.037,.041,.039),skyRim*.24+skyTop*.08,sky);
+          float inside=smoothstep(.25,.84,interior)*townNight;
+          outgoingLight=mix(outgoingLight,outgoingLight*mix(.44,1.,inside)+env*(1.-.79*townNight),glazing);
+        }
+        #include <opaque_fragment>`);
       program.fragmentShader='uniform float townNight; varying float interior;\n'+program.fragmentShader.replace('#include <emissivemap_fragment>',
         '#include <emissivemap_fragment>\n totalEmissiveRadiance+=diffuseColor.rgb*interior*(.17+townNight*2.24);');
     };
@@ -136,12 +153,15 @@
     const o=new T.Object3D(),normal=new T.Vector3(),Y=new T.Vector3(0,1,0),color=new T.Color();
     function batch(parent){
       const groups=new Map(),positions=[],tex=[],occ=[],index=[];
-      function save(g,c){
-        if(!groups.has(g))groups.set(g,[]);
-        o.updateMatrix();groups.get(g).push(o.matrix.clone(),c);
+      function save(g,c,surface=surfaces){
+        if(!groups.has(surface))groups.set(surface,new Map());
+        const family=groups.get(surface);
+
+        if(!family.has(g))family.set(g,[]);
+        o.updateMatrix();family.get(g).push(o.matrix.clone(),c);
       }
-      function box(c,x,y,z,w,h,d,ry=0,rx=0,rz=0){
-        o.position.set(x,y,z);o.rotation.set(rx,ry,rz,'YXZ');o.scale.set(w,h,d);save(cube,c);
+      function box(c,x,y,z,w,h,d,ry=0,rx=0,rz=0,skin){
+        o.position.set(x,y,z);o.rotation.set(rx,ry,rz,'YXZ');o.scale.set(w,h,d);save(cube,c,skin);
       }
       function rod(c,r,x,y,z,a,b,d){
         normal.set(a-x,b-y,d-z);const length=normal.length();
@@ -156,8 +176,8 @@
         tex.push(u0,v0,u1,v0,u1,v1,u0,v1);occ.push(lit,lit,lit,lit);
       }
       function finish(){
-        for(const [g,items] of groups){
-          const mesh=new T.InstancedMesh(g,surfaces,items.length/2);
+        for(const [material,family] of groups)for(const [g,items] of family){
+          const mesh=new T.InstancedMesh(g,material,items.length/2);
           for(let i=0;i<items.length;i+=2){mesh.setMatrixAt(i/2,items[i]);mesh.setColorAt(i/2,color.set(items[i+1]))}
           mesh.castShadow=mesh.receiveShadow=true;mesh.computeBoundingSphere();parent.add(mesh);
         }
@@ -210,7 +230,17 @@
       const {x,z,w,d,h,base:y}=b,tint=['#d2b381','#8e6250','#d8d0b5','#a39e7d','#ba895f','#739493'][k%6];
       const step=Math.ceil(h/3.38),gable=k%3!==0,south=z>-725;
       box('#796f64',x,y-3,z,w+.27,7.5,d+.24);
-      box(tint,x,y+h/2,z,w,h,d);
+      const facade=[lime,brick,lime,larch,brick,lime][k%6];
+      box(facade===brick?'#fff5e7':facade===larch?'#ffe5d0':tint,x,y+h/2,z,w,h,d,0,0,0,facade);
+      // Sills, corner pilasters and gutters are geometric, so they occlude glass.
+      for(const side of [-1,1]){
+        for(const end of [-1,1]){
+          const edge=x+side*(w*.5-.26),depth=z+end*(d*.5+.09);
+          box(iron,edge,y+h*.50,depth,.102,h,.14);
+          for(let n=0;n<step;n++)box('#807864',edge,y+(n+.27)*h/step,depth,.142,.071,.19);
+        }
+        box('#463e32',x,y+h-.13,z+side*(d/2+.33),w+.91,.16,.22);
+      }
       for(let i=1;i<=step;i++)box(i===step?iron:'#b8aa90',x,y+i*h/step-.20,z,w+.36,i===step?.4:.15,d+.36);
       for(const side of [-1,1]){
         const face=side===1?0:pi,cutback=x< -50||z< -900&&x<100;
@@ -219,7 +249,11 @@
           const bays=Math.max(2,Math.round(w/4.35));
           for(let j=0;j<bays;j++){
             const xx=x+((j+.5)/bays-.5)*w,zz=z+side*(d*.5+.051);
-            windowBay(xx,yy,zz,w/bays*.68,1.77,face);
+            const frameWidth=w/bays*.68;
+            windowBay(xx,yy,zz,frameWidth,1.77,face);
+            box('#a29882',xx,yy-.93,zz+side*.08,frameWidth+.21,.129,.38);
+            box(iron,xx,yy+.93,zz+side*.04,frameWidth+.12,.094,.25);
+            for(const edge of [-1,1])box(iron,xx+edge*frameWidth/2,yy,zz,.089,1.82,.16);
             if((j+k)%3===0&&!cutback){
               box(iron,xx,yy-.99,zz+side*.36,w/bays*.86,.19,.9);
               box(iron,xx,yy-.21,zz+side*.73,w/bays*.85,.07,.09);
@@ -230,7 +264,7 @@
         }
         if(gable){
           const angle=.34;
-          box(k%2?'#4a625c':'#7d4634',x,y+h+d*.25*Math.tan(angle),z+side*d*.25,w+1.42,.29,d*.5/Math.cos(angle)+1.06,0,side*angle);
+          box(k%2?'#c0d2c7':'#f2c6ac',x,y+h+d*.25*Math.tan(angle),z+side*d*.25,w+1.42,.29,d*.5/Math.cos(angle)+1.06,0,side*angle,0,slate);
           for(let l=0;l<5;l++){
             const run=(l+1.04)*d*.1;
             box(tint,x,y+h+(d*.5-run)*Math.tan(angle)*.5-.14,z+side*run,w-.15,(d*.5-run)*Math.tan(angle)+.2,d*.1005);
@@ -257,8 +291,7 @@
     // Reuse the old sawmill footprints. The offset clock, loading arcade and
     // canopy are visible directly from the starting line of the skate course.
     const depot=oldFloor(-878),clockX=24;
-    box('#a25f42',clockX,depot+10,-873,7.8,21.4,7.9);
-    for(let i=0;i<5;i++)panel('brick',clockX,depot+2.08+i*4.11,-869.02,7.78,4.1);
+    box('#fff7e7',clockX,depot+10,-873,7.8,21.4,7.9,0,0,0,brick);
     for(const side of [-1,1]){
       const x=clockX+side*3.6;
       box('#cdb691',x,depot+10.4,-869.1,.51,20.8,.56);

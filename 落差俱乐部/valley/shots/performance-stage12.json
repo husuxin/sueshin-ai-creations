@@ -1,0 +1,257 @@
+{
+  "viewport": [
+    1440,
+    900
+  ],
+  "method": "Chrome headless, native GPU, one fresh page per case. Includes all consecutive play renders over first 12 seconds after departure. Wall time after each renderer.render; launch latency measured separately from capture-phase click.",
+  "runs": [
+    {
+      "gear": "ski",
+      "mode": "free",
+      "time": "noon",
+      "weather": "clear",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "seconds": 12.016,
+      "frames": 721,
+      "fps": 60,
+      "p95ms": 17.6,
+      "p99ms": 18.2,
+      "maxMs": 19.7,
+      "over100ms": 0,
+      "launchToFirstRenderMs": 15.3,
+      "gears": [
+        "ski"
+      ],
+      "maxDrawCalls": 296,
+      "programCounts": [
+        80,
+        81
+      ],
+      "bufferWidths": [
+        1440
+      ],
+      "topKmh": 83.7,
+      "longTasksMs": [],
+      "newPrograms": [
+        {
+          "atMs": 11751,
+          "names": [
+            "MeshDepthMaterial"
+          ]
+        }
+      ],
+      "stalls": []
+    },
+    {
+      "gear": "bike",
+      "mode": "timber",
+      "time": "sunset",
+      "weather": "flurries",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "seconds": 12.01,
+      "frames": 721,
+      "fps": 60.03,
+      "p95ms": 18.1,
+      "p99ms": 18.9,
+      "maxMs": 19.8,
+      "over100ms": 0,
+      "launchToFirstRenderMs": 19,
+      "gears": [
+        "bike"
+      ],
+      "maxDrawCalls": 147,
+      "programCounts": [
+        81
+      ],
+      "bufferWidths": [
+        1440
+      ],
+      "topKmh": 82.1,
+      "longTasksMs": [],
+      "newPrograms": [],
+      "stalls": []
+    },
+    {
+      "gear": "skate",
+      "mode": "street",
+      "time": "aurora",
+      "weather": "inversion",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "seconds": 12.011,
+      "frames": 721,
+      "fps": 60.03,
+      "p95ms": 18.1,
+      "p99ms": 18.9,
+      "maxMs": 19.8,
+      "over100ms": 0,
+      "launchToFirstRenderMs": 20.3,
+      "gears": [
+        "skate"
+      ],
+      "maxDrawCalls": 184,
+      "programCounts": [
+        82
+      ],
+      "bufferWidths": [
+        1440
+      ],
+      "topKmh": 36.1,
+      "longTasksMs": [],
+      "newPrograms": [],
+      "stalls": []
+    },
+    {
+      "gear": "snowboard",
+      "mode": "free",
+      "time": "alpenglow",
+      "weather": "storm",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "seconds": 12.014,
+      "frames": 721,
+      "fps": 60.01,
+      "p95ms": 17.7,
+      "p99ms": 18.4,
+      "maxMs": 19.2,
+      "over100ms": 0,
+      "launchToFirstRenderMs": 15.2,
+      "gears": [
+        "snowboard"
+      ],
+      "maxDrawCalls": 299,
+      "programCounts": [
+        80
+      ],
+      "bufferWidths": [
+        1440
+      ],
+      "topKmh": 84.4,
+      "longTasksMs": [],
+      "newPrograms": [],
+      "stalls": []
+    },
+    {
+      "gear": "wingsuit",
+      "mode": "flight",
+      "time": "sunset",
+      "weather": "clear",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "seconds": 12.013,
+      "frames": 720,
+      "fps": 59.94,
+      "p95ms": 17.5,
+      "p99ms": 17.9,
+      "maxMs": 30.8,
+      "over100ms": 0,
+      "launchToFirstRenderMs": 17.3,
+      "gears": [
+        "wingsuit"
+      ],
+      "maxDrawCalls": 273,
+      "programCounts": [
+        80
+      ],
+      "bufferWidths": [
+        1440
+      ],
+      "topKmh": 125.7,
+      "longTasksMs": [],
+      "newPrograms": [],
+      "stalls": []
+    },
+    {
+      "gear": "horse",
+      "mode": "meadow",
+      "time": "noon",
+      "weather": "clear",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "seconds": 12.011,
+      "frames": 721,
+      "fps": 60.03,
+      "p95ms": 17.8,
+      "p99ms": 18.4,
+      "maxMs": 19.7,
+      "over100ms": 0,
+      "launchToFirstRenderMs": 20.3,
+      "gears": [
+        "horse"
+      ],
+      "maxDrawCalls": 124,
+      "programCounts": [
+        81
+      ],
+      "bufferWidths": [
+        1440
+      ],
+      "topKmh": 54.3,
+      "longTasksMs": [],
+      "newPrograms": [],
+      "stalls": []
+    },
+    {
+      "gear": "surf",
+      "mode": "lake",
+      "time": "noon",
+      "weather": "clear",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "seconds": 12.01,
+      "frames": 721,
+      "fps": 60.03,
+      "p95ms": 18.1,
+      "p99ms": 18.6,
+      "maxMs": 19.4,
+      "over100ms": 0,
+      "launchToFirstRenderMs": 17.5,
+      "gears": [
+        "surf"
+      ],
+      "maxDrawCalls": 85,
+      "programCounts": [
+        81
+      ],
+      "bufferWidths": [
+        1440
+      ],
+      "topKmh": 21.8,
+      "longTasksMs": [],
+      "newPrograms": [],
+      "stalls": []
+    },
+    {
+      "gear": "climb",
+      "mode": "wall",
+      "time": "sunset",
+      "weather": "clear",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "seconds": 12.009,
+      "frames": 721,
+      "fps": 60.04,
+      "p95ms": 17.8,
+      "p99ms": 18.4,
+      "maxMs": 19.1,
+      "over100ms": 0,
+      "launchToFirstRenderMs": 20.1,
+      "gears": [
+        "climb"
+      ],
+      "maxDrawCalls": 165,
+      "programCounts": [
+        82
+      ],
+      "bufferWidths": [
+        1440
+      ],
+      "topKmh": 7.1,
+      "longTasksMs": [],
+      "newPrograms": [],
+      "stalls": []
+    }
+  ]
+}
