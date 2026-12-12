@@ -9,6 +9,33 @@
   };
   const damp=(from,to,rate,dt)=>from+(to-from)*(1-Math.exp(-rate*dt));
 
+  // Keep the last airborne pose briefly while contact settles. Bindings and
+  // wheels follow the ground immediately; the hips follow a few frames later.
+  function landingPose(T) {
+    const pelvis=new T.Vector3(),turn=new T.Quaternion();
+    let airborne=false,elapsed=1;
+    return {
+      reset(){airborne=false;elapsed=1},
+      apply(body,state,dt){
+        if(!state.grounded&&!state.grinding){
+          airborne=true;
+          pelvis.copy(body.position);turn.copy(body.quaternion);
+          return;
+        }
+        if(airborne){
+          elapsed=0;
+          airborne=false;
+        }
+        if(elapsed>=.14)return;
+        if(state.stumble>.6||state.grinding){elapsed=1;return}
+        elapsed+=dt;
+        const residual=1-smooth(0,.14,elapsed);
+        body.position.lerp(pelvis,residual);
+        body.quaternion.slerp(turn,residual);
+      }
+    };
+  }
+
   // Rotate the visual rig about a low contact point. Its simulated position and
   // direction remain those of the athlete, even when the shoulder takes the load.
   function fallPose(T) {
@@ -232,6 +259,10 @@
       loft(arm, [[-.024,.068,.070],[.012,.080,.077],[.088,.078,.075],[.208,.060,.058],[.289,.054,.055]],palette.coat);
       loft(forearm, [[-.014,.054,.056],[.054,.060,.061],[.190,.047,.051],[.248,.042,.044]],palette.coat);
       if(street)loft(arm,[[.202,.067,.066],[.232,.067,.066],[.247,.064,.062]],palette.shoulder);
+      if(!street){
+        loft(forearm,[[.202,.047,.051],[.217,.048,.052],[.238,.046,.048]],palette.cuff);
+        oval(forearm,palette.glove,[-s*.036,.257,-.021],[.021,.04,.026],[.19,0,s*.44]);
+      }
       oval(forearm,palette.glove,[0,.262,0],[.048,.067,.048]);
       if(winter)loft(pole, [[0,.014,.014],[.100,.013,.013],[.125,.005,.005],[.990,.004,.004],
         [1.012,.020,.020],[1.020,.026,.026],[1.027,.004,.004],[1.077,.002,.002]],palette.pole);
@@ -258,9 +289,9 @@
     head.add(lampMount,mouthAnchor);
 
     const up = V(0,1,0), normal = V(), forward = V(), right = V(), back = V();
-    const hip = V(), ankle = V(), knee = V(), shoulder = V(), hand = V(), elbow = V();
+    const hip = V(), ankle = V(), knee = V(), shoulder = V(), hand = V(), elbow = V(), grip = V();
     const chord = V(), bend = V(), axis = V(), tmp = V(), hint = V(), poleAim=V();
-    const tumble=fallPose(T);
+    const tumble=fallPose(T),settle=landingPose(T);
     const contacts=[[torso,.13],[head,.13]];
     for(const leg of sides)contacts.push([leg.shin,.07],[leg.forearm,.061],[leg.pole,.045]);
     let lastX=NaN,lastZ=NaN,previousVy=0,wasGrounded=true,shock=0,shockRate=0;
@@ -292,7 +323,7 @@
       const step=clamp(dt,0,1/24),vy=state.velocity.y;
       if(reset){
         shock=shockRate=poling=tuck=check=twist=cycle=clock=0;
-        previousVy=vy;wasGrounded=grounded;tumble.reset();
+        previousVy=vy;wasGrounded=grounded;tumble.reset();settle.reset();
         lastEdge=state.edge||0;armedEdge=0;plantSide=0;plantAge=1;lastHeading=h;
       }
       let target=0;
@@ -324,7 +355,8 @@
       if(state.airFlip)ValleyTricks.orient(root,state,axis);
       const down=tumble.apply(root,state,dt);
       const lean = clamp(state.lean || 0,-1.2,1.2), fore = clamp(state.fore || 0,-1,1);
-      const grab = clamp(state.grab || 0,0,1);
+      // A short tap still needs a distinct contact pose before the landing release.
+      const grab = grounded || state.grinding ? 0 : smooth(0,.84,state.grab || 0);
       const style=state.trickId||1,nose=style===2,tail=style===3,mute=style===4,method=style===5;
       const grabLeg=tail||method?1:-1,grabArm=mute?-grabLeg:grabLeg;
       const reverseLook=grounded&&state.switchStance?1:0;
@@ -372,30 +404,48 @@
         pelvisY,.023+.090*comp-.085*fore+.095*grab+.085*fall+.17*tuck+.065*down);
       torso.rotation.set(-.18-.25*comp-.16*fore-.32*grab-.84*tuck-.25*pushDown-.26*down,
         .08*leanFrac-.58*twist+.46*brakeSide*check,-.39*lean-.70*fall*fallSide+.25*grab-.32*uphill*check,'YXZ');
-      torso.rotateY(.29*reverseLook+(mute?.30:method?-.30:0)*grab);
-      torso.rotateX((nose?-.25:tail?.17:method?.37:0)*grab);
-      head.position.set(0,.623,-.010).applyQuaternion(torso.quaternion).add(torso.position);
-      head.quaternion.copy(torso.quaternion).multiply(rotation.setFromAxisAngle(X,.12+.13*comp+.07*fore+.14*grab+.75*tuck+.12*pushDown));
-      head.rotateY(-.08*twist+.71*reverseLook);
-      for (const {s,board,thigh,shin,arm,forearm,pole} of sides) {
-        const outer = -s*leanFrac;
+      torso.rotateY(.29*reverseLook+(mute?.54:method?-.43:tail?-.34:.11)*grab);
+      torso.rotateX((nose?-.25:tail?.49:method?.37:0)*grab);
+      // Pose both skis before solving either sleeve. Mute reaches across to the
+      // opposite ski, so the target must include the current spin and edge angles.
+      for (const {s,board} of sides) {
         const grabbedSki = !grounded && s===grabLeg;
-        board.position.set(s*(.139+.024*comp+.051*fall+.07*check),.007+.057*Math.abs(Math.sin(.84*lean))+(grabbedSki ? .265*grab : 0),
+        board.position.set(s*(.139+.024*comp+.051*fall+.07*check),.007+.057*Math.abs(Math.sin(.84*lean))+(grabbedSki ? .18*grab : 0),
           s*.046*leanFrac+.025*fall*s+.052*s*check);
         board.rotation.set(grabbedSki ? -.13*grab : 0,.42*twist-.16*brakeSide*check+s*(.014+.21*fall+.11*down),
           -.84*lean-.37*uphill*check,'YXZ');
         if(grab>0&&!grounded){
           if(grabbedSki){
-            board.rotation.x+=(nose?.73:tail?-.85:method?-1.04:0)*grab;
-            board.position.z+=(nose?.26:tail?-.25:method?.23:0)*grab;
-            board.rotation.z+=(method?.84:mute?.42:0)*grab;
-            board.position.y+=(nose||tail?.09:method?.22:0)*grab;
+            board.rotation.x+=(nose?.73:tail?-.62:method?-1.04:0)*grab;
+            board.position.z+=(nose?-.102:tail?.15:method?.36:.025)*grab;
+            board.rotation.y+=(mute?-.32:method?.35:nose?.16:tail?-.13:.21)*grab;
+            board.rotation.z+=(method?.84:mute?.42:-.19)*grab;
+            board.position.y+=(nose?.045:method?.12:0)*grab;
+            if(tail||method)board.position.x+=.115*grab;
+            if(mute)board.position.x+=.105*grab;
+            // Grip the actual edge clear of the boot and the toe binding.
+            grip.set(mute?.046:s*.052,.029,nose?-.61:tail?.57:method?.235:-.218)
+              .applyQuaternion(board.quaternion).add(board.position);
           }else if(method){board.rotation.x-=.61*grab;board.position.y+=.18*grab}
+          else if(style===1){board.rotation.x-=.28*grab;board.position.z+=.17*grab}
         }
+      }
+      if(grab){
+        shoulder.set(grabArm*.184,.401,-.011).applyQuaternion(torso.quaternion).add(torso.position);
+        const reach=tmp.subVectors(grip,shoulder).length();
+        if(reach>.526)torso.position.addScaledVector(tmp,(reach-.526)/reach*grab);
+      }
+      settle.apply(torso,state,dt);
+      head.position.set(0,.623,-.010).applyQuaternion(torso.quaternion).add(torso.position);
+      head.quaternion.copy(torso.quaternion).multiply(rotation.setFromAxisAngle(X,.12+.13*comp+.07*fore+.14*grab+.75*tuck+.12*pushDown));
+      head.rotateY(-.08*twist+.71*reverseLook-.22*grabArm*grab);
+      for (const {s,board,thigh,shin,arm,forearm,pole} of sides) {
+        const outer = -s*leanFrac;
         ankle.set(0,.185,.028).applyQuaternion(board.quaternion).add(board.position);
         hip.copy(torso.position);hip.x+=s*.093*Math.cos(hipBank);hip.y+=.021*outer-s*.093*Math.sin(hipBank);
         hip.z-=s*.093*Math.sin(.42*twist);
         hint.set(s*.12+.13*leanFrac+s*.034*chatter*Math.sin(clock*77+s),0,-1);
+        if(grab)hint.lerp(tmp.set(s*.25,.80,-1).applyQuaternion(board.quaternion),grab);
         joint(hip,ankle,hint,.427,.436,knee);
         aim(thigh,hip,knee,.427); aim(shin,knee,ankle,.436);
         shoulder.set(s*.184,.401,-.011).applyQuaternion(torso.quaternion).add(torso.position);
@@ -408,12 +458,9 @@
         const tap=plantSide===s?plant:0;
         hand.lerp(tmp.set(s*.32,1.004,-.439),tap);
         hand.y+=tremor+chatter*.004*Math.sin(clock*83+s);
-        if (s===grabArm&&grab>0) {
-          if(mute)tmp.set(-.15,.35,-.17);
-          else tmp.set(s*.04,.035,nose?-.61:tail?.57:method?.19:-.055).applyQuaternion(board.quaternion).add(board.position);
-          hand.lerp(tmp,grab);
-        }else if(method||tail){
-          hand.x+=s*.20*grab;hand.y+=.20*grab;
+        if(grab){
+          if(s===grabArm)hand.lerp(grip,grab);
+          else hand.lerp(tmp.set(s*.64,shoulder.y+(method?.25:.13),tail||method?-.47:.16),grab);
         }
         hand.lerp(tmp.set(s*.24,pelvisY+.16,-.22),down*.68);
         hint.set(s*(.72-.53*tuck),-.25-.72*tuck,.78-.39*tuck);
@@ -424,6 +471,7 @@
         axis.lerp(poleAim.set(s*.09,poleY,poleZ),poling);
         axis.lerp(poleAim.set(s*.038,-.045,1).normalize(),tuck);
         axis.lerp(poleAim.set(s*.08,-.93,-.36).normalize(),tap);
+        axis.lerp(poleAim.set(s*.48,s===grabArm?.23:-.07,.85).normalize(),grab);
         axis.lerp(poleAim.set(s*.15,-.23,.96).normalize(),down*.8).normalize();
         // Let the tip trail along the snow as the inside hand drops into a turn.
         const lowest = clamp((.012-hand.y)/1.077,-1,0);
@@ -443,5 +491,5 @@
         return root.localToWorld(target);
       }};
   }
-  scope.ValleySkier = {create,fallPose};
+  scope.ValleySkier = {create,fallPose,landingPose};
 })(globalThis);

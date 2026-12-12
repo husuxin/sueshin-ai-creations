@@ -64,6 +64,10 @@
         b.frames=migrated;b.stride=stride;
       }
       if(b.style&&(!Array.isArray(b.style)||b.style.length!==b.frames.length/stride*styleFields.length||!b.style.every(Number.isSafeInteger)))delete b.style;
+      // Replays recorded before split timing still work. Without a measured
+      // crossing time a gate simply shows its number.
+      if(!Array.isArray(b.splits)||b.splits.length!==route.points.length||
+         !b.splits.every((t,i)=>Number.isFinite(t)&&t>=0&&t<=b.time+.001&&(!i||t>=b.splits[i-1])))delete b.splits;
       return b;
     }catch{return null}
   }
@@ -135,7 +139,7 @@
     }
     function start(route,s){
       progressObserver?.breakChain();
-      run={route,next:1,frames:[],style:[],nextSample:samplePeriod,clock:0,outside:0,awarded:new Set(),ghostFrame:0,ghostTakeoff:0,gear:s.gear||'ski'};
+      run={route,next:1,splits:[0],frames:[],style:[],nextSample:samplePeriod,clock:0,outside:0,awarded:new Set(),ghostFrame:0,ghostTakeoff:0,gear:s.gear||'ski'};
       record(run,0,s);
       comboWindow=landingWindow=0;
       Object.assign(info,{active:route,elapsed:0,progress:0,gate:1,totalGates:route.points.length,
@@ -152,7 +156,7 @@
       const route=run.route,time=Math.max(.001,Math.round(run.clock*1000)/1000),points=info.runScore;
       const reference=records[route.id]?.time;
       record(run,time,s);
-      const b={time,points,frames:run.frames,style:run.style,stride};
+      const b={time,points,frames:run.frames,style:run.style,stride,splits:run.splits};
       const eligible=route.kind!=='tricks'||points>0;
       let improved=false;
       if(eligible){
@@ -245,7 +249,7 @@
       }
       return y>=g.low&&y<=g.high;
     }
-    function step(s,dt){
+    function step(s,dt,practice=false){
       if(!ready){reset(s);return}
       if(dt<=0)return;
       const wasFree=!run;
@@ -259,7 +263,7 @@
         tricks(s,dt);
       }
       let remaining=dt;
-      if(!run){
+      if(!run&&!practice){
         for(const route of routes){
           const gate=route.points[0],f=crossing(prev,s.position,gate);
           if(route.id==='flight'){
@@ -274,7 +278,16 @@
         run.clock+=f>=0&&finishGate?remaining*f:remaining;
         info.elapsed=run.clock;info.peakSpeed=Math.max(info.peakSpeed,s.speed*3.6);
         if(f>=0){
+          const split=run.clock-(finishGate?0:remaining*(1-f));
+          run.splits.push(Math.round(split*1000)/1000);
           run.next++;info.gate=run.next;
+          if(!finishGate){
+            const old=records[route.id]?.splits?.[next];
+            const delta=old==null?null:Math.round((split-old)*100)/100;
+            const gap=delta===null?'':delta===0?'  ·  与幽灵持平':
+              '  ·  '+(delta<0?'领先 ':'落后 ')+Math.abs(delta).toFixed(2)+' 秒';
+            tell('通过旗门 '+next+' / '+(route.points.length-2)+gap,1.4);
+          }
           if(finishGate){finish(s);progressObserver?.travel(s,dt,false);Object.assign(prev,p);return}
         }
         const dx=b.x-a.x,dz=b.z-a.z,len=b.distance-a.distance;

@@ -214,12 +214,23 @@
     function railTap(power){
       if(ctx&&!paused&&!muted&&ctx.state==='running')clack(.19+.32*power,1.45+.20*power);
     }
+    function chime(complete=false){
+      if(!ctx||muted||paused||ctx.state!=='running')return;
+      const pitches=complete?[587.33,739.99,880]:[739.99];
+      pitches.forEach((frequency,index)=>{
+        const note=ctx.createOscillator(),gain=ctx.createGain(),at=ctx.currentTime+index*.084;
+        note.frequency.value=frequency;
+        envelope(gain.gain,at,complete?.11:.085,.012,complete?.55:.24);
+        note.connect(gain);gain.connect(master);note.start(at);note.stop(at+.59);
+        note.onended=()=>{note.disconnect();gain.disconnect()};
+      });
+    }
     function prime(){
       // Opening the native device can block for half a second on the first visit.
       // Build the silent graph at the lodge. Only a play gesture raises the master.
       if(!ctx&&!muted){try{open()}catch{ctx=null}}
     }
-    return {prime,unlock,update,reset,setMuted,suspend,resume,railTap,get muted(){return muted;},get unlocked(){return !!ctx;}};
+    return {chime,prime,unlock,update,reset,setMuted,suspend,resume,railTap,get muted(){return muted;},get unlocked(){return !!ctx;}};
   }
   globalThis.ValleyAudio={create};
 })();

@@ -120,7 +120,8 @@
     else if(brake<.04&&Math.abs(slip)>.10)s.brakeSide=Math.sign(slip);
     // Pivot the skis across the actual velocity vector to set an edge.
     // Velocity itself is changed only by forces at the snow contact.
-    const brakeYaw=clamp(wrap(travel+s.brakeSide*1.29-s.heading)*5,-3.2,3.2);
+    // At rest there is no travel direction to pivot across.
+    const brakeYaw=speed<=.28?0:clamp(wrap(travel+s.brakeSide*1.29-s.heading)*5,-3.2,3.2);
     const yawCommand=carveRate*(1-brake)+brakeYaw*brake
       - slip*(1-edge)*(.70+Math.min(1.4,speed*.10))*(1-brake);
     s.turnRate=approach(s.turnRate,yawCommand,9,dt);

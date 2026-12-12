@@ -66,6 +66,8 @@
     atmosphere.applyMaterial(snow.material);
     const land=mountain(T,terrain,scene,snow);
     const models={wingsuit:ValleyGearModel.create(T,'wingsuit'),snowboard:ValleyGearModel.create(T,'snowboard'),ski:ValleySkier.create(T),bike:ValleyGearModel.create(T,'bike'),skate:ValleyGearModel.create(T,'skate')};
+    const film=ValleyReplay.recorder(T,models);
+    const effects=new T.Group();scene.add(effects);
     const riderMaterials=new Set();
     for(const [gear,rig] of Object.entries(models)){
       scene.add(rig.root);rig.root.visible=gear==='ski';
@@ -73,13 +75,13 @@
         if(item.isMesh)for(const mat of [].concat(item.material)){atmosphere.applyMaterial(mat);riderMaterials.add(mat)}
       });
     }
-    const park=ValleyParkland.create(T,terrain,scene,atmosphere),gearFX=ValleyGearFX.create(T,scene);
+    const park=ValleyParkland.create(T,terrain,scene,atmosphere),gearFX=ValleyGearFX.create(T,effects);
     const ecology=ValleyEcology.create(T,terrain,scene,atmosphere,snow.relief);
     const opticalTerrain={...terrain,getHeight:(x,z)=>terrain.getHeight(x,z)+snow.relief(x,z),
       park:{...terrain.park,rideHeight:(x,z)=>terrain.park.rideHeight(x,z)+snow.relief(x,z)}};
-    const flurries=ValleyFlurries.create(T,scene),breath=ValleyBreath.create(T,scene),chase=ValleyCamera.create(T,opticalTerrain,camera);
-    const trails=ValleyContrails.create(T,scene);
-    const powder=ValleyVFX.create(T,scene,terrain,snow);
+    const flurries=ValleyFlurries.create(T,scene),breath=ValleyBreath.create(T,effects),chase=ValleyCamera.create(T,opticalTerrain,camera);
+    const trails=ValleyContrails.create(T,effects);
+    const powder=ValleyVFX.create(T,effects,terrain,snow);
     ValleyNav.buildSigns(T,scene,terrain,atmosphere,snow.relief);
     let course,game,appearance,hiddenRider=false,current='ski';
     const quietLens=matchMedia('(prefers-reduced-motion: reduce)');
@@ -125,14 +127,27 @@
       const w=canvas.clientWidth,h=canvas.clientHeight,narrow=w/h<.9;
       if(!quietLens.matches)orbit+=dt*.095;
       // Look down the main piste. A shallower arc keeps the cabins in the portrait frame.
-      const angle=(narrow?.082:.005)+(narrow?.064:.16)*Math.sin(orbit),radius=narrow?4.9:5.6;
+      const angle=(narrow?.065:.055)+(narrow?.064:.17)*Math.sin(orbit),radius=narrow?4.65:4.55;
       camera.position.set(p.x+radius*Math.sin(angle),p.y+.76+.045*Math.sin(orbit*.57),p.z+radius*Math.cos(angle));
       camera.position.y=Math.max(camera.position.y,opticalTerrain.getHeight(camera.position.x,camera.position.z)+.72);
-      camera.up.set(0,1,0);camera.lookAt(centre.set(p.x,p.y+1.4,p.z));
+      camera.up.set(0,1,0);camera.lookAt(centre.set(p.x,p.y+1.14,p.z));
       if(!wasIdle||stageWidth!==w||stageHeight!==h){
         stageWidth=w;stageHeight=h;camera.fov=narrow?56:52;camera.near=.12;
         camera.setViewOffset(w,h,-w*(narrow?.13:.18),h*(narrow?.12:.02),w,h);
       }
+    }
+    let replayPose=null;
+    function drawReplay(sample,lens){
+      replayPose=sample;
+      effects.visible=false;
+      for(const [gear,rig] of Object.entries(models))rig.root.visible=gear===sample.gear;
+      land.update(sample.position);ecology.trees(sample.position);
+      course.update(sample,game,0,true,snow);
+      drawPhoto(lens);
+    }
+    function endReplay(){
+      replayPose=null;effects.visible=true;endPhoto();
+      for(const [gear,rig] of Object.entries(models))rig.root.visible=gear===current;
     }
     function draw(s,dt,transition=0,idle=false){
       inCabin=false;showGear(s.gear||'ski');
@@ -149,6 +164,7 @@
       foot.y+=snow.visualOffset(s,dt);
       Object.assign(pose,s);pose.position=foot;
       land.update(foot);model.update(pose,terrain,dt);
+      if(!idle)film.record(pose,dt);
       if(fitting.active)fitting.update(pose,model,dt);
       else if(idle)summitCamera(foot,dt);
       else chase.update(pose,dt,model);
@@ -191,7 +207,7 @@
       return null;
     }
     function reset(keepTracks=false){
-      trails.reset();chase.reset();for(const rig of Object.values(models))rig.reset();
+      film.clear();trails.reset();chase.reset();for(const rig of Object.values(models))rig.reset();
       if(keepTracks)snow.resetSink();else snow.reset();
       breath.reset();powder.reset();gearFX.reset();
     }
@@ -231,7 +247,11 @@
       for(const m of riderMaterials)m.colorWrite=m.depthWrite=true;
       return lens;
     }
-    function drawPhoto(lens){flurries.lens(lens,canvas.height);atmosphere.update(pose,0,models[current],lens);renderer.render(scene,lens)}
+    function drawPhoto(lens){
+      const subject=replayPose||pose;
+      flurries.update(0,lens,canvas.height);
+      atmosphere.update(subject,0,models[subject.gear],lens);renderer.render(scene,lens);
+    }
     function capturePhoto(lens){
       const w=canvas.clientWidth,h=canvas.clientHeight;
       const ratio=Math.min(4096/Math.max(w,h),Math.max(2560/Math.max(w,h),renderer.getPixelRatio()));
@@ -242,8 +262,8 @@
       }finally{resize();drawPhoto(lens)}
       return out;
     }
-    function endPhoto(){for(const m of riderMaterials)m.colorWrite=m.depthWrite=!hiddenRider}
-    resize();return {warm,photoLens,drawPhoto,capturePhoto,endPhoto,photoFloor:opticalTerrain.getHeight,draw,drawCabin,cableway:ecology.cableway,resize,setScale,reset,setPreset,setConditions,setGame,switchGear,cameraInfo:chase.info,climate:atmosphere.info,
+    function endPhoto(){if(replayPose)return;for(const m of riderMaterials)m.colorWrite=m.depthWrite=!hiddenRider}
+    resize();return {warm,film,drawReplay,endReplay,photoLens,drawPhoto,capturePhoto,endPhoto,photoFloor:opticalTerrain.getHeight,draw,drawCabin,cableway:ecology.cableway,resize,setScale,reset,setPreset,setConditions,setGame,switchGear,cameraInfo:chase.info,climate:atmosphere.info,
       setAppearance,previewAppearance,openFitting:fitting.open,rotateFitting:fitting.rotate,
       closeFitting(){fitting.close();wasIdle=false;stageWidth=stageHeight=0;},
       look:chase.look,crash:gearFX.crash,railTap:gearFX.tap,

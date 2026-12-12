@@ -1,0 +1,149 @@
+{
+  "viewport": [
+    1440,
+    900
+  ],
+  "method": "Chrome headless, native GPU, one fresh page per case. Includes all consecutive play renders over first 12 seconds after departure. Wall time after each renderer.render; launch latency measured separately from capture-phase click.",
+  "runs": [
+    {
+      "gear": "ski",
+      "mode": "free",
+      "time": "noon",
+      "weather": "clear",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "seconds": 12,
+      "frames": 721,
+      "fps": 60.08,
+      "p95ms": 17.7,
+      "p99ms": 18.7,
+      "maxMs": 22.1,
+      "over100ms": 0,
+      "launchToFirstRenderMs": 37.2,
+      "gears": [
+        "ski"
+      ],
+      "maxDrawCalls": 232,
+      "programCounts": [
+        40
+      ],
+      "bufferWidths": [
+        1440
+      ],
+      "topKmh": 83.8,
+      "longTasksMs": []
+    },
+    {
+      "gear": "bike",
+      "mode": "timber",
+      "time": "sunset",
+      "weather": "flurries",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "seconds": 12.041,
+      "frames": 722,
+      "fps": 59.96,
+      "p95ms": 17.8,
+      "p99ms": 18.4,
+      "maxMs": 27.2,
+      "over100ms": 0,
+      "launchToFirstRenderMs": 21.8,
+      "gears": [
+        "bike"
+      ],
+      "maxDrawCalls": 84,
+      "programCounts": [
+        41
+      ],
+      "bufferWidths": [
+        1440
+      ],
+      "topKmh": 82.3,
+      "longTasksMs": []
+    },
+    {
+      "gear": "skate",
+      "mode": "street",
+      "time": "aurora",
+      "weather": "inversion",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "seconds": 12.024,
+      "frames": 722,
+      "fps": 60.05,
+      "p95ms": 17.5,
+      "p99ms": 17.9,
+      "maxMs": 22,
+      "over100ms": 0,
+      "launchToFirstRenderMs": 34.7,
+      "gears": [
+        "skate"
+      ],
+      "maxDrawCalls": 45,
+      "programCounts": [
+        43
+      ],
+      "bufferWidths": [
+        1440
+      ],
+      "topKmh": 36.1,
+      "longTasksMs": []
+    },
+    {
+      "gear": "snowboard",
+      "mode": "free",
+      "time": "alpenglow",
+      "weather": "storm",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "seconds": 12.045,
+      "frames": 723,
+      "fps": 60.02,
+      "p95ms": 17.6,
+      "p99ms": 18,
+      "maxMs": 18.6,
+      "over100ms": 0,
+      "launchToFirstRenderMs": 20.3,
+      "gears": [
+        "snowboard"
+      ],
+      "maxDrawCalls": 234,
+      "programCounts": [
+        40
+      ],
+      "bufferWidths": [
+        1440
+      ],
+      "topKmh": 84.4,
+      "longTasksMs": []
+    },
+    {
+      "gear": "wingsuit",
+      "mode": "flight",
+      "time": "sunset",
+      "weather": "clear",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "seconds": 12.057,
+      "frames": 722,
+      "fps": 59.88,
+      "p95ms": 17.6,
+      "p99ms": 18,
+      "maxMs": 42.3,
+      "over100ms": 0,
+      "launchToFirstRenderMs": 20.6,
+      "gears": [
+        "wingsuit"
+      ],
+      "maxDrawCalls": 224,
+      "programCounts": [
+        40
+      ],
+      "bufferWidths": [
+        1440
+      ],
+      "topKmh": 125.7,
+      "longTasksMs": []
+    }
+  ]
+}

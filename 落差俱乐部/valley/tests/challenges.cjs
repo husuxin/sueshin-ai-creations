@@ -42,6 +42,11 @@ const game=makeGame(),summary={};
 for(const r of game.routes.filter(route=>!route.spawn.gear)){
   const run=descend(game,r);assert.ok(run.result.improved);assert.equal(run.result.ghostDelta,null);
   assert.deepEqual(game.best(r.id),{time:run.result.time,points:run.result.points});
+  const saved=JSON.parse(stored.get('sueshin.valley.records.v1.'+r.id));
+  assert.equal(saved.splits.length,r.points.length);
+  assert.equal(saved.splits[0],0);
+  assert.ok(saved.splits.every((v,i,a)=>!i||v>a[i-1]));
+  assert.ok(Math.abs(saved.splits.at(-1)-run.result.time)<.002);
   if(r.id==='speed')assert.ok(run.top>105);
   if(r.kind==='tricks'){assert.deepEqual(run.clean,['clean','clean']);assert.equal(run.combo,2);assert.ok(run.result.points>550);}
   const replay=descend(makeGame(),r,{ghost:true});assert.ok(replay.ghostSamples>100);assert.equal(replay.result.improved,false);assert.equal(replay.result.ghostDelta,0);

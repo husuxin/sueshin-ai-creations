@@ -1,0 +1,125 @@
+/* The departure summary stays in view while the destination list scrolls. */
+#atlas .atlas-side {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding-block: clamp(12px,3vh,27px) max(14px,env(safe-area-inset-bottom));
+}
+#atlas .atlas-side h1 { margin: 0 0 6px; }
+.atlas-sections { display: flex; gap: 16px; border-bottom: 1px solid var(--rule); }
+.atlas-sections button {
+  background: none;
+  border: 0;
+  padding: 6px 0 9px;
+  color: #385944;
+  font-size: 12px;
+  font-weight: 600;
+}
+.atlas-sections button:hover { text-decoration: underline; }
+.atlas-index {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #65756277 transparent;
+  padding: 0 5px 8px 0;
+}
+.atlas-index h2:first-child { display: none; }
+.atlas-index .route-link { gap: 7px; min-height: 34px; padding-block: 6px; }
+.atlas-index .route-link small { font: 11px system-ui,sans-serif; font-variant-numeric: tabular-nums; }
+#peak-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 7px; }
+.atlas-index .peak-link { min-height: 32px; text-align: left; padding: 5px 0; }
+.atlas-index button:hover { color: #9b4b25; }
+#atlas .depart { flex: none; margin: 0; padding-top: 13px; }
+.map-actions { display: flex; gap: 6px; }
+#map-guide-to {
+  flex: none;
+  border: 1px solid #486753;
+  background: transparent;
+  font-size: 12px;
+  padding: 0 12px;
+}
+#map-guide-to:hover { background: #dae1d3; }
+.route-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 0;
+  font-size: 11px;
+  line-height: 1.2;
+  margin-top: 8px;
+  color: #3a5f4b;
+  font-variant-numeric: tabular-nums;
+}
+.route-summary span+span { margin-left: 7px; padding-left: 7px; border-left: 1px solid var(--rule); }
+#map-retry {
+  margin: 0 20px 0 auto;
+  padding: 7px 0;
+  font-size: 12px;
+  border: none;
+  background: none;
+}
+#map-retry:hover,#atlas-close:hover { text-decoration: underline; }
+.map-trace { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.map-pin.labelled span { display: block; }
+.map-pin.label-left span { right: 100%; left: auto; }
+.map-pin span { pointer-events: none; }
+.map-pin.selected span { color: #fff9e9; background: #1b3b30; }
+.map-pin:hover,.map-pin:focus-visible { z-index: 4; }
+#map-current.label-left { transform: translateY(-50%); padding: 2px 4px 2px 8px; }
+#map-current.label-left:after { left: 0; right: auto; transform: translate(-50%,-50%) rotate(45deg); }
+#map-locate,#map-overview { width: auto; padding: 0 10px; font: 12px system-ui,sans-serif; }
+.map-zoom button:hover { background: #fffdf3; }
+#atlas .map-guide { right: calc(var(--right) + 195px); }
+.local-chart span { letter-spacing: 0; white-space: pre-line; font-variant-numeric: tabular-nums; }
+@media (max-width: 940px), (max-height: 540px) {
+  #atlas .map-guide { display: none; }
+  .atlas-index .route-link { font-size: 12px; }
+  .atlas-index .peak-link { font-size: 11px; }
+  #atlas .depart { padding-top: 8px; }
+  #atlas .depart p { margin: 5px 0 8px; font-size: 11px; }
+  .destination strong { font-size: 17px; }
+  .destination span { font-size: 14px; }
+}
+@media (max-width: 700px) and (min-height: 541px), (max-width: 449px) {
+  #atlas { --dock: clamp(232px,35vh,300px); }
+  #atlas .atlas-side {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+    grid-template-rows: auto auto minmax(0,1fr);
+    column-gap: 14px;
+    height: var(--dock);
+    padding-block: 12px max(10px,env(safe-area-inset-bottom));
+  }
+  #atlas .atlas-side h1 { margin: 0; }
+  #atlas .depart { grid-column: 2; grid-row: 1/4; padding-block: 0; }
+  #atlas .atlas-sections { grid-column: 1; grid-row: 2; gap: 12px; }
+  #atlas .atlas-sections button { font-size: 11px; padding: 5px 0; }
+  #atlas .atlas-index { grid-column: 1; grid-row: 3; }
+  #atlas #map-plate { bottom: var(--dock); }
+  .atlas-index .route-link { font-size: 11px; gap: 5px; }
+  .atlas-index .route-link i { width: 10px; flex-shrink: 0; }
+  .atlas-index .route-link small { font-size: 10px; white-space: nowrap; }
+  .atlas-index .route-link[aria-pressed=true]:after { display: none; }
+  .atlas-index .route-link[aria-pressed=true] { color: #954321; }
+  .atlas-index .peak-link { font-size: 11px; }
+  #atlas .route-summary { font-size: 10px; }
+  #map-retry { margin-right: 12px; }
+  .map-scale { left: var(--edge); }
+  .map-zoom button { height: 36px; min-width: 36px; }
+  #atlas #depart-button { padding: 8px 10px; }
+  #atlas #map-guide-to { padding-inline: 7px; }
+  #atlas .atlas-conditions { padding-top: 12px; }
+}
+@media (max-width: 440px) {
+  #atlas .map-actions { gap: 4px; }
+  #atlas #depart-button { font-size: 12px; justify-content: center; padding: 10px 4px; }
+  #atlas #depart-button span { display: none; }
+  #atlas #map-guide-to { padding-inline: 5px; font-size: 11px; }
+}
+@media (max-height: 540px) and (min-width: 450px) {
+  #atlas .atlas-side { padding: 9px 14px 10px var(--edge); }
+  #atlas .atlas-side h1 { margin: 0; font-size: 20px; }
+  #atlas .depart p { line-height: 1.35; }
+  #depart-button { padding: 6px 10px; }
+}

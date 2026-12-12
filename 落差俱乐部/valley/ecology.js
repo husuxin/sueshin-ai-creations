@@ -57,6 +57,11 @@
       grove(p.x-29,z,32,59);grove(p.x+29,z+21,26,41);
     }
     for(let i=0;i<121&&terrain.maxZ>1100;i++)grove((rand()-.5)*1680,910+rand()*1030,29+rand()*90,28+rand()*68);
+    // Windbreaks on the old mill's west bank and rear ridge. Append these
+    // after the mountain groves to preserve every existing seeded tree.
+    for(const [x,z,radius] of [[-123,-785,43],[-109,-859,41],[-129,-934,44],[-57,-961,58],[33,-965,51]]){
+      grove(x,z,radius,27);
+    }
     list.canopyDistance=p=>{
       if(p.y>snowline+30)return Infinity;
       let nearest=Infinity;const bx=Math.floor(p.x/9),bz=Math.floor(p.z/9);
@@ -131,14 +136,20 @@
   function standMaterial(T,texture,atmosphere,impostor=false){
     const m=new T.MeshStandardMaterial({map:texture,side:T.DoubleSide,roughness:.91,metalness:0,alphaTest:.29});
     m.onBeforeCompile=shader=>{
-      shader.vertexShader='varying float branchSnow;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+      shader.vertexShader='varying float branchSnow, crownHeight;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+        crownHeight=position.y;
         vec2 treeCell=instanceMatrix[3].xz*.019;branchSnow=(.48+.47*sin(treeCell.x*3.83+treeCell.y*4.14))*smoothstep(-360.,-90.,instanceMatrix[3].z);`);
       if(impostor)shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal*=faceDirection;');
-      shader.fragmentShader='varying float branchSnow;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+      shader.fragmentShader='varying float branchSnow, crownHeight;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
         float frost=smoothstep(.13,.64,dot(diffuseColor.rgb,vec3(.21,.72,.07)));
+        float crown=smoothstep(.10,.96,crownHeight);
+        float retained=branchSnow*(.74+.26*crown);
+        vec3 pine=vec3(.040,.082,.051)*(.53+.65*crown);
         diffuseColor.rgb*=mix(vec3(.69,.85,.75),vec3(1.),frost);
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.095,.18,.12),frost*(1.-branchSnow)*.82);
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.83,.89,.91),frost*branchSnow*.38);`);
+        diffuseColor.rgb=mix(diffuseColor.rgb,pine,frost*(1.-retained)*.94);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.83,.89,.91),frost*retained*.38);
+        // The distant crossed planes cannot cast branch shadows onto each other.
+        ${impostor?'diffuseColor.rgb*=mix(.42,.82,crown);':''}`);
     };
     m.customProgramCacheKey=()=>'valley-conifer-'+(impostor?'crown':'branch');
     atmosphere.applyMaterial(m);return m;
@@ -193,8 +204,8 @@
     const geometry={beam:new T.BoxGeometry(),tube:new T.CylinderGeometry(1,1,1,8),pylon:new T.CylinderGeometry(.72,1,1,10)};
     const material=new T.MeshStandardMaterial({color:0xffffff,roughness:.67,metalness:.28});atmosphere.applyMaterial(material);
     const buckets={beam:[],tube:[],pylon:[]},d=new T.Vector3(),m=new T.Object3D(),V=(x,y,z)=>new T.Vector3(x,y,z);
-    function box(x,y,z,w,h,l,col){
-      m.position.set(x,y,z);m.rotation.set(0,0,0);m.scale.set(w,h,l);m.updateMatrix();
+    function box(x,y,z,w,h,l,col,yaw=0){
+      m.position.set(x,y,z);m.rotation.set(0,yaw,0);m.scale.set(w,h,l);m.updateMatrix();
       buckets.beam.push([m.matrix.clone(),col]);
     }
     function rod(shape,a,b,r,col){
@@ -242,9 +253,23 @@
           rod('tube',V(cx+dx,y-.5,z+dz),V(cx+dx+(dx>0?-1.13:1.13),y+.53,z+dz),.075,'#586966');
         }
       }
-      box(cx+1.48,y+.73,z,12.0,.26,16.9,'#869794');
-      box(cx+1.48,y+.91,z,12.24,.17,17.12,'#c8d1cd');
-      box(cx+1.48,y+.44,z-8.14,11.94,.35,.23,'#546864');
+      box(cx+1.48,y+.73,z,12.0,.26,16.9,'#526461');
+      box(cx+1.48,y+.98,z,12.24,.25,17.12,'#dce6ec');
+      // Fascia, larch windbreak and railings share the station's existing batches.
+      for(const face of [-1,1]){
+        box(cx+1.48,y+.39,z+face*8.38,11.94,.48,.20,'#995634');
+        box(cx+1.48,y+.11,z+face*8.38,11.94,.08,.20,'#dfaa69');
+      }
+      for(let plank=0;plank<19;plank++){
+        box(cx+7.08,deck+1.99,z-5.73+plank*.30,.145,3.95,.226,
+          ['#b67d55','#996441','#c28b57','#a36d49'][plank%4]);
+      }
+      for(const railY of [.42,1.08])box(cx+7,deck+railY,z+3.8,.096,.092,7.6,'#68766d');
+      for(const dz of [1.9,3.8,7.55])box(cx+7,deck+.53,z+dz,.075,1.1,.075,'#50625e');
+      if(stop.terminal){
+        box(cx+1.48,y+1.15,z,12.25,.21,17.11,'#edf2f6');
+        for(let col=0;col<7;col++)box(cx-3.70+col*1.70,y+1.28,z,.065,.07,17.11,'#d3dfe7');
+      }
       // Sheltered ticket hut, glazing and the uphill access ramp.
       const hutX=cx-3.97,hutZ=z-2.9;
       let footing=Infinity;
@@ -254,32 +279,32 @@
       box(cx-3.97,deck+2.04,z-2.9,1.96,.98,3.43,'#435e66');
       box(cx-3.97,deck+2.72,z-2.9,2.34,.23,3.92,'#75867f');
       for(const dz of [-4.5,-2.9,-1.3])box(cx-2.96,deck+2.04,z+dz,.07,1.04,.09,'#c0c9bb');
-      const entryX=stop.x-1.3,endZ=z+7.62,approach=terrain.getHeight(entryX,endZ+7)+relief(entryX,endZ+7);
-      for(let j=0;j<12;j++){
-        const f=(j+.5)/12,h=approach+(deck-approach)*f;
-        box(entryX-4.5*f,h-.15,endZ+7-f*7,2.75,.26,.78,'#998f78');
+      const entryX=stop.x-1.3,endZ=z+7.36,approach=terrain.getHeight(entryX,endZ+7)+relief(entryX,endZ+7);
+      const yaw=Math.atan2(4.5,7),length=Math.hypot(4.5,7),steps=Math.max(12,Math.ceil(Math.abs(approach-deck)/.19));
+      for(let j=0;j<steps;j++){
+        const f=(j+.5)/steps,h=approach+(deck-approach)*f;
+        box(entryX-4.5*f,h-.11,endZ+7-f*7,2.68,.22,length/steps+.018,j%2?'#b49168':'#aa8059',yaw);
       }
-      for(const side of [-1.12,1.12]){
-        const foot=V(entryX+side,approach-.27,endZ+7),head=V(entryX-4.5+side,deck-.27,endZ);
+      for(const side of [-1.23,1.23]){
+        const dx=side*Math.cos(yaw),dz=-side*Math.sin(yaw);
+        const foot=V(entryX+dx,approach-.27,endZ+7+dz),head=V(entryX-4.5+dx,deck-.27,endZ+dz);
         rod('beam',foot,head,.19,'#5f665e');
         for(const f of [.1,.55,.96]){
           const a=foot.clone().lerp(head,f),base=terrain.getHeight(a.x,a.z);
           if(a.y>base+.2)rod('beam',V(a.x,base-.2,a.z),a,.16,'#6d7267');
         }
-        if(side>0){
-          for(const f of [.02,.5,.98]){const a=foot.clone().lerp(head,f);rod('tube',a,a.clone().addScaledVector(up,1.12),.035,'#737d72')}
-          rod('tube',foot.addScaledVector(up,1.12),head.addScaledVector(up,1.12),.037,'#a9ab98');
-        }
+        for(const f of [.02,.26,.5,.74,.98]){const a=foot.clone().lerp(head,f);rod('tube',a,a.clone().addScaledVector(up,1.24),.037,'#576565')}
+        rod('tube',foot.addScaledVector(up,1.24),head.addScaledVector(up,1.24),.048,'#ca8d56');
       }
       for(const offset of [-6.2,1.7,4.65])box(cx+6.64,y+.52,z+offset,.21,.09,1.42,'#f3e4b6');
       // Station signs are one atlas and one draw call, with type facing both approaches.
       const ry=i*128;ctx.fillStyle='#24413e';ctx.fillRect(0,ry,768,128);ctx.fillStyle='#dfbe77';ctx.fillRect(12,ry+14,8,100);
-      ctx.textBaseline='middle';ctx.fillStyle='#f5f3e7';ctx.font='600 56px system-ui,sans-serif';ctx.textAlign='left';ctx.fillText(stop.name,48,ry+64);
-      ctx.fillStyle='#d5c6a0';ctx.font='24px system-ui,sans-serif';ctx.textAlign='right';ctx.fillText(i===line.stations.length-1?'SUMMIT':'GONDOLA  ↑',739,ry+64);
+      ctx.textBaseline='middle';ctx.fillStyle='#f5f3e7';ctx.font='700 73px system-ui,sans-serif';ctx.textAlign='left';ctx.fillText(stop.name,48,ry+64);
+      ctx.fillStyle='#f6d5a4';ctx.font='600 41px system-ui,sans-serif';ctx.textAlign='right';ctx.fillText(stop.terminal?'SUMMIT':'GONDOLA  ↑',739,ry+64);
       for(const face of [-1,1]){
         const start=signP.length/3;
         for(const [xx,yy] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
-          signP.push(cx+1.48+face*xx*2.6,y+.36+yy*.43,z+face*8.62);
+          signP.push(cx+1.48+face*xx*3.6,y+.51+yy*.60,z+face*8.62);
           signUV.push(xx<0?.003:.997,1-(i+(yy<0?.993:.007))/line.stations.length);
         }
         signIndex.push(start,start+1,start+2,start,start+2,start+3);

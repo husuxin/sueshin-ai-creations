@@ -140,7 +140,10 @@
           const mountAhead=bike?.36:skate?.04:.45;
           wanted.copy(p).addScaledVector(forward,mountAhead).addScaledVector(right,bike?.24:skate?.09:.13);
           if(s.gear==='wingsuit'&&model?.root){
-            wanted.set(.75,1.19,-.10);model.root.localToWorld(wanted);
+            const glove=model.root.userData?.wingTips?.[1];
+            if(glove){wanted.copy(glove);wanted.x+=.03;wanted.z-=.035}
+            else wanted.set(.75,1.19,-.10);
+            model.root.localToWorld(wanted);
           }
           const deckHeight=s.grounded?surfaceHeight(wanted.x,wanted.z):p.y+Math.sin(s.pitch||0)*mountAhead;
           if(s.gear!=='wingsuit')wanted.y=deckHeight+(bike?.78:skate?.25:.36)-.075*fast;

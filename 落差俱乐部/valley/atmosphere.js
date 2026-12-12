@@ -6,7 +6,7 @@
   const daySeconds=480;
   const palettes={
     noon:{elevation:54,azimuth:-48,sun:0xfff7e9,power:3.18,hemi:.67,upper:0xabcfff,ground:0xa2bbd4,
-      fill:.24,fillTint:0xcbdffd,sky:0x236db5,horizon:0x9ecae3,fog:0xadcbd9,cloud:0xf0f5f3,shadow:0x9dafbf,night:0,warmth:0,pink:0,exposure:1.04},
+      fill:.24,fillTint:0xcbdffd,sky:0x205fae,horizon:0x98c6e7,fog:0xa0bdd5,cloud:0xf0f5f3,shadow:0x9dafbf,night:0,warmth:0,pink:0,exposure:1.04},
     sunset:{elevation:14,azimuth:-16,sun:0xffc898,power:3.46,hemi:.52,upper:0xb2d3ff,ground:0xb8b7c2,
       fill:.24,fillTint:0xc2c7e5,sky:0x527ba4,horizon:0xf4af84,fog:0xdab4a4,cloud:0xffc49e,shadow:0x9991a1,night:0,warmth:1,pink:.1,exposure:1.04},
     alpenglow:{elevation:6,azimuth:11,sun:0xffb5af,power:1.18,hemi:.55,upper:0x9fb5e5,ground:0x9f9bb1,
@@ -118,7 +118,7 @@
         float toward=max(0.,dot(d,skySunRay));
         vec2 wind=vec2(.000055,.000019)*skyTime*(.35+skyWind*1.8);
         vec2 projection=d.xz/max(.065,h+.145);
-        float upperEdge=mix(.48,.67,max(skyNight,max(skyWarmth,skyPink)));
+        float upperEdge=mix(.41,.61,max(skyNight,max(skyWarmth,skyPink)));
         float high=smoothstep(-.10,upperEdge,h),rim=exp(-abs(h-.025)*7.6);
         vec3 c=mix(skyRim,skyTop,high);
         c=mix(c,vec3(.73,.39,.235),skyWarmth*.17*rim);
@@ -149,6 +149,16 @@
         float ceiling=skyCover*mix(.04+.82*cover,.67+.33*cover,skyCover*skyCover);
         float massLit=clamp(.49+3.9*(mass-texture2D(skyNoise,uv+skySunRay.xz*.023).r)+.15*fibre,0.,1.);
         vec3 cloudTint=mix(skyBaseCloud,skyCloud,massLit+.12*pow(toward,6.));
+        // A thin high deck catches the last light. Stretched ice filaments
+        // drift across the sun more slowly than the lower weather layer.
+        vec2 highUV=mat2(.92,.39,-.39,.92)*projection*vec2(.054,.139)+wind*.46;
+        vec3 plume=texture2D(skyNoise,highUV+.12).rgb;
+        vec2 curl=vec2(plume.b-.5,plume.r-.5);
+        vec3 threads=texture2D(skyNoise,highUV*vec2(1.52,3.86)+curl*.24).rgb;
+        float cirrus=smoothstep(.48,.74,.58*plume.r+.27*plume.g+.15*threads.r);
+        cirrus*=(.35+.65*threads.g)*smoothstep(.01,.20,h)*(1.-skyCover)*(1.-skyNight);
+        vec3 rimLight=mix(skyCloud,vec3(1.22,.66,.47),skyWarmth*.63+skyPink*.32);
+        c=mix(c,rimLight,cirrus*(.46+.20*pow(toward,5.)));
         c=mix(c,cloudTint,ceiling*(.37+.63*smoothstep(-.09,.18,h)));
         gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
@@ -342,6 +352,7 @@
       m.customProgramCacheKey=()=>key+'-valley-atmosphere-6'+(exterior?'-exterior':'');
       m.onBeforeCompile=function(shader,webgl){
         old.call(this,shader,webgl);
+        if(exterior)shader.uniforms.skyNoise=u.skyNoise;
         for(const name of ['atmoBounds','atmoRidge','atmoMaskUV','atmoMaskMix','atmoFog','atmoDensity','atmoRidgeAmount','skySunRay','skyWarmth','skyTop','skyRim'])shader.uniforms[name]=u[name];
         shader.vertexShader=`varying vec4 atmoWorldShade;uniform sampler2D atmoRidge;uniform vec4 atmoMaskUV,atmoBounds;uniform float atmoRidgeAmount,atmoMaskMix;
           `+shader.vertexShader.replace('#include <worldpos_vertex>',`#include <worldpos_vertex>
@@ -387,6 +398,11 @@
           float elevated=clamp((cameraPosition.y+atmoWorldShade.y)*.5-baseAir,0.,1500.);
           float broadHaze=rangeAir*(atmoDensity.x+.67*atmoDensity.y*exp(-elevated/680.));
           opticalDepth=mix(opticalDepth,broadHaze,.83*distantColumn);
+          // Seen from above, the damp valley floor scatters light well before
+          // the distant ridgeline. Keep this continuous across the map seam.
+          float descent=smoothstep(68.,290.,cameraPosition.y-atmoWorldShade.y);
+          float basinAir=1.-smoothstep(baseAir-30.,baseAir+325.,atmoWorldShade.y);
+          opticalDepth+=.00032*rangeAir*smoothstep(400.,1580.,rangeAir)*descent*basinAir;
           vec3 ray=airPath/max(rangeAir,.01);
           vec3 horizon=mix(skyRim,skyTop,smoothstep(-.11,.68,ray.y));
           vec3 airTint=atmoFog;

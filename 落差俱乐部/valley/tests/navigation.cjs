@@ -1,12 +1,25 @@
 'use strict';
 const assert = require('node:assert/strict');
-require('../terrain.js');require('../challenges.js');require('../nav.js');
+require('../terrain.js');require('../challenges.js');require('../nav.js');require('../map.js');
 
 const terrain=ValleyTerrain, routes=ValleyChallenges.create(terrain).routes;
 const {forks,jumps}=ValleyNav.landmarks(terrain);
 assert.equal(forks.length,5);
 assert.equal(jumps.length,terrain.lips.length+terrain.park.jumps.length);
 assert.ok(forks.every(f=>Number.isFinite(terrain.getHeight(f.x,f.z))&&f.boards.every(b=>b[1].length>1)));
+assert.ok(jumps.some(jump=>jump.name==='松针双连 · 下台'));
+for(const route of routes){
+  const item={route,spawn:route.spawn};
+  const trip=ValleyMap.itinerary(item,'snowboard',terrain);
+  assert.equal(trip[1],Math.round(route.length)+' m');
+  assert.equal(trip[3],route.points.length+' 道门');
+  const withBoard=ValleyMap.departure(item,'snowboard',terrain);
+  assert.equal(withBoard.gear,route.spawn.gear||'snowboard');
+  assert.equal(ValleyMap.departure(item,'wingsuit',terrain).gear,route.spawn.gear||'ski');
+}
+const onPlaza={spawn:{x:8,z:-712,heading:0}};
+assert.equal(ValleyMap.departure(onPlaza,'wingsuit',terrain).gear,'skate');
+assert.equal(ValleyMap.departure({spawn:{x:-5,z:-201}},'ski',terrain).gear,'bike');
 
 const transfer=forks.find(f=>f.name==='林道接驳');
 for(const [arrow,destination] of transfer.boards){
@@ -56,4 +69,28 @@ assert.equal(nav.update(s,info,.15),'');
 assert.equal(storage.get('sueshin.valley.first-ride.seconds.v1'),'30');
 nav.reset();assert.equal(nav.update(s,info,.15),'');
 assert.equal(ValleyNav.create(terrain,routes).update(s,info,.15),'');
-console.log('Marked snow and timber lips, all five forks, directional approach, map visibility and first-ride hints passed.');
+
+// The old 142 m cutoff hid the next marker while a flyer was still mid-course.
+const flight=routes.find(r=>r.id==='flight');
+s.gear='wingsuit';s.grounded=false;s.position={...flight.points[3]};
+nav.update(s,{active:flight,gate:4},.15);
+assert.ok(map.classList.contains('visible'));
+assert.match(map.children[1].textContent,/5 \/ 6 门.+离地 3–65 m/);
+nav.update(s,{active:flight,gate:5},.15);
+assert.match(map.children[1].textContent,/终点.+离地/);
+// A rider doing a 180 should still see a turn relative to travel, not board orientation.
+const rider={position:{x:0,z:0},velocity:{x:0,z:-12},heading:Math.PI};
+assert.match(ValleyNav.gateCue(rider,{points:[{x:20,z:-30}]},0),/^↗/);
+const point={x:0,z:2776,name:'雪冠主峰'};
+nav.setWaypoint(point);
+nav.update(s,{active:flight,gate:5},.15);
+assert.match(map.children[1].textContent,/终点/);
+nav.update(s,{},.15);
+assert.match(map.children[1].textContent,/雪冠主峰/);
+s.position={...point,y:terrain.getHeight(point.x,point.z)+50};
+nav.update(s,{},.15);assert.equal(nav.waypoint,point);
+s.position.y-=50;
+nav.update(s,{},.15);assert.equal(nav.waypoint,null);
+assert.match(map.children[1].textContent,/已到达/);
+nav.setWaypoint(point);nav.reset();assert.equal(nav.waypoint,null);
+console.log('Mountain starts, terrain-aware gear, navigation, flight height windows and first-ride hints passed.');

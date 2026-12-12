@@ -18,6 +18,19 @@ function equalPose(a,b){
 function snapshot(s){return {position:{...s.position},velocity:{...s.velocity},heading:s.heading}}
 const report={};
 {
+  const field={...flat,getSurfaceType:()=> 'groomed'},world=factory(field);
+  const s=world.create(field.spawn);
+  run(world,s,3,{fore:1,brake:1});assert.equal(s.speed,0);
+  run(world,s,3,{fore:1});assert.ok(s.speed>2&&s.speed<3.8&&s.position.z<-3);
+  run(world,s,15,{});assert.equal(s.speed,0);
+  run(world,s,2,{fore:1});assert.ok(s.speed>2,'Pole again after coasting to rest');
+  const reference=structuredClone(s);
+  for(const rider of [s,reference]){rider.speed=10;rider.velocity.z=-10}
+  run(world,s,1,{fore:1});
+  for(let i=0;i<4;i++)ski.step(reference,{fore:1},.25,field);
+  assert.ok(Math.abs(s.speed-reference.speed)<1e-8,'No pole boost at carving speed');
+}
+{
   const world=factory(ValleyTerrain),s=world.create(ValleyTerrain.spawn),reference=ski.create(ValleyTerrain);
   for(let i=0;i<1500;i++){
     const controls={fore:Math.sin(i*.032),steer:Math.sin(i*.012)*.37,charge:i>450&&i<525};

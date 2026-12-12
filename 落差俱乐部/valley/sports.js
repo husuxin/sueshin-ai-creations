@@ -390,6 +390,16 @@
       s.speed=length(s.velocity);s.slope=Math.acos(clamp(s.normal.y,0,1))*180/Math.PI;
       r.trickHeld=!!input.grab;tricks.manual(s,input,dt);
     }
+    // Push off with both poles only at walking pace. Taper the extra impulse
+    // away as the slope takes over, before the normal carving regime.
+    function pushOff(s,input,dt){
+      if(s.gear!=='ski'||!s.grounded||s.speed>=3.8||s.slope>=9||
+         !(input.fore>0)||input.brake||s.stumble>.15||s.switchStance)return;
+      axes(s.normal,s.heading);
+      const flat=clamp((9-s.slope)/4,0,1);
+      const push=2.8*flat*(1-s.speed/3.8)*Math.min(1,input.fore);
+      along(s.velocity,forward,push*dt);
+    }
     function step(s,input,dt){
       if(!Number.isFinite(dt)||dt<=0)return s;
       let remaining=Math.min(dt,.25);
@@ -404,7 +414,10 @@
             const p=s.position,v=s.velocity;
             const captured=!s.grounded&&terrain.park?.snowRails?.length&&
               catchRail(s,p.x+v.x*h,p.y+v.y*h-.5*G*h*h,p.z+v.z*h);
-            if(!captured)skis.step(s,input,h,terrain);
+            if(!captured){
+              pushOff(s,input,h);
+              skis.step(s,input,h,terrain);
+            }
           }
         }else if(s.gear==='wingsuit'){
           if(flight.step(s,input,h))equip(s,s.returnGear||'ski');

@@ -93,3 +93,68 @@ console.log('Ski stroke, tuck, plant, hockey stop, '+separation.toFixed(1)+'° s
     }
   }
 }
+
+// Check in each ski's own reference frame so the same grip survives a spin.
+for(const gear of ['ski','snowboard']){
+  const rig=fixture(gear);
+  Object.assign(rig.s,{grounded:false,airtime:.65,compression:.94,grab:1,trickPose:1});
+  for(const id of [1,2,3,gear==='ski'?4:14,5]){
+    for(const sign of [-1,0,1]){
+      Object.assign(rig.s,{trickId:id,spinRate:4*sign,lean:.28*sign,fore:sign});
+      rig.advance(40);
+      for(const side of ['left ','right ']){
+        const board=rig.bone(gear==='ski'?side+'ski and boot':'Twin-tip snowboard');
+        const knee=board.worldToLocal(rig.bone(side+'shin').getWorldPosition(v));
+        assert.ok(knee.y>.09,gear+' knee folds below the running surface on trick '+id);
+      }
+      if(gear==='ski'){
+        const hand=rig.bone((id>=3?'right ':'left ')+'forearm').localToWorld(new T.Vector3(0,.264,0));
+        const board=rig.bone((id===3||id===5?'right ':'left ')+'ski and boot');
+        const grip=board.worldToLocal(hand);
+        assert.ok(Math.abs(grip.z-[0,-.218,-.61,.57,-.218,.235][id])<.015);
+        assert.ok(Math.abs(grip.y-.029)<.015&&Math.abs(Math.abs(grip.x)-.05)<.01);
+      }
+    }
+  }
+  const torso=rig.bone('pelvis / jacket'),airHeight=torso.position.y;
+  Object.assign(rig.s,{grounded:true,grab:0,trickId:0,trickPose:0,compression:.4});
+  rig.advance();
+  assert.ok(Math.abs(torso.position.y-airHeight)<.05,'Touchdown snaps the torso in one frame');
+  rig.advance(24);
+  assert.ok(torso.position.y>airHeight+.08,'The hips must recover after contact');
+}
+
+{
+  const r=fixture('bike');
+  Object.assign(r.s,{grounded:false,airtime:.6,trickPose:1,compression:.19});
+  for(const trickId of [6,7,8,9]){
+    Object.assign(r.s,{trickId,barSpin:trickId===7?Math.PI:0,whip:trickId===6?1:0});
+    r.advance();
+    for(const side of ['left ','right ']){
+      assert.ok(r.bone(side+'forearm').scale.y<1.025,'Bike trick stretches a sleeve');
+      assert.ok(r.bone(side+'shin').scale.y<1.04,'Bike trick stretches a boot');
+    }
+  }
+}
+
+{
+  require('../contrails.js');
+  const r=fixture('wingsuit'),scene=new T.Scene(),trails=ValleyContrails.create(T,scene);
+  const wake=scene.children[0],positions=wake.geometry.attributes.position;
+  Object.assign(r.s,{grounded:false,airtime:1,lean:.5,fore:1,speed:29});
+  for(let frame=0;frame<90;frame++){
+    r.s.position.z-=29*dt;r.s.fore=Math.cos(frame*.11);
+    r.advance();trails.update(r.s,r.model.root,dt);
+    if(!frame)continue;
+    const direction=r.model.headAnchor.getWorldDirection(v).negate();
+    assert.ok(direction.z<-.75,'Visor should face along the flight path');
+    for(const [i,name] of ['left forearm','right forearm'].entries()){
+      const hand=r.bone(name).localToWorld(new T.Vector3(0,.264,0));
+      assert.ok(hand.distanceTo(v.fromBufferAttribute(positions,i*2))<.002,'Trail detaches from wrist while banking');
+    }
+  }
+  const colors=wake.geometry.attributes.color;
+  assert.ok(colors.getW(0)===1&&colors.getW(colors.count-1)===0);
+  trails.reset();assert.equal(wake.visible,false);
+}
+console.log('Ten grab contacts, knee clearance, landing recovery, MTB proportions and dynamic wing trails passed.');

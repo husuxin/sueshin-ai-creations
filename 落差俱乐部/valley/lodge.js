@@ -16,7 +16,7 @@
       [['A','D'],'切换脚尖刃、脚跟刃。深粉雪上逐渐压刃，让板尾漂移。'],
       [['W','Shift'],'按 W 在缓坡移重提速，Shift 横板制动。'],
       [['空格'],'蓄力后在雪槽唇或跳台松开。W / S 控制空翻。'],
-      [['X'],'腾空后按 X 抓板。单按 Indy，配 W / S 抓板头或尾，配 A 做 Melon，配 D 做 Method。'],
+      [['X'],'腾空后按 X 抓板。单按做 Indy，后手抓脚尖刃。配 W / S 抓板头或尾，配 A 做 Melon，配 D 做 Method。'],
       [['A','D'],'落在雪箱或铁杆顶面可横磨，左右微调平衡。']
     ],
     ski:[
@@ -24,7 +24,7 @@
       [['W','S'],'调整前后重心。按住 W，低速撑杖、高速收身。'],
       [['Shift'],'横板搓雪制动。'],
       [['空格'],'长按预压，在坡唇松开起跳。'],
-      [['X'],'单按 Indy。配 W / S 抓板头、板尾，配 A / D 做 Mute、Method。'],
+      [['X'],'只按 X 做 Indy，后手抓脚边板刃，松开收手。配 W / S 抓板头、板尾，配 A / D 做 Mute、Method。'],
       [['A','D'],'空中转体 180° 可反脚着陆。反脚起跳并收稳享 ×1.5。侧板落上雪杆或箱子可磨行。']
     ],
     bike:[
@@ -120,7 +120,17 @@
       const free=[start,...terrain.trails[0].points.slice(1),...terrain.park.forestGuide,...terrain.park.guide,bowl];paths.set('free',free);
     }
 
+    const brief=byId('summit-brief');
+    const intros={
+      free:'按住 W 出发，A / D 转向，空格蓄力跳跃',
+      park:'在两座桌台上起跳，空中按 X，落地前松开',
+      speed:'穿过全部旗门，挑战最快用时',
+      timber:'沿栈桥过弯，连续越过两座木跳台',
+      street:'过起点后蹬地加速，起跳翻板或磨杆',
+      flight:'穿过峡谷风标，从索道下方冲线'
+    };
     function paintModes(){
+      brief.textContent=intros[mode];
       for(const button of buttons){
         const id=button.dataset.mode,active=id===mode;
         if(button.dataset.painted===String(active))continue;
@@ -129,15 +139,27 @@
         drawLine(canvas,paths.get(id),active,getComputedStyle(button).getPropertyValue('--route-ink').trim()||'#adcec5',id);
       }
     }
-    function equipment(next){if(Object.hasOwn(gearNames,next)){gear=next;gearSelect.value=gear}}
+    function equipment(next){
+      if(!Object.hasOwn(gearNames,next))return;
+      gear=next;gearSelect.value=gear;
+    }
+    function chooseGear(next){
+      equipment(next);
+      if(gear==='wingsuit')mode='flight';
+      else if(gear==='bike')mode='timber';
+      else if(gear==='skate')mode='street';
+      else if(!['park','speed'].includes(mode))mode='free';
+      paintModes();actions.equip(gear);
+    }
     function selectMode(next){
       mode=next;paintModes();
-      if(mode!=='free'&&gear!==recommended[mode]){
+      if((gear==='ski'||gear==='snowboard')&&['free','park','speed'].includes(mode))return;
+      if(gear!==recommended[mode]){
         equipment(recommended[mode]);actions.equip(gear);
       }
     }
     for(const button of buttons)button.addEventListener('click',()=>selectMode(button.dataset.mode));
-    gearSelect.addEventListener('change',()=>{equipment(gearSelect.value);actions.equip(gear)});
+    gearSelect.addEventListener('change',()=>chooseGear(gearSelect.value));
     const depart=()=>{if(!lodge.hidden&&!guide.open)actions.start(mode,gear)};
     startButton.onclick=depart;resumeButton.onclick=()=>actions.resume();
     byId('summit-home').onclick=()=>actions.home();
@@ -204,7 +226,7 @@
     }
     function hide(){closeGuide();lodge.hidden=true}
     settings('noon','clear',false);
-    return {show,hide,settings,equipment,depart,toggleGuide,closeGuide,get guideOpen(){return guide.open}};
+    return {show,hide,settings,equipment,chooseGear,depart,toggleGuide,closeGuide,get guideOpen(){return guide.open}};
   }
   globalThis.ValleyLodge={create};
 })();

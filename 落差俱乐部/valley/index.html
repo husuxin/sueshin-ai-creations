@@ -4,10 +4,12 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#162923"><title>Sueshin 落差俱乐部 · 开放山谷</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23232d28'/%3E%3Cpath d='M23 8H13l-5 8h15l-5 8H8' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="hud.css?v=9">
-<link rel="stylesheet" href="gear.css?v=9">
-<link rel="stylesheet" href="lodge.css?v=9">
-<link rel="stylesheet" href="wardrobe.css?v=9">
+<link rel="stylesheet" href="hud.css?v=10">
+<link rel="stylesheet" href="gear.css?v=10">
+<link rel="stylesheet" href="lodge.css?v=10">
+<link rel="stylesheet" href="wardrobe.css?v=10">
+<link rel="stylesheet" href="club.css?v=10">
+<link rel="stylesheet" href="map.css?v=10">
 </head>
 <body>
 <canvas id="slope" tabindex="0" aria-label="开放山地运动公园。1 滑雪、2 山地车、3 滑板、4 单板、5 翼装。方向键操控，空格蓄力或压车，X 空中特技。V 切机位，M 山图，T 天气。"></canvas>
@@ -23,6 +25,11 @@
     </nav>
   </header>
   <div class="summit-dock">
+    <div class="summit-planner">
+      <button type="button" id="open-school" aria-haspopup="dialog">新手训练 <span id="school-progress"></span> ↗</button>
+      <button type="button" id="open-records" aria-haspopup="dialog">挑战纪录 ↗</button>
+      <span id="summit-brief"></span>
+    </div>
     <div class="summit-routes" role="group" aria-label="出发模式">
       <button type="button" class="summit-route" data-mode="free" aria-pressed="true"><canvas aria-hidden="true"></canvas><span><strong>自由滑行</strong><small>双峰 · 全山纵贯</small></span></button>
       <button type="button" class="summit-route" data-mode="park" aria-pressed="false"><canvas aria-hidden="true"></canvas><span><strong>公园跳台线</strong><small>雪脊双台 · 技巧</small></span></button>
@@ -48,6 +55,7 @@
     <button id="map-control" type="button" title="打开雪山全图"><kbd>M</kbd>山图</button>
     <button type="button" id="wardrobe-control" data-open-wardrobe aria-haspopup="dialog" aria-controls="wardrobe-drawer" title="穿搭与涂装"><kbd>B</kbd><span>穿搭</span></button>
     <button id="photo-control" type="button" title="定格拍照（P）" aria-label="定格拍照"><i class="photo-icon" aria-hidden="true"></i><kbd>P</kbd></button>
+    <button id="pause-ride" type="button" aria-haspopup="dialog" title="暂停滑行"><kbd>Esc</kbd>暂停</button>
     <button id="summit-home" type="button" title="返回山顶主界面，可继续原处滑行">山顶</button>
     <button id="sound-control" type="button" title="切换声音"><kbd>N</kbd><span id="sound-name">开启声音</span></button>
     <button id="guide-control" type="button" data-open-guide aria-haspopup="dialog" aria-controls="guide-book" title="操作指南"><kbd>H</kbd>指南</button>
@@ -60,6 +68,20 @@
     <button class="gear-option" type="button" data-gear="wingsuit"><kbd>5</kbd>翼装</button>
     <button id="wheel-close" type="button" aria-label="收起装备轮盘">×</button>
   </div>
+  <aside id="lesson-hud" hidden aria-live="polite">
+    <div><small id="lesson-step"></small><button id="lesson-stop" aria-label="结束训练，继续自由滑行">退出训练</button></div>
+    <strong id="lesson-instruction"></strong>
+    <progress max="1" value="0" id="charge-level" aria-label="起跳蓄力"></progress>
+    <div id="lesson-result" hidden><button id="lesson-retry">再练一次 <kbd>R</kbd></button><button id="lesson-watch">动作回看</button><button id="lesson-next">下一课 ↗</button></div>
+  </aside>
+  <div id="touch-pad" hidden>
+    <div id="steer-pad" aria-label="拖动摇杆转向，上推加速"><i></i><span>上推加速</span></div>
+    <div id="touch-actions">
+      <button data-action="grab">花式</button><button data-action="brake">刹车</button><button data-action="pop">蓄力</button>
+      <button data-action="fold" hidden>收翼</button>
+    </div>
+  </div>
+  <div id="charge-ring" hidden aria-label="蓄力进度"></div>
   <div class="speed-block"><button id="speed-read" type="button" title="双击回到出发点" aria-label="速度，双击重回出发点"><b id="speed">0</b><span>km/h</span></button><div class="hairline" aria-hidden="true"><i id="speed-fill"></i></div><div id="run-clock" hidden></div></div>
   <div class="run-data"><div class="air-detail" id="air-detail" hidden></div><div class="metrics"><span>落差 <b id="drop-read">0</b> m</span><span>技巧 <b id="points-read">0</b></span></div>
     <div class="rail-gauge" id="rail-gauge" role="meter" aria-label="磨杆或 Manual 平衡" aria-valuemin="-100" aria-valuemax="100" hidden><span>平衡</span><i></i></div>
@@ -67,10 +89,41 @@
   <button id="lift-board" type="button" hidden><small></small><span>按 <kbd>F</kbd> 乘坐索道上山</span></button>
   <div id="ride-notice" role="status" aria-live="polite"></div>
   <section class="finish-strip" id="finish-strip" aria-live="polite" aria-atomic="true" aria-hidden="true" aria-label="冲线成绩">
-    <div class="finish-course"><span>FINISH</span><strong id="finish-name"></strong></div>
+    <div class="finish-course"><span id="finish-rank">FINISH</span><strong id="finish-name"></strong></div>
     <dl><div><dt>本趟用时</dt><dd id="finish-time"></dd></div><div><dt>技巧总分</dt><dd id="finish-points"></dd></div><div><dt>对比幽灵</dt><dd id="finish-gap"></dd></div></dl>
   </section>
 </main>
+<dialog id="club-book" aria-labelledby="club-title">
+  <header><h2 id="club-title">滑行手册</h2><button id="club-close" aria-label="关闭">×</button></header>
+  <div id="club-tabs"><button data-page="school">新手训练</button><button data-page="records">挑战纪录</button></div>
+  <div id="club-entries"></div>
+</dialog>
+<dialog id="pause-sheet" aria-labelledby="pause-title">
+  <header><h2 id="pause-title">已暂停</h2><button id="pause-close" aria-label="继续滑行">×</button></header>
+  <p id="pause-route"></p>
+  <dl id="run-stats"><div><dt>本趟里程</dt><dd id="stat-length"></dd></div><div><dt>最高时速</dt><dd id="stat-top"></dd></div><div><dt>最长腾空</dt><dd id="stat-air"></dd></div></dl>
+  <div id="pause-actions">
+    <button id="pause-continue">继续滑行 <kbd>Esc</kbd></button>
+    <button id="pause-retry">重新出发 <kbd>R</kbd></button>
+    <button id="pause-replay">动作回看 <kbd>Q</kbd></button>
+    <button id="pause-map">选择出发点 <kbd>M</kbd></button>
+    <button id="pause-guide">操作指南 <kbd>H</kbd></button>
+    <button id="pause-sound">切换声音 <kbd>N</kbd></button>
+    <button id="pause-exit">退出挑战</button>
+    <button id="pause-home">回到山顶</button>
+  </div>
+</dialog>
+<section id="replay-panel" aria-label="动作回看" hidden>
+  <header><span>动作回看</span><strong id="replay-label"></strong><output id="replay-elapsed"></output></header>
+  <input id="replay-time" type="range" min="0" max="12" step="any" aria-label="回看时间">
+  <div>
+    <button id="replay-play">播放</button>
+    <select id="replay-rate" aria-label="播放速度"><option value=".25">¼ 倍速</option><option value=".5" selected>½ 倍速</option><option value="1">原速</option></select>
+    <span>左右键逐帧 · 拖动环绕</span>
+    <button id="replay-photo">定格拍照</button>
+    <button id="replay-close">继续滑行</button>
+  </div>
+</section>
 <div class="photo-signature" id="photo-signature" hidden><i>Sueshin · 落差俱乐部</i><small></small></div>
 <section class="photo-panel" id="photo-panel" aria-label="定格摄影" hidden>
   <header><h2>定格摄影</h2><button id="photo-close" type="button">继续滑行 <kbd>Esc</kbd></button></header>
@@ -78,7 +131,7 @@
   <div class="photo-weather"><label>时段<select id="photo-time"><option value="noon">正午蓝天</option><option value="sunset">黄金日落</option><option value="alpenglow">蓝调粉霞</option><option value="aurora">极光午夜</option></select></label>
   <label>天气<select id="photo-weather"><option value="clear">晴朗</option><option value="flurries">轻雪微风</option><option value="storm">大雪浓雾</option><option value="inversion">山谷云海</option></select></label></div>
   <label><input id="photo-stamp" type="checkbox" checked> 印入俱乐部角标</label>
-  <p>拖动或 IJKL 环绕 · 滚轮或 W/S 推拉 · A/D 横移</p>
+  <p>拖动或 IJKL 环绕 · 双指、滚轮或 W/S 推拉 · A/D 横移</p>
   <button type="button" id="photo-save">保存高清剧照 PNG ↓</button><small id="photo-status" role="status"></small>
 </section>
 <aside id="cabin-status" hidden aria-label="上行索道"><div><small id="cabin-origin"></small><strong>雪冠峰站 ↑</strong></div><progress id="cabin-progress" max="1" value="0" aria-label="上山进度"></progress><span id="cabin-eta"></span><button type="button" id="lift-skip">直达峰顶 <kbd>F</kbd></button></aside>
@@ -105,7 +158,7 @@
   <header class="guide-heading"><h2 id="guide-title">操作指南</h2><button id="guide-close" type="button" aria-label="关闭操作指南">关闭 <kbd>Esc</kbd></button></header>
   <div class="guide-tabs" role="group" aria-label="选择运动"></div>
   <div class="guide-sports"></div>
-  <div class="guide-shared"><section><h3>机位与装备</h3><p><kbd>V</kbd> 切换机位　<kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> 或右键拖动环顾</p><p><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd><kbd>5</kbd> 切换装备　<kbd>P</kbd> 定格拍照　<kbd>B</kbd> 穿搭与涂装　<kbd>M</kbd> 山图　<kbd>T</kbd> 换天气　<kbd>F</kbd> 乘索道 / 直达峰顶</p></section><section><h3>空翻与连击</h3><p>起跳后重新按 W / S 前翻或后翻，配 A / D 斜轴转体。接近完整一圈时松开收平。磨杆与 Manual 可续接 ×10 连击。</p></section><section><h3>触屏操作</h3><p>左侧拖动转向，上推前压或发力。右侧上方按住蓄力、松开起跳，腾空后再点施展特技。右下按住制动。空中左侧上下拖动可翻转，配合右上抓板选择招式。</p></section></div>
+  <div class="guide-shared"><section><h3>机位与装备</h3><p><kbd>V</kbd> 切换机位　<kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd> 或右键拖动环顾</p><p><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd><kbd>5</kbd> 切换装备　<kbd>Q</kbd> 回看近 12 秒　<kbd>P</kbd> 定格拍照　<kbd>B</kbd> 穿搭与涂装　<kbd>M</kbd> 山图　<kbd>T</kbd> 换天气　<kbd>F</kbd> 乘索道 / 直达峰顶</p></section><section><h3>空翻与连击</h3><p><kbd>Esc</kbd> 暂停、回山顶或退出挑战　<kbd>R</kbd> 重新出发</p><p>起跳后重新按 W / S 前翻或后翻，配 A / D 斜轴转体。接近完整一圈时松开收平。磨杆与 Manual 可续接 ×10 连击。</p></section><section><h3>触屏操作</h3><p>左摇杆上推加速，横推转弯。按住「蓄力」再松开起跳，空中按「花式」配合摇杆选择动作。翼装时上推俯冲，下拉抬头，点「收翼」落地。</p></section></div>
 </dialog>
 <dialog id="wardrobe-drawer" class="fitting-dialog" aria-labelledby="wardrobe-title">
   <div id="fitting-stage" tabindex="0" role="group" aria-label="实时三维展示。拖动或用方向键旋转。">
@@ -137,9 +190,9 @@
 <aside id="wardrobe-unlock" role="status" aria-live="polite" aria-atomic="true" hidden><i class="unlock-swatch" aria-hidden="true"></i><div><small></small><strong></strong></div></aside>
 <p id="error" role="alert" hidden></p>
 <script src="../vendor/three.min.js"></script>
-<script src="parkland.js?v=9"></script><script src="terrain.js?v=9"></script><script src="tricks.js?v=9"></script><script src="physics.js?v=9"></script><script src="flight.js?v=9"></script><script src="sports.js?v=9"></script><script src="wardrobe.js?v=9"></script><script src="wardrobe-materials.js?v=9"></script><script src="skier.js?v=9"></script><script src="gear-model.js?v=9"></script>
-<script src="../park-scans.js"></script><script src="../alpine-maps.js"></script><script src="../relief.js"></script><script src="forest-atlas.js"></script>
-<script src="atmosphere.js?v=9"></script><script src="snow.js?v=9"></script><script src="cableway.js?v=9"></script><script src="ecology.js?v=9"></script><script src="snowfall.js?v=9"></script><script src="breath.js?v=9"></script>
-<script src="ranges.js?v=9"></script><script src="camera.js?v=9"></script><script src="vfx.js?v=9"></script><script src="gear-fx.js?v=9"></script><script src="audio.js?v=9"></script><script src="gear-wheel.js?v=9"></script>
-<script src="challenges.js?v=9"></script><script src="course-view.js?v=9"></script><script src="map.js?v=9"></script><script src="hud.js?v=9"></script><script src="wardrobe-camera.js?v=9"></script><script src="contrails.js?v=9"></script><script src="photo.js?v=9"></script><script src="view.js?v=9"></script><script src="presentation.js?v=9"></script><script src="nav.js?v=9"></script><script src="lodge.js?v=9"></script><script src="wardrobe-ui.js?v=9"></script><script src="main.js?v=9"></script>
+<script src="parkland.js?v=10"></script><script src="terrain.js?v=10"></script><script src="tricks.js?v=10"></script><script src="physics.js?v=10"></script><script src="flight.js?v=10"></script><script src="sports.js?v=10"></script><script src="wardrobe.js?v=10"></script><script src="wardrobe-materials.js?v=10"></script><script src="skier.js?v=10"></script><script src="gear-model.js?v=10"></script>
+<script src="../park-scans.js"></script><script src="../alpine-maps.js"></script><script src="../relief.js"></script><script src="forest-atlas.js?v=10"></script>
+<script src="atmosphere.js?v=10"></script><script src="snow.js?v=10"></script><script src="cableway.js?v=10"></script><script src="ecology.js?v=10"></script><script src="snowfall.js?v=10"></script><script src="breath.js?v=10"></script>
+<script src="ranges.js?v=10"></script><script src="camera.js?v=10"></script><script src="vfx.js?v=10"></script><script src="gear-fx.js?v=10"></script><script src="audio.js?v=10"></script><script src="gear-wheel.js?v=10"></script>
+<script src="challenges.js?v=10"></script><script src="course-view.js?v=10"></script><script src="map.js?v=10"></script><script src="hud.js?v=10"></script><script src="wardrobe-camera.js?v=10"></script><script src="contrails.js?v=10"></script><script src="photo.js?v=10"></script><script src="replay.js?v=10"></script><script src="view.js?v=10"></script><script src="presentation.js?v=10"></script><script src="nav.js?v=10"></script><script src="lodge.js?v=10"></script><script src="wardrobe-ui.js?v=10"></script><script src="school.js?v=10"></script><script src="club.js?v=10"></script><script src="touch.js?v=10"></script><script src="main.js?v=10"></script>
 </body></html>

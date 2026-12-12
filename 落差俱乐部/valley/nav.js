@@ -12,7 +12,7 @@
       forks.push({x:terrain.mainX(2020),z:2020,name:'双峰分流',boards:[[-1,'野雪冰斗'],[1,'刃线公园']]},
         {x:terrain.mainX(1680),z:1680,name:'鞍部换线',boards:[[-1,'云杉猫跳'],[1,'技巧公园']]});
     }
-    const jumps=[...terrain.lips,...terrain.park.jumps.map((p,i)=>({...p,name:i===0?'林道木飞包':'林间木跳台'}))];
+    const jumps=[...terrain.lips,...terrain.park.jumps.map((p,i)=>({...p,name:p.name||(i===0?'林道木飞包':'林间木跳台')}))];
     return {forks,jumps};
   }
   function buildSigns(T,scene,terrain,atmosphere,relief){
@@ -121,9 +121,26 @@
     }
     return next&&{point:next,name:next.name,distance:best};
   }
+  // Carving, boardslides and grabs may point the board away from the line of travel.
+  function travelDirection(s){
+    const v=s.velocity;
+    return v&&v.x*v.x+v.z*v.z>9?Math.atan2(v.x,-v.z):s.heading;
+  }
+  function arrowTo(s,target){
+    const p=s.position;
+    const bearing=Math.atan2(target.x-p.x,p.z-target.z)-travelDirection(s);
+    const angle=Math.atan2(Math.sin(bearing),Math.cos(bearing));
+    return ['↑','↗','→','↘','↓','↙','←','↖'][(Math.round(angle*4/Math.PI)+8)%8];
+  }
+  function gateCue(s,route,i){
+    const target=route.points[i],last=i===route.points.length-1;
+    const gate=last?'终点':(i+1)+' / '+route.points.length+' 门';
+    const range=target.high!=null?' · 离地 '+Math.ceil(target.low)+'–'+Math.floor(target.high)+' m':'';
+    return arrowTo(s,target)+' '+gate+' · '+Math.round(distance(target,s.position))+' m'+range;
+  }
   function create(terrain,routes){
     const {forks,jumps}=landmarks(terrain),chart=routeChart(terrain,routes);
-    const gates=routes.flatMap(r=>r.points.map((p,i)=>({...p,name:r.name,kind:i===0?'起点':i===r.points.length-1?'终点':'旗门'})));
+    const gates=routes.map(r=>({...r.points[0],name:r.name,kind:'起点',flight:r.id==='flight'}));
     const markers=[...forks,...gates];
     const container=document.createElement('aside');container.className='local-chart';container.setAttribute('aria-label','附近路线');
     const canvas=document.createElement('canvas');canvas.width=330;canvas.height=168;canvas.setAttribute('aria-hidden','true');
@@ -132,15 +149,21 @@
     let elapsed=0,stored=0,wait=0,hint='',hintState='',shown=false,trailName='';
     try{elapsed=Math.min(30,Math.max(0,Number(localStorage.getItem(key))||0))}catch{}
     stored=Math.floor(elapsed/5);
-    function reset(){wait=0;hint=hintState='';container.classList.remove('visible');shown=false}
+    let waypoint=null,arrived=null,arrivalTime=0;
+    function setWaypoint(next){
+      waypoint=next;arrived=null;arrivalTime=0;wait=0;
+    }
+    function reset(){setWaypoint(null);hint=hintState='';container.classList.remove('visible');shown=false}
     function update(s,info,dt){
       elapsed+=dt;wait-=dt;
+      if(arrived&&(arrivalTime-=dt)<=0)arrived=null;
       if(elapsed>=30)hint='';
       const bucket=Math.min(6,Math.floor(elapsed/5));
       if(bucket>stored){stored=bucket;try{localStorage.setItem(key,String(5*bucket))}catch{}}
       if(wait>0)return hint;
       wait=.13;
-      const p=s.position,active=info.active,jump=upcoming(jumps,s,terrain.getHeight);
+      const p=s.position,active=info.active,flying=s.gear==='wingsuit';
+      const jump=flying?null:upcoming(jumps,s,terrain.getHeight);
       trailName='';
       let lateral=42;
       for(const trail of terrain.trails||[]){
@@ -153,41 +176,78 @@
       }
       let nearest=null,best=Infinity;
       for(const item of markers){
+        if(flying!==!!item.flight)continue;
         const d=distance(item,p);if(d<best){best=d;nearest=item}
       }
       const target=active?.points[Math.min(info.gate,active.points.length-1)];
-      const targetNear=target&&distance(target,p)<142;
-      const approach=jump&&jump.distance<108,visible=approach||best<(shown?100:82)||targetNear;
+      if(waypoint&&distance(waypoint,p)<15&&Math.abs(p.y-terrain.getHeight(waypoint.x,waypoint.z))<24){
+        arrived=waypoint;arrivalTime=2;waypoint=null;
+      }
+      const destination=waypoint||arrived;
+      const approach=jump&&jump.distance<108,visible=target||destination||approach||best<(shown?100:82);
       if(!!visible!==shown){shown=!!visible;container.classList.toggle('visible',shown)}
       if(shown){
-        const mark=approach?jump.point:targetNear?target:nearest;
+        const mark=target||destination||(approach?jump.point:nearest);
         const w=canvas.width,h=canvas.height;
         // Keep the approach marker in frame, even for a gate straight down the fall line.
-        const zoom=Math.min(1.1,(w/2-14)/Math.max(1,Math.abs(mark.x-p.x)),(h/2-14)/Math.max(1,Math.abs(mark.z-p.z)));
+        const markerScale=Math.min(1.1,(w/2-14)/Math.max(1,Math.abs(mark.x-p.x)),(h/2-14)/Math.max(1,Math.abs(mark.z-p.z)));
+        // A waypoint may be on the far side of the mountain. Keep its bearing at
+        // the edge of the chart instead of shrinking the local terrain to a dot.
+        const zoom=destination&&!target?Math.max(.5,markerScale):markerScale;
         const rad=w/(2*zoom);
         ctx.fillStyle='#17342f';ctx.fillRect(0,0,w,h);
         ctx.drawImage(chart.map,chart.point(p.x-rad),chart.pointZ(p.z-h/(2*zoom)),2*rad*chart.scale,h/zoom*chart.scale,0,0,w,h);
-        const px=w*.5+(mark.x-p.x)*zoom,py=h*.5+(mark.z-p.z)*zoom;
-        ctx.strokeStyle='#edbf72';ctx.lineWidth=2;ctx.beginPath();ctx.arc(px,py,5,0,2*Math.PI);ctx.stroke();
-        ctx.save();ctx.translate(w/2,h/2);ctx.rotate(s.heading);ctx.fillStyle='#fff8dd';ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(6,6);ctx.lineTo(0,3);ctx.lineTo(-6,6);ctx.closePath();ctx.fill();ctx.restore();
+        const px=w*.5+(mark.x-p.x)*markerScale,py=h*.5+(mark.z-p.z)*markerScale;
+        if(destination&&!target){
+          ctx.save();ctx.strokeStyle='#ffe19b';ctx.lineWidth=2;ctx.setLineDash([5,5]);
+          ctx.beginPath();ctx.moveTo(w/2,h/2);ctx.lineTo(px,py);ctx.stroke();ctx.restore();
+        }
+        if(target){
+          const start=active.points[info.gate-1],next=active.points[info.gate+1];
+          ctx.strokeStyle=active.color;ctx.lineWidth=4;ctx.beginPath();
+          for(const gate of [start,target,next]){
+            if(gate)ctx.lineTo(w/2+(gate.x-p.x)*zoom,h/2+(gate.z-p.z)*zoom);
+          }
+          ctx.stroke();
+          const half=Math.max(7,target.width*zoom);
+          ctx.strokeStyle='#fffce4';ctx.lineWidth=3;ctx.beginPath();
+          ctx.moveTo(px-half*target.rx,py-half*target.rz);ctx.lineTo(px+half*target.rx,py+half*target.rz);ctx.stroke();
+        }
+        ctx.strokeStyle='#edbf72';ctx.lineWidth=3;ctx.beginPath();ctx.arc(px,py,6,0,2*Math.PI);ctx.stroke();
+        ctx.save();ctx.translate(w/2,h/2);ctx.rotate(travelDirection(s));ctx.fillStyle='#fff8dd';ctx.beginPath();ctx.moveTo(0,-11);ctx.lineTo(7,7);ctx.lineTo(0,4);ctx.lineTo(-7,7);ctx.closePath();ctx.fill();ctx.restore();
         ctx.fillStyle='#d1dccb';ctx.font='15px system-ui';ctx.fillText('N ↑',10,20);
-        caption.textContent=approach?jump.name+'  ·  '+Math.round(jump.distance)+' m':targetNear?'下一道门  ·  '+Math.round(distance(target,p))+' m':nearest.name+'  ·  '+(nearest.kind||'岔口');
+        const lip=approach?jump.name+' · '+Math.round(jump.distance)+' m':'';
+        if(target){
+          caption.textContent=gateCue(s,active,info.gate)+(lip?'\n'+lip:'');
+        }else if(destination){
+          const guide=arrived?'已到达 · '+destination.name:
+            arrowTo(s,destination)+' '+destination.name+' · '+Math.round(distance(destination,p))+' m';
+          caption.textContent=guide+(lip?'\n'+lip:'');
+        }else{
+          caption.textContent=lip||nearest.name+' · '+(nearest.kind||'岔口');
+        }
       }
-      const action=s.gear==='wingsuit'?'flight':!s.grounded?'air':approach&&s.gear!=='skate'?'jump':s.gear==='ski'&&s.speed*3.6<28?'pole':s.gear;
+      let action=s.gear;
+      if(flying)action='flight';
+      else if(!s.grounded)action='air';
+      else if(approach&&s.gear!=='skate')action='jump';
+      else if(s.gear==='ski'&&s.speed*3.6<28)action='pole';
+      else if(s.gear==='snowboard'&&s.speed<4)action='push';
       if(elapsed<30&&hintState!==action){
         hintState=action;
-        const touch=matchMedia('(pointer:coarse)').matches;
-        if(s.gear==='wingsuit')hint='W 俯冲，S 拉起，A / D 倾翼；按 1–4 收翼落地';
-        else if(action==='air')hint=touch?'空中轻点右上做特技，落地前收稳':'空中按 X 做特技，落地前收稳';
-        else if(action==='jump')hint=touch?'按住右上蓄力，坡唇松开，腾空再点做特技':'长按空格蓄力，坡唇松开，空中用 X 配合方向键做特技';
-        else if(action==='pole')hint=touch?'左侧上推撑杖，左右拖动压刃':'按住 W 双杖撑雪，A / D 压刃转向';
-        else if(s.gear==='skate')hint=touch?'左侧上推蹬板，按住右上再松开做 Ollie':'按 W 蹬地，对准杆头蓄力并松开空格做 Ollie';
-        else if(s.gear==='bike')hint=touch?'左侧上推踩踏，入坡时按住右上压车':'按 W 踩踏，进飞包前按住空格压车';
-        else hint=touch?'左侧拖动压刃，右下按住制动':'A / D 换刃，按住 Shift 横板减速';
+        const touch=matchMedia('(any-pointer:coarse)').matches;
+        if(s.gear==='wingsuit')hint=touch?'摇杆前推俯冲，后拉抬升，落地前点收翼':'W 俯冲，S 拉起，A / D 倾翼，按 1–4 收翼落地';
+        else if(action==='air')hint=touch?'点花式并拨动摇杆，落地前松开收稳':'空中按 X 做特技，落地前收稳';
+        else if(action==='jump')hint=touch?'按住蓄力，坡唇松开起跳，空中点花式':'长按空格蓄力，坡唇松开，空中用 X 配合方向键做特技';
+        else if(action==='pole')hint=touch?'摇杆前推撑杖，左右拨动压刃':'按住 W 双杖撑雪，A / D 压刃转向';
+        else if(s.gear==='skate')hint=touch?'摇杆前推蹬板，按住蓄力再松开做 Ollie':'按 W 蹬地，对准杆头蓄力并松开空格做 Ollie';
+        else if(s.gear==='bike')hint=touch?'摇杆前推踩踏，进飞包前按住蓄力压车':'按 W 踩踏，进飞包前按住空格压车';
+        else if(action==='push')hint=touch?'摇杆前推起步，左右拨动换刃':'按住 W 起步，A / D 切换脚尖刃和脚跟刃';
+        else hint=touch?'摇杆左右拨动压刃，按住刹车减速':'A / D 换刃，按住 Shift 横板减速';
       }
       return hint;
     }
-    return {update,reset,get trailName(){return trailName}};
+    return {update,reset,setWaypoint,get waypoint(){return waypoint},get trailName(){return trailName}};
   }
-  globalThis.ValleyNav={create,buildSigns,landmarks,upcoming};
+  globalThis.ValleyNav={create,buildSigns,landmarks,upcoming,gateCue};
 })();

@@ -4,6 +4,8 @@
   const query=new URLSearchParams(location.search),times=['noon','sunset','alpenglow','aurora'],weathers=['clear','flurries','storm','inversion'];
   const presets={sunset:['sunset','inversion'],overcast:['noon','storm'],aurora:['aurora','inversion']};
   const game=ValleyChallenges.create(terrain),audio=ValleyAudio.create(),sports=ValleySports.create(terrain,physics);
+  const school=ValleySchool.create(terrain);
+  let club,touch,replay;
   const gears=['ski','bike','skate','snowboard','wingsuit'],requestedGear=query.get('gear'),route=game.routes.find(r=>r.id===query.get('route'));
   const firstGear=gears.includes(requestedGear)?requestedGear:route?.spawn.gear||'ski';
   const crown=terrain.peaks[0],pipe=terrain.park.halfpipe;
@@ -16,14 +18,14 @@
   const startKey=query.get('drop');
   let drop=route?.spawn||(Object.hasOwn(sites,startKey)?sites[startKey]:sportStart);
   let state=sports.create(drop,firstGear),view,atlas,hud,wheel,lodge,closet,fitting,hasGesture=false;
-  const summit={x:crown.x-7.5,z:crown.z+12,heading:-1.95},preview=sports.create(summit,firstGear);
+  const summit={x:crown.x+4,z:crown.z+15,heading:-2.09},preview=sports.create(summit,firstGear);
   // The flat shoulder immediately above the lodge keeps the boots on real snow
   // and leaves both summits on the skyline behind the fitting portrait.
   const fittingRider=sports.create({x:crown.x+5,z:crown.z+84,heading:2.93},firstGear);
   let fittingGear=firstGear,photo,ready=false,photoCycle=false;
   let atHome=query.get('play')!=='1',hasRun=!atHome,initialDrop=true;
   const modes=['free','park','speed','timber','street','flight'];
-  let mode=modes.includes(route?.id)?route.id:firstGear==='bike'?'timber':firstGear==='skate'?'street':'free';
+  let mode=modes.includes(route?.id)?route.id:firstGear==='bike'?'timber':firstGear==='skate'?'street':firstGear==='wingsuit'?'flight':'free';
   let saved={};try{saved=JSON.parse(localStorage.getItem('sueshin.valley.conditions')||'{}')||{}}catch{}
   const legacy=Object.hasOwn(presets,query.get('sky'))?presets[query.get('sky')]:null;
   let timeOfDay=query.get('time')||legacy?.[0]||saved.time,weatherType=query.get('weather')||legacy?.[1]||saved.weather;
@@ -42,7 +44,7 @@
   }
   function boardCabin(){
     if(atHome||atlas.isOpen||fitting.isOpen||lodge.guideOpen||!view.cableway.board(state))return;
-    game.cancel();clear();wheel.hide();audio.suspend();last=debt=0;
+    game.cancel();school.stop();clear();wheel.hide();audio.suspend();last=debt=0;
     cableButton.hidden=true;showHUD(false);cabinPanel.hidden=false;
     cabinProgress.value=0;cabinEta.textContent='';
     document.getElementById('cabin-origin').textContent=view.cableway.info.station.name;
@@ -69,6 +71,10 @@
   function home(){
     if(atHome)return;
     if(atlas.isOpen)closeMap();
+    if(state.gear==='wingsuit')mode='flight';
+    else if(state.gear==='bike')mode='timber';
+    else if(state.gear==='skate')mode='street';
+    else if(!['park','speed'].includes(mode))mode='free';
     clear();audio.suspend();wheel.hide();atHome=true;last=debt=0;
     previewGear(state.gear);lodge.show(mode,state.gear,hasRun);showHUD(false);
   }
@@ -80,10 +86,9 @@
   function depart(choice,gear){
     if(!ready||!atHome)return;
     const line=game.routes.find(r=>r.id===(choice==='timber'?'longwood':choice));
-    const linked=initialDrop&&choice===mode&&(query.has('drop')||route||requestedGear===gear);
+    const linked=initialDrop&&choice===mode&&(query.has('drop')||route||requestedGear===gear)&&gear===firstGear;
     const start=linked?drop:choice==='timber'?sites.trail:line?.spawn||(gear==='wingsuit'?terrain.peaks[1]:crown);
-    initialDrop=false;mode=choice;hasRun=true;atHome=false;lodge.hide();showHUD(true);
-    reset({...start,gear});audio.resume();unlock();canvas.focus({preventScroll:true});
+    startSession({...start,gear},choice);
   }
   function guide(open){
     clear();debt=last=0;
@@ -91,9 +96,12 @@
   }
   function reset(spawn,returnFromLift=false){
     if(!view)return;
-    if(spawn?.x!==undefined)drop=spawn;
+    if(spawn?.x!==undefined)drop={...spawn,gear:spawn.gear||state.gear};
+    if(!school.active)delete drop.lesson;
+    if(drop.lesson)school.begin(drop.lesson);else school.stop();
+    club?.reset();
     if(atlas.isOpen)closeMap();
-    state=sports.create(drop,spawn?.gear||state.gear);wheel.hide();wheel.sync(state.gear);lodge.equipment(state.gear);moments.reset();
+    state=sports.create(drop,drop.gear||state.gear);wheel.hide();wheel.sync(state.gear);lodge.equipment(state.gear);moments.reset();
     clear();capture();game.reset(state);view.reset(returnFromLift);audio.reset();hud.reset(state);
     last=debt=0;
   }
@@ -101,10 +109,27 @@
     if(!view)return;
     if(atlas.isOpen)closeMap();
     else{
-      wheel.hide();clear();last=debt=0;audio.suspend();atlas.show(state);
+      wheel.hide();clear();last=debt=0;audio.suspend();atlas.show(state,drop);
       document.getElementById('hud').hidden=true;document.getElementById('speed-lines').hidden=true;
       view.drawMap(atlas);
     }
+  }
+  function startSession(spawn,choice){
+    if(!ready)return;
+    initialDrop=false;mode=choice;hasRun=true;atHome=false;
+    lodge.hide();showHUD(true);reset(spawn);
+    audio.resume();unlock();canvas.focus({preventScroll:true});
+  }
+  function startLesson(gear){
+    view.setCamera('chase');
+    startSession(school.begin(gear),'free');
+  }
+  function startRoute(line){
+    const choice=line.id==='longwood'?'timber':modes.includes(line.id)?line.id:'free';
+    startSession({...line.spawn,gear:line.spawn.gear||'ski'},choice);
+  }
+  function pause(){
+    if(ready&&rideActive())club.pauseRide(state);
   }
   function unlock(){
     if(!hasGesture&&!audio.muted&&!atlas?.isOpen){audio.unlock();hasGesture=audio.unlocked;hud.sound(true,hasGesture)}
@@ -130,14 +155,21 @@
   function equip(id){
     if(id===state.gear)return;
     sports.equip(state,id);if(state.gear!==id){game.tell('在峰顶、陡崖，或离地至少 3 米时按 5 展翼');return false}
-    lodge.equipment(id);moments.switchGear();view.switchGear(state);hud.wake();
+    school.stop();lodge.equipment(id);moments.switchGear();view.switchGear(state);hud.wake();
   }
   function openPhoto(){
     if(!rideActive()||!ready)return;
-    wheel.hide();audio.suspend();pointers.clear();mouseLook.id=null;mouseLook.dx=mouseLook.dy=0;
+    wheel.hide();audio.suspend();touch.clear();pointers.clear();mouseLook.id=null;mouseLook.dx=mouseLook.dy=0;
     photoCycle=dynamic;showHUD(false);photo.open(display.position?display:state,timeOfDay,weatherType);last=0;
   }
-  function resumePhoto(){if(photoCycle&&!dynamic)conditions(timeOfDay,weatherType,true,false);showHUD(true);last=0;hud.wake();audio.resume();canvas.focus({preventScroll:true})}
+  function resumePhoto(){
+    if(photoCycle&&!dynamic)conditions(timeOfDay,weatherType,true,false);
+    if(replay.active)replay.back();else{showHUD(true);hud.wake();audio.resume()}
+    last=0;canvas.focus({preventScroll:true});
+  }
+  function openReplay(){
+    if(rideActive()&&!replay.open())game.tell('先滑一小段，再按 Q 回看动作',1.8);
+  }
   function openFitting(){
     if(lodge.guideOpen||view.cableway.active)return false;
     fittingGear=atHome?preview.gear:state.gear;
@@ -158,15 +190,16 @@
     else if(!atHome){hud.wake();audio.resume()}
   }
   function clear(){
-    keys.clear();pointers.clear();photo?.blur();if(!photo?.active){state.held=false;state.charge=0}
+    keys.clear();touch?.clear();pointers.clear();photo?.blur();if(!photo?.active){state.held=false;state.charge=0}
     if(mouseLook.id!==null&&canvas.hasPointerCapture(mouseLook.id))canvas.releasePointerCapture(mouseLook.id);
     mouseLook.id=null;mouseLook.dx=mouseLook.dy=0;
   }
   const bound=new Set(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyA','KeyD','KeyW','KeyS','KeyX','ShiftLeft','ShiftRight','Space','KeyR']);
   const lookKeys=new Set(['KeyI','KeyJ','KeyK','KeyL']);
   addEventListener('keydown',e=>{
-    if(e.metaKey||e.ctrlKey||e.altKey||!view)return;
-    if(photo?.key(e,true))return;
+    if(e.metaKey||e.ctrlKey||e.altKey||!ready||club.key(e))return;
+    if(photo?.key(e,true)||replay.key(e))return;
+    if(e.code==='KeyQ'&&!e.repeat&&rideActive()){e.preventDefault();openReplay();return}
     if(e.code==='KeyP'&&!e.repeat&&rideActive()){e.preventDefault();openPhoto();return}
     if(fitting?.isOpen){
       if(e.code==='KeyB'&&!e.repeat){e.preventDefault();fitting.hide()}
@@ -185,7 +218,7 @@
     }
     if(atHome){
       if(e.target.closest?.('select,input'))return;
-      if(/^Digit[1-5]$/.test(e.code)){e.preventDefault();previewGear(gears[Number(e.code.slice(-1))-1])}
+      if(/^Digit[1-5]$/.test(e.code)){e.preventDefault();lodge.chooseGear(gears[Number(e.code.slice(-1))-1])}
       else if(e.code==='Enter'&&!e.repeat&&!e.target.closest?.('button')){e.preventDefault();lodge.depart()}
       return;
     }
@@ -209,7 +242,11 @@
     unlock();
     if(e.code==='KeyV'){e.preventDefault();if(!e.repeat)camera();return}
     if(e.code==='KeyT'){e.preventDefault();if(!e.repeat)conditions(timeOfDay,weathers[(weathers.indexOf(weatherType)+1)%weathers.length],dynamic);return}
-    if(e.code==='Escape'){if(game.info.active){e.preventDefault();game.cancel()}return}
+    if(e.code==='Escape'){e.preventDefault();if(!e.repeat)pause();return}
+    if(e.code==='Home'){e.preventDefault();if(!e.repeat)home();return}
+    if(e.code==='Enter'&&school.feedback?.pass&&!e.repeat){
+      e.preventDefault();document.getElementById('lesson-next').click();return;
+    }
     if(/^Digit[1-5]$/.test(e.code)){
       e.preventDefault();
       if(!e.repeat){
@@ -227,7 +264,7 @@
   addEventListener('keyup',e=>{photo?.key(e,false);if(bound.has(e.code)||lookKeys.has(e.code)){keys.delete(e.code);if(rideActive()&&!e.target.closest?.('button'))e.preventDefault()}});
   canvas.addEventListener('contextmenu',e=>e.preventDefault());
   canvas.addEventListener('pointerdown',e=>{
-    if(!view||photo?.active||atHome||fitting?.isOpen||lodge.guideOpen||atlas.isOpen||view.cableway.active)return;unlock();
+    if(!view||replay?.active||photo?.active||atHome||fitting?.isOpen||lodge.guideOpen||atlas.isOpen||view.cableway.active)return;unlock();
     if(e.pointerType==='mouse'){
       if(e.button===2){
         e.preventDefault();mouseLook.id=e.pointerId;mouseLook.x=e.clientX;mouseLook.y=e.clientY;
@@ -260,9 +297,9 @@
   }
   canvas.addEventListener('pointercancel',cancelPointer);canvas.addEventListener('lostpointercapture',cancelPointer);
   window.addEventListener('blur',()=>{clear();audio.suspend();last=debt=0});
-  const rideActive=()=>!photo?.active&&!atHome&&!atlas?.isOpen&&!lodge?.guideOpen&&!fitting?.isOpen&&!view?.cableway?.active;
+  const rideActive=()=>!replay?.active&&!club?.paused&&!photo?.active&&!atHome&&!atlas?.isOpen&&!lodge?.guideOpen&&!fitting?.isOpen&&!view?.cableway?.active;
   window.addEventListener('focus',()=>{if(rideActive()&&!document.hidden)audio.resume()});
-  document.addEventListener('visibilitychange',()=>{clear();last=debt=0;if(document.hidden){audio.suspend();closet?.flush()}else if(rideActive())audio.resume()});
+  document.addEventListener('visibilitychange',()=>{clear();last=debt=0;if(document.hidden){pause();audio.suspend();closet?.flush()}else if(rideActive())audio.resume()});
   addEventListener('pagehide',()=>closet?.flush());
   function readInput(){
     const pressed=(a,b)=>Number(keys.has(a)||keys.has(b));
@@ -271,6 +308,7 @@
     const range=Math.max(42,Math.min(84,canvas.clientWidth*.105));
     for(const p of pointers.values()){
       if(p.role==='steer'){turn+=p.dx/range;weight-=p.dy/range;}
+      else if(p.role==='stick'){turn+=p.steer;weight+=p.fore}
       else if(p.role==='pop')input.charge=true;
       else if(p.role==='grab')input.grab=true;
       else input.brake=1;
@@ -288,8 +326,9 @@
     view.setScale(scale);frameCount=slowFrames=windowTime=0;
   }
   function frame(now){
-    if(document.hidden){last=debt=0;requestAnimationFrame(frame);return}
+    if(document.hidden||club.paused){last=debt=0;requestAnimationFrame(frame);return}
     if(photo.active){const dt=last?Math.min(.07,(now-last)/1000):0;last=now;photo.draw(dt);requestAnimationFrame(frame);return}
+    if(replay.active){const dt=last?Math.min(.1,(now-last)/1000):0;last=now;replay.draw(dt);requestAnimationFrame(frame);return}
     if(fitting.isOpen){
       const elapsed=last?Math.max(0,(now-last)/1000):0;last=now;debt=0;
       view.draw(fittingRider,Math.min(.12,elapsed),0,true);adjustResolution(elapsed);
@@ -315,13 +354,16 @@
       adjustResolution(elapsed);requestAnimationFrame(frame);return;
     }
     const wallDt=Math.min(elapsed,.15),dt=Math.min(.15,moments.advance(elapsed));
-    readInput();debt+=dt;
+    readInput();debt+=dt*school.rate;
     while(debt+1e-10>=physics.fixedStep){
       capture();
       const landings=state.landingCount,speed=state.speed,lastTap=state.railHitCount,result=game.info.result;
       const gear=state.gear;sports.step(state,input,physics.fixedStep);
       if(gear!==state.gear){wheel.sync(state.gear);lodge.equipment(state.gear);view.switchGear(state)}
-      game.step(state,physics.fixedStep);
+      const gate=game.info.gate;
+      game.step(state,physics.fixedStep,!!school.active);
+      club.observe(state,input,physics.fixedStep);
+      if(game.info.gate>gate)audio.chime(!!game.info.result);
       debt-=physics.fixedStep;
       if(game.info.result&&game.info.result!==result)moments.complete(game.info.result);
       if(state.railHitCount!==lastTap){
@@ -346,7 +388,8 @@
     const lookHeld=mouseLook.id!==null||keys.has('KeyL')||keys.has('KeyJ')||keys.has('KeyI')||keys.has('KeyK');
     view.look(horizontal,vertical,mouseLook.dx,mouseLook.dy,lookHeld,wallDt);
     mouseLook.dx=mouseLook.dy=0;
-    view.draw(display,dt,pulse);
+    view.draw(display,dt*school.rate,pulse);
+    touch.update(display);club.update(display,input);
     const nearby=view.cableway.near(state);
     cableButton.hidden=!nearby;
     if(nearby&&cableButton.dataset.stop!==nearby.id){cableButton.dataset.stop=nearby.id;cableButton.querySelector('small').textContent=nearby.name}
@@ -357,17 +400,39 @@
   async function boot(){try{view=ValleyView.create(canvas,terrain);view.setGame(game);
     closet=ValleyWardrobe.create({game,liveTime:()=>view.climate.liveTime,onUnlock:(item,category)=>fitting?.notify(item,category)});
     view.setAppearance(closet.equipped);game.reset(state);
-    atlas=ValleyMap.create(THREE,terrain,game,reset);
+    const navigation=ValleyNav.create(terrain,game.routes);
+    atlas=ValleyMap.create(THREE,terrain,game,reset,navigation);
     wheel=ValleyGearWheel.create(equip);wheel.sync(state.gear);
-    hud=ValleyHUD.create({map:toggleMap,camera:()=>{unlock();camera()},sound,reset:()=>reset()},ValleyNav.create(terrain,game.routes));
+    hud=ValleyHUD.create({map:toggleMap,camera:()=>{unlock();camera()},sound,reset:()=>reset()},navigation);
     lodge=ValleyLodge.create({routes:game.routes,start:depart,equip:previewGear,conditions,guide,home,resume:resumeRide});
     fitting=ValleyWardrobeUI.create(closet,{open:openFitting,preview:fitAppearance,applied:view.setAppearance,rotate:view.rotateFitting,close:closeFitting});
+    const focus=()=>canvas.focus({preventScroll:true});
+    function suspend(){
+      clear();wheel.hide();audio.suspend();last=debt=0;showHUD(false);
+    }
+    function resume(){
+      last=debt=0;audio.resume();showHUD(true);hud.wake();focus();
+    }
+    replay=ValleyReplay.create(canvas,view,{suspend,resume,photo(sample,lens){
+      photoCycle=dynamic;photo.open(sample,timeOfDay,weatherType,lens);last=0;
+    }});
+    club=ValleyClub.create(school,game,{
+      lesson:startLesson,route:startRoute,home,sound,map:toggleMap,guide:()=>lodge.toggleGuide(),
+      retry:()=>reset(),focus,chime:()=>audio.chime(true),
+      suspend,resume,replay:openReplay,canReplay:()=>view.film.duration>=.15
+    });
+    touch=ValleyTouch.create(pointers,{
+      active:rideActive,start(){unlock();moments.dismiss()},
+      fold(){wheel.select(state.returnGear||'ski')},
+      cancelJump(){state.held=false;state.charge=0}
+    });
+    document.getElementById('pause-ride').onclick=pause;
     if(query.get('cam'))view.setCamera(query.get('cam'));hud.reset(state);hud.sound(!audio.muted,false);
     conditions(timeOfDay,weatherType,dynamic,false);
     photo=ValleyPhoto.create(canvas,view,{resume:resumePhoto,conditions:(t,w)=>conditions(t,w,false,false)});
     document.getElementById('photo-control').onclick=openPhoto;
     sports.setCanopy(ValleyEcology.placements(terrain).canopyDistance);
-    previewGear(firstGear);fittingRider.grounded=true;
+    drop={...drop,gear:state.gear};previewGear(firstGear);fittingRider.grounded=true;
     if(atHome){lodge.show(mode,firstGear,false);showHUD(false)}else{lodge.hide();showHUD(true);initialDrop=false}
     const launch=document.getElementById('summit-start');launch.disabled=true;launch.querySelector('span').textContent='准备雪场';
     view.draw(preview,0,0,true);sports.prime();audio.prime();await view.warm();
