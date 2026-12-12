@@ -37,6 +37,7 @@ export function createCoastalElements({scene,world,fire,fx}) {
     patch.children.forEach(child=>child.material.dispose());
   }
   function wet(point,first) {
+    if(first)world.ripple?.(point);
     let patch=wetAt(point.x,point.z);
     if(!patch) {
       if(patches.length===8) retireWet(patches.shift());
@@ -74,6 +75,7 @@ export function createCoastalElements({scene,world,fire,fx}) {
     mesh.userData.life=.25;scene.add(mesh);strikes.push(mesh);
   }
   function strike(point,tip) {
+    world.ripple?.(point);
     arc(tip,point);
     splash(point,STATIC,20);
     let chains=0;

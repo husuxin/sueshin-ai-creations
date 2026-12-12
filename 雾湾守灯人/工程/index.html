@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#102a32"><meta name="description" content="在雾湾的三座航标之间施法，迎回风暴后最后一班渡船。基于 Small Magic 的中文单人魔法冒险。"><title>雾湾守灯人 · Stormward</title><link rel="icon" href="data:,"><link rel="stylesheet" href="./src/stormward.css"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#102a32"><meta name="description" content="在雾湾的三座航标之间施法，迎回风暴后最后一班渡船。基于 Small Magic 的中文单人魔法冒险。"><title>雾湾守灯人 · Stormward</title><link rel="icon" href="data:,"><link rel="stylesheet" href="./src/stormward.css"><link rel="stylesheet" href="./src/lantern.css"></head>
 <body data-screen="title">
 <div id="view"></div>
 <main id="title">
@@ -11,7 +11,9 @@
     <div class="cover-routes">
       <div class="start-actions"><button class="primary" id="story">开始守灯</button><button class="secondary" id="school">新手学堂</button></div>
       <nav class="side-routes" aria-label="其他航程">
-        <button id="battle">守灯夜战</button><button id="trial">雾潮试炼</button><button id="free">自由试法</button>
+        <button id="battle">守灯夜战</button><button id="drill">连招研习</button>
+        <button id="stars">拾星远行</button><button id="trial">雾潮试炼</button>
+        <button id="free">自由试法</button>
         <div class="outer-route"><button id="outer" aria-describedby="outer-unlock" disabled>外湾巡航</button><small id="outer-unlock">渡船归港后解锁</small></div>
       </nav>
     </div>
@@ -22,7 +24,7 @@
 <div id="travel-veil" aria-hidden="true"></div>
 <div id="game-ui">
   <section id="task"><div class="task-top"><i class="watch-lamp" aria-hidden="true"></i><span id="task-label">守灯手记</span><span id="lamps"></span><span id="counter"></span></div><h2 id="task-title"></h2><p id="task-body"></p><div id="meter"><span id="meter-fill"></span><i></i></div></section>
-  <div id="game-nav"><button id="outer-btn" hidden>出航外湾</button><button id="way-btn" title="循灯移步 (Q)">循灯 <kbd>Q</kbd></button><button id="bridge-btn" title="潮桥术 (B)">潮桥 <kbd>B</kbd></button><button id="pause-btn" title="暂停 (P)">手记 <kbd>P</kbd></button></div>
+  <div id="game-nav"><button id="outer-btn" hidden>出航外湾</button><button id="way-btn" title="循灯移步 (Q)">循灯 <kbd>Q</kbd></button><button id="chart-btn" hidden>航图 <kbd>G</kbd></button><button id="bridge-btn" title="潮桥术 (B)">潮桥 <kbd>B</kbd></button><button id="pause-btn" title="暂停 (P)">手记 <kbd>P</kbd></button></div>
   <div id="marker" hidden></div><div id="aim" aria-hidden="true"></div><div id="cut-tip" hidden>按住并划线，松开斩切</div><div id="toast" role="status"></div>
   <div id="spell-area"><div id="lead"></div><button id="summon" class="primary" hidden>引渡 <kbd>F</kbd></button><div id="spells"></div></div>
   <div id="joystick" aria-label="拖动移动"><i></i></div><button id="cast-btn" title="按住施法">施法</button>

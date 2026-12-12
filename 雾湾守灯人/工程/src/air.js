@@ -22,6 +22,7 @@ const lin = (hex, k = 1) => new THREE.Color(hex).multiplyScalar(k);
 export function createAir() {
   const uniforms = {
     uNow: { value: 0 },
+    uRipple: { value: new THREE.Vector3(0,0,-10) },
     uSun: { value: SUN.clone() },
     uSunCol: { value: lin('#fff0d2', 1.22) },
     uSkyCol: { value: lin('#7c92ff', 0.72) },

@@ -92,8 +92,8 @@ export class Walker {
   /** Puts the eye where theirs is. */
   look(camera) {
     const f = this.feet, s = Math.min(1, this.speed / WALK);
-    const bob = Math.sin(this.stride * BOB) * 0.028 * s, sway = Math.cos(this.stride * BOB * 0.5) * 0.016 * s;
-    camera.position.set(f.x + Math.cos(this.yaw) * sway, f.y + EYE + bob - 0.09 * this.landed, f.z - Math.sin(this.yaw) * sway);
+    const bob = this.steady ? 0 : Math.sin(this.stride * BOB) * 0.028 * s, sway = this.steady ? 0 : Math.cos(this.stride * BOB * 0.5) * 0.016 * s;
+    camera.position.set(f.x + Math.cos(this.yaw) * sway, f.y + EYE + bob - (this.steady ? 0 : 0.09 * this.landed), f.z - Math.sin(this.yaw) * sway);
     camera.rotation.order = 'YXZ';
     camera.rotation.set(-this.pitch, this.yaw + Math.PI, 0);
   }

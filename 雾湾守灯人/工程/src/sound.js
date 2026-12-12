@@ -871,6 +871,20 @@ export function createSound({ offline = 0 } = {}) {
       }
       return;
     }
+    if (what === 'reaction' || what === 'tideWarning') {
+      const warning=what==='tideWarning';
+      const notes=warning?[147,110,82]:{
+        freeze:[622,932,1244],shatter:[1568,1175,784,587],
+        chain:[370,554,740],steam:[330,247,165]
+      }[o.key];
+      for(const [i,hz] of notes.entries()){
+        const when=at+i*(warning?.17:.046),duration=warning?.74:.42;
+        const osc=O(warning?'triangle':'sine',hz),amp=G(.0001);
+        env(amp.gain,when,[[0,.0001],[.022,warning?.12:.067],[duration,.0001]],true);
+        chain(osc,amp,mix);osc.start(when);osc.stop(when+duration+.01);
+      }
+      return;
+    }
     if (what === 'mistChime') {
       const base = [329.63,392,440][o.step];
       for (const [index, ratio] of (o.complete ? [1,1.5,2] : [1,1.5]).entries()) {

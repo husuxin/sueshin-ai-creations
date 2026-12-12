@@ -1,12 +1,18 @@
 import {createComboGuide} from './combo-guide.js';
-import {appendLookSetting,appendFpsSetting} from './look-settings.js';
+import {showSeaChart} from './sea-chart.js';
+import {appendLookSetting,appendFpsSetting,appendComfortSetting} from './look-settings.js';
 import {Vector3} from 'three';
 import {STATIONS,SLOT_NAMES,readStage,saveStage} from './voyage-data.js';
 const $=id=>document.getElementById(id);
 const successText=['余火熄灭，渡口亮起了第一盏灯。','新藤合拢，灯芯重新升起。','风铃响了，三座航标已经连成航线。'];
-export function bindVoyage({harbour,spells,walker,camera,world,input,sound,canvas,resetMeadow,mode,pause,trial,school,outer,battle}) {
+export function bindVoyage({harbour,spells,walker,camera,world,input,sound,canvas,resetMeadow,mode,pause,capture,trial,school,outer,battle,stars}) {
   const story=mode==='story', dialog=$('panel'), hud=$('task'), lead=$('lead'), marker=$('marker'), fill=$('meter-fill'), toast=$('toast');
-  const controller=school||outer||battle||trial;
+  const controller=school||outer||battle||trial||stars;
+  const canChart=!!(story||outer||stars||mode==='free');
+  $('chart-btn').hidden=!canChart;
+  $('chart-btn').onclick=()=>openPanel('chart');
+  let panelType='';
+  dialog.addEventListener('cancel',event=>{if(panelType==='seal')event.preventDefault();});
   const travelTo=mode=>window.harbourTravel(mode);
   let stage=story?readStage():0, charge=0, lastWind=0, lastHeld=false, calling=false, panelOpen=false, toastTimer, active=false, holdingPad=null, markerFrame=0;
   const forward=new Vector3(),to=new Vector3(),screen=new Vector3(),touch={x:0,y:0};
@@ -46,12 +52,15 @@ export function bindVoyage({harbour,spells,walker,camera,world,input,sound,canva
       walker.place(x,z,Math.atan2(p.x-x,p.z-z));
       walker.pitch=Math.atan2(walker.feet.y+1.66-p.y,Math.hypot(p.x-x,p.z-z));
       walker.look(camera);camera.updateMatrixWorld();
-      message(stage===3?'已抵达听风石岬，可施放引渡术。':'已抵达'+s.name+'，法杖已朝向灯座。');
+      if(!instant)message(stage===3?'已抵达听风石岬，可施放引渡术。':'已抵达'+s.name+'，法杖已朝向灯座。');
       onArrival?.();
     }
-    if(instant){arrive();return;}
+    if(instant||stars){arrive();return;}
+    // Change location only while the world is completely obscured.
+    const fade=walker.steady?350:battle?195:255;
+    veil.style.transitionDuration=fade+'ms';
     veil.classList.add('closed');
-    travelTimer=setTimeout(arrive,155);
+    travelTimer=setTimeout(arrive,fade+24);
   }
   function advance(){
     harbour.repair(stage);message(successText[stage]);stage++;saveStage(stage);refresh();
@@ -73,28 +82,39 @@ export function bindVoyage({harbour,spells,walker,camera,world,input,sound,canva
   }
   function openPanel(which='pause'){
     if(!active||panelOpen)return;
-    cancelTravel();panelOpen=true;lastHeld=false;lastWind=0;controller?.suspend?.();spells.release();input.keys.clear();touch.x=touch.y=0;pause(true);document.exitPointerLock?.();
+    panelType=which;dialog.dataset.panel=which;cancelTravel();panelOpen=true;lastHeld=false;lastWind=0;controller?.suspend?.();spells.release();input.keys.clear();touch.x=touch.y=0;pause(true);document.exitPointerLock?.();
     const wrap=$('panel-content');wrap.replaceChildren();
     const heading=document.createElement('h2');heading.id='panel-heading';heading.textContent=which==='end'?'灯火接住了归船':which==='reset'?(school?'重练本课？':'重新开始？'):'守灯手记';wrap.append(heading);
+    if(which==='chart'||which==='seal'){
+      heading.textContent=which==='chart'?'雾湾航图':'潮歇 · 选择灯印';
+      if(which==='chart')showSeaChart(wrap,{world,walker,stars,outer,stage,close:closePanel});
+      else battle.choose(wrap,closePanel);
+      dialog.showModal();dialog.scrollTop=0;
+      return;
+    }
     const p=document.createElement('p');wrap.append(p);
     if(which==='end'){
       p.textContent='渡船靠上了码头，三座航灯都已点亮。现在可以出航外湾，巡访三处新地点，随时从手记回到雾湾。';
     } else if(which==='reset'){
-      p.textContent=story?'主线将回到风暴后的第一夜，三座灯需要重新修复。':
+      p.textContent=stars?'重新点亮五颗星，当前拾星记录会被清除。':
+        battle?.training?'恢复训练靶，已掌握的招式会保留。':
+        story?'主线将回到风暴后的第一夜，三座灯需要重新修复。':
         school?'回到本课起点，已经学过的课仍可选。':outer?'清除这次外湾巡航进度，重新从外湾启航。主线航灯进度保留。':
         battle?'从第一波夜雾重新开始守灯夜战。主线航灯进度保留。':
         trial?'本轮雾潮试炼将从头开始。':'还原草地、航标和法术效果。';
     } else {
-      p.textContent=school?'在课程栏选课，跟随提示练习。想再试一次，可按「重练」。学堂使用独立练习场，随时可以回主线。':
+      p.textContent=stars?'按 G 选星位，Q 望向星盘。距离十二步内对准晶石，按提示依次施法。按 B 铺桥跨过水面。':
+        battle?.training?'在静止的雾灵身上练习连招。先用水涌，接着按提示切换法术。可以在左上角自由选招。':
+        school?'在课程栏选课，跟随提示练习。想再试一次，可按「重练」。学堂使用独立练习场，随时可以回主线。':
         outer?'打开任务卡中的航图查看三个地点。点击寻路键或按 Q 前往，跟随当地的线索施法。可以随时回到已点亮的雾湾。':
-        battle?'瞄准靠近航灯的雾灵施法。Q 或「回灯位」可让你重新面向来敌。':
+        battle?'Q 回灯位。前两波结束各选一道灯印。潮王蓄力时用冰牢或水雷打断，守住三波。':
         trial?'按 Q 寻核，依照左上方的顺序施放两道元素法术。第一道破开外壳后，在八秒内完成第二道。按住左键、E 或触屏施法键出招。':
         story?'WASD 移动，空格跳跃，Shift 疾行。鼠标转向，左键或 E 施法。Q 循灯，B 架桥，F 引渡。触屏可拖动视野和左侧圆盘。':
         'WASD 移动，空格跳跃，Shift 疾行。1–9、X、C、V 或下方纹章换法，按住左键、E 或触屏施法键出招。B 在面前织出一道潮桥。';
     }
     if(which==='pause'){
       if(battle)wrap.append(createComboGuide());
-      appendLookSetting(wrap);appendFpsSetting(wrap);
+      appendLookSetting(wrap);appendComfortSetting(wrap);appendFpsSetting(wrap);
     }
     const actions=document.createElement('div');actions.className='panel-actions';wrap.append(actions);
     function button(label,fn,primary=false){let b=document.createElement('button');b.textContent=label;b.className=primary?'primary':'quiet';b.onclick=fn;actions.append(b);}
@@ -102,7 +122,7 @@ export function bindVoyage({harbour,spells,walker,camera,world,input,sound,canva
       button(school?'重练本课':'重新开始',()=>{
         closePanel();resetMeadow();calling=false;$('summon').disabled=false;
         if(school){school.retry();return;}
-        if(outer||battle){controller.reset();return;}
+        if(outer||battle||stars){controller.reset();return;}
         if(trial){trial.start();return;}
         stage=0;if(story)saveStage(0);
         harbour.init(0);walker.place(world.start.x,world.start.z,world.start.yaw);
@@ -112,7 +132,20 @@ export function bindVoyage({harbour,spells,walker,camera,world,input,sound,canva
     } else {
       if(which==='end')button('出航外湾',()=>travelTo('outer'),true);
       button(which==='end'?'留在雾湾':'继续游戏',closePanel,which!=='end');
+      if(which==='pause')button('保存风景照',()=>{
+        try{
+          const picture=document.createElement('a');
+          picture.download='雾湾守灯人-'+Date.now()+'.png';
+          picture.href=capture();
+          if(!picture.href.startsWith('data:image/png'))throw new Error('Empty canvas');
+          picture.click();
+        }catch{
+          p.textContent='风景照未能导出，请检查浏览器的下载权限或重试。';
+        }
+      });
       if(story&&stage===4&&which!=='end')button('出航外湾',()=>travelTo('outer'));
+      if(battle?.training)button('进入夜战',()=>travelTo('battle'));
+      if(school)button('连招研习',()=>travelTo('drill'));
       if(school||outer)button('回到雾湾主线',()=>travelTo('story'));
       button(school?'重练本课':'重开本局',()=>{dialog.close();panelOpen=false;openPanel('reset');});
       button('返回封面',()=>location.reload());
@@ -152,6 +185,7 @@ export function bindVoyage({harbour,spells,walker,camera,world,input,sound,canva
     }
     if(calling)marker.hidden=true;
     controller?.update(dt);
+    if(battle?.choosing)openPanel('seal');
   }
   function fireDown(){if(active&&!panelOpen){spells.press();sound?.wake();}}
   const fireUp=()=>spells.release();
@@ -172,7 +206,11 @@ export function bindVoyage({harbour,spells,walker,camera,world,input,sound,canva
   addEventListener('pointerup',e=>{if(e.pointerType==='mouse'&&e.button===0)fireUp();});
   addEventListener('keydown',e=>{
     if(!active||e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;
-    if(panelOpen){if(e.code==='KeyP')closePanel();return;}
+    if(panelOpen){
+      if(panelType!=='seal'&&(e.code==='KeyP'||panelType==='chart'&&e.code==='KeyG'))closePanel();
+      return;
+    }
+    if(e.code==='KeyG'&&canChart){openPanel('chart');return;}
     switch(e.code){case 'KeyP':openPanel();break;case 'KeyE':fireDown();break;case 'KeyQ':focusLight();break;case 'KeyF':summon();break;case 'KeyB':weave();break;case 'KeyR':openPanel('reset');break;}
   });
   addEventListener('keyup',e=>{if(e.code==='KeyE')fireUp();});
@@ -190,9 +228,10 @@ export function bindVoyage({harbour,spells,walker,camera,world,input,sound,canva
     hit.none=hit.ground=hit.water=false;hit.tree=null;return true;
   }
   return {intersect,start(){active=true;if(!controller)harbour.init(stage);refresh();spells.select(story?(STATIONS[stage]?.spell??0):0);if(story&&stage<4)focusLight({instant:true});if(story&&stage===4)message('渡船已经停靠，可以出航外湾。');controller?.start();
-      if(battle)message(coarse.matches?'点右上角「手记」可查看元素连招。':'按 P 打开手记，可查看元素连招。');
+      if(battle&&!battle.training)message(coarse.matches?'点右上角「手记」可查看元素连招。':'按 P 打开手记，可查看元素连招。');
     },
     update,amendInput(inp,dt){if(touch.x||touch.y)inp.move={x:touch.x,y:touch.y};
       inp.look.x+=((input.keys.has('KeyL')?1:0)-(input.keys.has('KeyJ')?1:0))*dt*1.8;
-      inp.look.y+=((input.keys.has('KeyK')?1:0)-(input.keys.has('KeyI')?1:0))*dt*1.5;}};
+      inp.look.y+=((input.keys.has('KeyK')?1:0)-(input.keys.has('KeyI')?1:0))*dt*1.5;
+      stars?.steer(inp,dt);}};
 }

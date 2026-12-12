@@ -100,11 +100,19 @@ export async function createWorld({ air, scene, say, turn, high = true, dusk = f
     U.uSunCol.value.set('#c4acb7'); U.uSkyCol.value.set('#788eb6').multiplyScalar(.68);
     U.uAirK.value = .0085;
     if(night) {
-      U.uHaze.value.set('#3b536f'); U.uHazeSun.value.set('#8d99a9');
+      U.uSun.value.set(-.59,.39,-1).normalize();
+      U.uHaze.value.set('#19385d'); U.uHazeSun.value.set('#6378a0');
       U.uSunCol.value.set('#99afcc').multiplyScalar(.58);
       U.uSkyCol.value.set('#8394af').multiplyScalar(.52);
     }
     U.uG1.value.set('#49785d'); U.uG2.value.set('#849f72'); U.uG3.value.set('#afae79');
+  }else{
+    U.uSun.value.set(.48,.39,-1).normalize();
+    U.uSunCol.value.set('#ffdaa4').multiplyScalar(1.19);
+    U.uSkyCol.value.set('#92acc7').multiplyScalar(.52);
+    U.uHaze.value.set('#728998');U.uHazeSun.value.set('#ebbf85');
+    U.uG1.value.set('#647443');U.uG2.value.set('#ac994d');U.uG3.value.set('#c3a363');U.uG4.value.set('#38523d');
+    U.uEarth.value.set('#998066');U.uSand.value.set('#c7b58e');
   }
   const paint = createPaint(air), dabs = createDabs(paint.leaf, paint.leafDepth), solids = createSolids(paint.solid, paint.solidDepth);
   const colliders = [], crowns = [], tmp = new THREE.Color(), nrm = V(0, 1, 0);
@@ -328,7 +336,7 @@ export async function createWorld({ air, scene, say, turn, high = true, dusk = f
   await turn();
   const sky = new THREE.Mesh(new THREE.SphereGeometry(3000, 48, 24), new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, depthTest: true,
-    uniforms: { uNow: U.uNow, uSun: U.uSun, uZenith: { value: C(night ? '#192c50' : dusk ? '#344363' : '#456f94') }, uHorizon: { value: C(night ? '#71869b' : dusk ? '#c69eaa' : '#efc4a1') }, uCloud: { value: C(night ? '#93a4ba' : dusk ? '#dfc2c5' : '#fffaf0').multiplyScalar(dusk||night ? 1 : 1.45) }, uCloudMid: { value: C(night ? '#576582' : dusk ? '#ac99b3' : '#f6e4ee') }, uCloudShade: { value: C(night ? '#333858' : dusk ? '#625e80' : '#9b99b0') } },
+    uniforms: { uNow: U.uNow, uSun: U.uSun, uZenith: { value: C(night ? '#071735' : dusk ? '#344363' : '#263e58') }, uHorizon: { value: C(night ? '#44689b' : dusk ? '#c69eaa' : '#d4b78e') }, uCloud: { value: C(night ? '#687fa7' : dusk ? '#dfc2c5' : '#e7d2af').multiplyScalar(dusk||night ? 1 : 1.45) }, uCloudMid: { value: C(night ? '#374e77' : dusk ? '#ac99b3' : '#9f9794') }, uCloudShade: { value: C(night ? '#333858' : dusk ? '#625e80' : '#545a68') } },
     vertexShader: /* glsl */ `varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */ `
       varying vec3 vDir; uniform float uNow; uniform vec3 uSun; uniform vec3 uZenith; uniform vec3 uHorizon; uniform vec3 uCloud; uniform vec3 uCloudMid; uniform vec3 uCloudShade;
@@ -346,7 +354,15 @@ export async function createWorld({ air, scene, say, turn, high = true, dusk = f
         float up = clamp(d.y, 0.0, 1.0), toSun = max(dot(d, uSun), 0.0);
         vec3 col = mix(uHorizon, uZenith, pow(up, 0.55));
         ${night ? `
-        col += vec3(.34,.43,.59) * pow(toSun,38.) * .4 + vec3(1.2,1.32,1.46)*smoothstep(.99978,.99989,toSun);
+        float longitude = atan(d.x,-d.z);
+        float ribbon = d.y-.27-.062*sin(5.*longitude+uNow*.064)-.028*sin(12.*longitude-uNow*.086);
+        float rays = n2(vec2(longitude*65.+uNow*.18,5.+ribbon*1.45));
+        float glow = smoothstep(-.02,.025,ribbon)*exp(-max(0.,ribbon)*10.)*(.34+.66*rays);
+        col += mix(vec3(.032,.37,.29),vec3(.19,.094,.39),smoothstep(0.,.18,ribbon))*glow;
+        float moon = smoothstep(.99925,.99939,toSun);
+        float craters = n2(d.xy*114.)*.31+n2(d.xy*44.)*.22;
+        col += vec3(.19,.39,.74)*(pow(toSun,51.)*.34+pow(toSun,510.)*.91);
+        col = mix(col, vec3(1.55,1.83,1.93)*(1.-craters),moon);
         vec2 starUv = vec2(atan(d.z,d.x)*62.,asin(d.y)*62.);
         vec2 cell=floor(starUv), centre=vec2(h2(cell),h2(cell+8.));
         float star=1.-smoothstep(.018,.08,length(fract(starUv)-centre));
@@ -362,7 +378,7 @@ export async function createWorld({ air, scene, say, turn, high = true, dusk = f
           vec3 cc = mix(uCloudShade, uCloudMid, smoothstep(0.15, 0.5, light));
           cc = mix(cc, uCloud, smoothstep(0.5, 0.85, light));
           cc = mix(cc, uCloudShade * 0.9, under * 0.5);
-          col = mix(col, cc, c * 0.96);
+          col = mix(col, cc, c * ${night ? '(.78-.68*pow(toSun,175.))':'0.96'});
         }
         gl_FragColor = vec4(col, 1.0);
       }`,
@@ -402,7 +418,13 @@ export async function createWorld({ air, scene, say, turn, high = true, dusk = f
   lCol = mix(lCol, uG4 * 0.4, (1.0 - inMap) * smoothstep(0.42, 0.62, aNoise(xz * 0.02 + 5.0) * 0.7 + aNoise(xz * 0.07) * 0.3) * 0.8);
   // (burnt ground is not one black: char, and paler drifts of ash on it)
   lCol = mix(lCol, mix(uAsh * 0.7, vec3(0.2, 0.19, 0.18), smoothstep(0.4, 0.72, aNoise(xz * 1.9 + 11.0)) * 0.7 * lSt.r), max(lSt.r, min(1.0, lSt.b * 1.7)) * 0.92);
-  lCol = mix(lCol, uEarth * (0.82 + 0.36 * smoothstep(0.3, 0.7, aNoise(xz * 1.3))), lKind.r);
+  if(lKind.r>.01){
+    float stones=aNoise(xz*9.)*.25+aNoise(xz*2.25)*.75;
+    float rut=1.-smoothstep(.018,.083,abs(fract(xz.x*.94+.13*sin(xz.y*1.7)+stones*.56)-.5));
+    vec3 road=uEarth*(.61+.62*stones-.1*rut);
+    road+=vec3(.084,.075,.05)*smoothstep(.72,.92,aNoise(xz*14.));
+    lCol=mix(lCol,road,lKind.r);
+  }
   lCol = mix(lCol, mix(uSand, uEarth * 0.55, smoothstep(0.3, 0.8, aNoise(xz * 0.8))), lKind.g);
   // Dug ground. What is under the meadow lies in layers, and a hole shows them as rings down its sides: a dark line of
   // topsoil under the turf, brown earth, ochre clay, and stony ground at the bottom of a deep one. Earth thrown out
@@ -449,7 +471,7 @@ export async function createWorld({ air, scene, say, turn, high = true, dusk = f
   {
     const near = new THREE.Mesh(landNear, landMat(true));
     near.receiveShadow = true; near.frustumCulled = false;
-    const fg = new THREE.PlaneGeometry(1800, 1800, 300, 300).rotateX(-Math.PI / 2), p = fg.attributes.position;
+    const fg = new THREE.PlaneGeometry(1800, 1800, 240, 240).rotateX(-Math.PI / 2), p = fg.attributes.position;
     for (let i = 0; i < p.count; i++) p.setY(i, ground(p.getX(i), p.getZ(i)) - 0.25);
     fg.computeVertexNormals();
     const far = new THREE.Mesh(fg, landMat(false));
@@ -482,8 +504,8 @@ export async function createWorld({ air, scene, say, turn, high = true, dusk = f
   const vegetation=new THREE.Group();
   vegetation.add(
     createGrass(air, { count: high ? 95000 : 39000, tile: 30, segs: 4, fade: [10, 15, 6, -100], size: [0.016, 0.42, 0.012], seed: 11 }),
-    createGrass(air, { count: high ? 125000 : 48000, tile: 104, segs: 2, fade: [34, 52, 14, 9], size: [0.03, 0.46, 0.022], seed: 23 }),
-    createFlowers(air, { count: high ? 36000 : 16000, tile: 84, fade: [32, 42, 8, -100], seed: 37 }),
+    createGrass(air, { count: night ? (high ? 82000 : 35000) : (high ? 125000 : 48000), tile: 104, segs: 2, fade: [34, 52, 14, 9], size: [0.03, 0.46, 0.022], seed: 23 }),
+    createFlowers(air, { count: night ? (high ? 24000 : 12000) : (high ? 36000 : 16000), tile: 84, fade: [32, 42, 8, -100], seed: 37 }),
   );
 
   group.add(vegetation);
@@ -495,10 +517,10 @@ export async function createWorld({ air, scene, say, turn, high = true, dusk = f
   // ============================================================================================================= water
   {
     const water = new THREE.Mesh(new THREE.CircleGeometry(190, 96).rotateX(-Math.PI / 2).translate(0, WATER, 0), new THREE.ShaderMaterial({
-      uniforms: { ...Object.fromEntries(Object.keys(U).map((k) => [k, U[k]])), uDeep: { value: C('#2a78a4') }, uShallow: { value: C(night ? '#507887' : dusk ? '#719899' : '#6fd0c4') }, uSkyLow: { value: C(night ? '#74839e' : dusk ? '#be9ca8' : '#efc4a1') }, uSkyHigh: { value: C(night ? '#283c5d' : dusk ? '#545f8c' : '#3f86ea') } },
+      uniforms: { ...Object.fromEntries(Object.keys(U).map((k) => [k, U[k]])), uDeep: { value: C('#2a78a4') }, uShallow: { value: C(night ? '#507887' : dusk ? '#719899' : '#6fd0c4') }, uSkyLow: { value: C(night ? '#22486c' : dusk ? '#be9ca8' : '#efc4a1') }, uSkyHigh: { value: C(night ? '#142c50' : dusk ? '#545f8c' : '#3f86ea') } },
       vertexShader: /* glsl */ `varying vec3 vWorld; void main() { vWorld = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
       fragmentShader: AIR + GROUND + /* glsl */ `
-        varying vec3 vWorld; uniform vec3 uDeep; uniform vec3 uShallow; uniform vec3 uSkyLow; uniform vec3 uSkyHigh;
+        varying vec3 vWorld; uniform vec3 uRipple; uniform vec3 uDeep; uniform vec3 uShallow; uniform vec3 uSkyLow; uniform vec3 uSkyHigh;
         // Cracks in ice: long and nearly straight, running a few ways, each there for a stretch and then not, some
         // broad and some no more than a hair.
         float cracks(vec2 p) {
@@ -523,7 +545,18 @@ export async function createWorld({ air, scene, say, turn, high = true, dusk = f
           // ripples: long soft ones, drawn out along the way the water goes
           vec2 f = xz * vec2(0.55, 1.6) + vec2(uNow * 0.35, 0.0);
           float r1 = aNoise(f), r2 = aNoise(f * 2.3 + 9.0 - vec2(uNow * 0.2, 0.0));
-          vec3 N = normalize(vec3((r1 - 0.5) * 0.22, 1.0, (r2 - 0.5) * 0.22));
+          float wavelet = aNoise(xz*vec2(3.4,12.)+vec2(uNow*.38,-uNow*.67));
+          vec3 N = normalize(vec3((r1-.5)*.17+(wavelet-.5)*.055,1.,(r2-.5)*.19+(wavelet-.5)*.118));
+          // The travelling crests change the reflection normal. The envelope
+          // spreads at a fixed speed and decays, even after the spell stops.
+          vec2 radial = xz-uRipple.xy;
+          float radius = length(radial), age = uNow-uRipple.z;
+          if(age>=0. && age<2.6 && radius<9.) {
+            float crest=radius-3.35*age;
+            float slope=sin(crest*8.)*exp(-abs(crest)*1.15-age*.5)*.21;
+            N.xz+=slope*radial/max(radius,.01);
+            N=normalize(N);
+          }
           float fres = pow(1.0 - max(dot(V, N), 0.0), 3.0);
           vec3 bed = mix(uShallow, uDeep, smoothstep(0.0, 0.6, depth));
           vec3 refl = mix(uSkyLow, uSkyHigh, clamp(reflect(-V, N).y * 1.4, 0.0, 1.0));
@@ -531,6 +564,18 @@ export async function createWorld({ air, scene, say, turn, high = true, dusk = f
           // painted streaks of light on it, and where the sun is, glints
           col += vec3(1.0) * smoothstep(0.6, 0.74, r1 * 0.6 + r2 * 0.4) * 0.07;
           col += uSunCol * smoothstep(0.93, 0.97, aNoise(xz * vec2(3.0, 9.0) + vec2(uNow * 1.1, uNow * 0.3))) * pow(max(dot(reflect(-V, N), uSun), 0.0), 6.0) * 5.0;
+          ${night ? `
+          vec3 reflected=reflect(-V,N);
+          float sparkle=pow(max(dot(reflected,uSun),0.),148.);
+          col+=vec3(.44,.72,1.)*sparkle*(.2+1.6*wavelet);
+          col+=vec3(.012,.095,.084)*fres*smoothstep(.09,.32,reflected.y);
+          // Reflected light from the two lit houses across the inlet.
+          for(int i=0;i<2;i++){
+            vec3 toHouse=(i==0?vec3(13.8,1.7,-3.):vec3(20.,1.7,-5.))-vWorld;
+            float windowLight=max(0.,dot(normalize(toHouse),reflected));
+            col+=vec3(1.,.46,.12)*pow(windowLight,164.)*(.15+wavelet)*smoothstep(0.,.26,fres);
+          }
+          ` : ''}
           // a pale line where it meets the land
           float foam = 1.0 - smoothstep(0.02, 0.09, depth + (aNoise(xz * 4.0 + uNow * 0.25) - 0.5) * 0.06);
           col = mix(col, vec3(1.25), foam * 0.75);
@@ -826,7 +871,16 @@ export async function createWorld({ air, scene, say, turn, high = true, dusk = f
           // snow on the mountain, lying further down in the gullies
           float snow = peak * (1.0 - smoothstep(0.2, 0.34, down + (spur - 0.5) * 0.22)) * step(520.0, top);
           col = mix(col, mix(vec3(0.62, 0.74, 1.0), vec3(1.25, 1.2, 1.15), plane), snow);
-          gl_FragColor = vec4(air(col * (uSunCol * 0.75 + uSkyCol * 0.6), vWorld), 1.0);
+          // Retain the ridges at long range. Exponential ground fog would
+          // otherwise reduce all three mountain layers to one flat colour.
+          float rib=aNoise(vec2(a*143.+down*9.,down*5.));
+          float cut=aNoise(vec2(355.*a+down*25.,down*38.));
+          col*=.62+.53*rib+.24*cut;
+          float mist=.22+.46*smoothstep(.04,.82,down)+.11*peak;
+          vec3 hill=mix(col*(uSunCol*.54+uSkyCol*.57),uHaze,mist);
+          float back=pow(max(dot(normalize(vWorld-cameraPosition),uSun),0.),12.);
+          hill+=uHazeSun*back*(.12+.11*plane);
+          gl_FragColor=vec4(hill,1.);
         }`,
     }));
     ranges.frustumCulled = false;
@@ -839,7 +893,7 @@ export async function createWorld({ air, scene, say, turn, high = true, dusk = f
   // ============================================================================================================ the light
   // (the lamp is only there to throw shadows: see air.js)
   const lamp = new THREE.DirectionalLight(night?'#becde2':'#ffffff', Math.PI);
-  lamp.position.copy(SUN).multiplyScalar(160).add(V(HOME[0], 0, HOME[1]));
+  lamp.position.copy(U.uSun.value).multiplyScalar(160).add(V(HOME[0], 0, HOME[1]));
   lamp.target.position.set(HOME[0], 0, HOME[1]);
   lamp.castShadow = true;
   lamp.shadow.mapSize.setScalar(high ? 2048 : 1024);
@@ -852,6 +906,13 @@ export async function createWorld({ air, scene, say, turn, high = true, dusk = f
 
   const [sx, sz] = WAY[0];
   Object.assign(world_, {
+    chartHeight(x,z) {
+      const index=Math.floor((z-MAP.z0)/DCELL)*DN+Math.floor((x-MAP.x0)/DCELL);
+      return madeAt[index]+dugMap[index];
+    },
+    ripple(point) {
+      if(ground(point.x,point.z)<=WATER+.05)U.uRipple.value.set(point.x,point.z,U.uNow.value);
+    },
     setVegetation, ground, colliders, home: HOME, edge: EDGE, water: WATER, trees, paint,
     /** The ground as it is walked on: frozen water bears a walker. */
     walk(x, z, y) { let g = ground(x, z); if (caps.length) { const t = capTop(x, z, y); if (t !== null && t > g && (y === undefined || t <= y + 0.75)) g = t; } if (g < WATER && state[(Math.floor((z - MAP.z0) / (MAP.size / STATE)) * STATE + Math.floor((x - MAP.x0) / (MAP.size / STATE))) * 4 + 1] > 110) g = WATER + 0.02; if (!dugAny || dugAt(x, z) > -0.2) for (const f of floors) if (x > f.x0 && x < f.x1 && z > f.z0 && z < f.z1 && f.y > g) g = f.y; return g; },

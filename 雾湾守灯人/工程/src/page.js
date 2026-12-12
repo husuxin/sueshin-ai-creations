@@ -8,13 +8,15 @@ import { SIGIL } from './sigil.js';
 
 const QUAD = /* glsl */ `out vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 
-export function createPage(renderer, high = true) {
+export function createPage(renderer, high = true, night = false) {
   const size = renderer.getDrawingBufferSize(new THREE.Vector2());
-  const scene = new THREE.WebGLRenderTarget(size.x, size.y, { samples: high ? Math.min(2, renderer.capabilities.maxSamples) : 0, type: THREE.HalfFloatType, depthBuffer: true, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
+  const shaftSamples = night ? 5 : high ? 20 : 10;
+  const maxSamples = high ? Math.min(2, renderer.capabilities.maxSamples) : 0;
+  const scene = new THREE.WebGLRenderTarget(size.x, size.y, { samples: maxSamples, type: THREE.HalfFloatType, depthBuffer: true, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
   scene.depthTexture = new THREE.DepthTexture(size.x, size.y, THREE.UnsignedIntType);
   const print = new THREE.ShaderMaterial({
     glslVersion: THREE.GLSL3, depthTest: false, depthWrite: false,
-    uniforms: { tDrawn: { value: scene.texture }, tDepth: { value: scene.depthTexture }, uSize: { value: size.clone() }, uSunUv: { value: new THREE.Vector3() }, uSunCol: { value: new THREE.Color('#fff0d2') }, uHeat: { value: 0 }, uCutLine: { value: new THREE.Vector4() }, uCutFx: { value: new THREE.Vector4() }, uCutRing: { value: new THREE.Vector2() }, uCutDraw: { value: new THREE.Vector4() }, uCutWorld: { value: new THREE.Vector4() }, uCutWorldN: { value: new THREE.Vector4(0, 1, 0, 0) }, uCutInvVP: { value: new THREE.Matrix4() }, uCutCam: { value: new THREE.Vector3() }, uCutMid: { value: new THREE.Vector3(0, 0, 1) }, uCutDome: { value: new THREE.Vector2(0.5, 0.5) }, uCutStep: { value: new THREE.Vector4() }, tRunes: { value: null }, uDoom: { value: 0 }, uDoomWarm: { value: 0 }, uRewind: { value: 0 }, uWave: { value: 9 }, uInk: { value: 0 }, uWhite: { value: 0 }, uBlaze: { value: 0 }, uShock: { value: new THREE.Vector4(0.5, 0.5, 0, 0) }, uHole: { value: new THREE.Vector4(0.5, 0.5, 0, 0) }, uHoleB: { value: new THREE.Vector4(0, 0, 0, 0) }, uHoleC: { value: new THREE.Vector4(0.1, 1000, 1, 1) }, uDoomCol: { value: new THREE.Vector3(0.5, 0.06, 0.05) }, uDoomKeep: { value: 0.05 } },
+    uniforms: { tDrawn: { value: scene.texture }, tDepth: { value: scene.depthTexture }, uSize: { value: size.clone() }, uSunUv: { value: new THREE.Vector3() }, uSunCol: { value: new THREE.Color(night?'#9bc4ea':'#fff0d2') }, uHeat: { value: 0 }, uCutLine: { value: new THREE.Vector4() }, uCutFx: { value: new THREE.Vector4() }, uCutRing: { value: new THREE.Vector2() }, uCutDraw: { value: new THREE.Vector4() }, uCutWorld: { value: new THREE.Vector4() }, uCutWorldN: { value: new THREE.Vector4(0, 1, 0, 0) }, uCutInvVP: { value: new THREE.Matrix4() }, uCutCam: { value: new THREE.Vector3() }, uCutMid: { value: new THREE.Vector3(0, 0, 1) }, uCutDome: { value: new THREE.Vector2(0.5, 0.5) }, uCutStep: { value: new THREE.Vector4() }, tRunes: { value: null }, uDoom: { value: 0 }, uDoomWarm: { value: 0 }, uRewind: { value: 0 }, uWave: { value: 9 }, uInk: { value: 0 }, uWhite: { value: 0 }, uBlaze: { value: 0 }, uShock: { value: new THREE.Vector4(0.5, 0.5, 0, 0) }, uHole: { value: new THREE.Vector4(0.5, 0.5, 0, 0) }, uHoleB: { value: new THREE.Vector4(0, 0, 0, 0) }, uHoleC: { value: new THREE.Vector4(0.1, 1000, 1, 1) }, uDoomCol: { value: new THREE.Vector3(0.5, 0.06, 0.05) }, uDoomKeep: { value: 0.05 } },
     vertexShader: QUAD,
     fragmentShader: /* glsl */ `
       precision highp float;
@@ -193,13 +195,13 @@ export function createPage(renderer, high = true) {
         if (uSunUv.z > 0.0) {
           vec2 asp = vec2(uSize.x / uSize.y, 1.0), to = uSunUv.xy - vUv;
           float acc = 0.0, j = hash(gl_FragCoord.xy);
-          for (int i = 0; i < ${high ? 24 : 10}; i++) {
-            vec2 uv = vUv + to * ((float(i) + j) / ${high ? '24.0' : '10.0'});
+          for (int i = 0; i < ${shaftSamples}; i++) {
+            vec2 uv = vUv + to * ((float(i) + j) / ${shaftSamples}.0);
             if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) continue;
             // (open sky, near the sun: light comes from there)
             acc += step(0.9999999, textureLod(tDepth, uv, 0.0).r) * exp(-length((uv - uSunUv.xy) * asp) * 3.2);
           }
-          c += uSunCol * (acc / ${high ? '24.0' : '10.0'}) * uSunUv.z * 0.5;
+          c += uSunCol * (acc / ${shaftSamples}.0) * uSunUv.z * 0.5;
         }
         // --- glow ---
         vec3 glow = vec3(0.0);
@@ -228,7 +230,9 @@ export function createPage(renderer, high = true) {
         float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
         c *= (1.0 + l / 9.0) / (1.0 + l * 0.62);
         l = dot(c, vec3(0.2126, 0.7152, 0.0722));
-        c = mix(vec3(l), c, 1.16);
+        c = mix(vec3(l),c,${night?'1.02':'.89'});
+        // Split the warm sunlit ridges from cool shaded hollows.
+        c*=mix(vec3(.87,.98,1.06),vec3(1.055,1.01,.945),smoothstep(.03,.69,l));
         c = pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2));
         // a little more depth in the darks, and the corners eased
         c = mix(c, c * c * (3.0 - 2.0 * c), 0.22);
@@ -388,6 +392,13 @@ export function createPage(renderer, high = true) {
       if (v.z > 1 || v.z < -1) { u.w = 0; return; }
       u.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, radius / (2 * Math.tan((camera.fov * Math.PI) / 360) * Math.max(d, 1)), power);
     },
+    setMultisampling(active) {
+      const samples=active?maxSamples:0;
+      if(scene.samples===samples)return;
+      // Release the old framebuffer with its original resolve attachments.
+      scene.dispose();
+      scene.samples=samples;
+    },
     resize() {
       renderer.getDrawingBufferSize(size);
       scene.setSize(size.x, size.y);
@@ -412,7 +423,7 @@ export function createPage(renderer, high = true) {
       camera.getWorldDirection(fwd);
       const facing = fwd.dot(sun);
       v.copy(camera.position).addScaledVector(sun, 1000).project(camera);
-      print.uniforms.uSunUv.value.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, facing > 0 ? Math.min(1, facing * 1.6) : 0);
+      print.uniforms.uSunUv.value.set(v.x * 0.5 + 0.5, v.y * 0.5 + 0.5, facing > 0 ? Math.min(1, facing * 1.6) * (night ? .095 : 1) : 0);
       renderer.setRenderTarget(scene);
       renderer.setClearColor(0x000000, 1);
       renderer.clear();

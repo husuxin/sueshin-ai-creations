@@ -1,4 +1,4 @@
-import {readLookSpeed} from './camera-comfort.js';
+import {readLookSpeed,reducedCamera,saveChoice} from './camera-comfort.js';
 
 // The same control appears in the cover settings and in the pause journal.
 export function appendLookSetting(container) {
@@ -20,7 +20,7 @@ export function appendLookSetting(container) {
   }
   slider.addEventListener('input', () => {
     showSpeed();
-    try { localStorage.setItem('mist-look-speed', slider.value); } catch {}
+    saveChoice('mist-look-speed',slider.value);
     window.dispatchEvent(new Event('mist-look-change'));
   });
   showSpeed();
@@ -41,5 +41,19 @@ export function appendFpsSetting(container) {
     window.dispatchEvent(new Event('mist-fps-change'));
   });
   label.append(caption,checkbox);
+  container.append(label);
+}
+
+export function appendComfortSetting(container) {
+  const label=document.createElement('label');
+  label.className='fps-setting';
+  const check=document.createElement('input');
+  check.type='checkbox';
+  check.checked=reducedCamera();
+  check.onchange=()=>{
+    saveChoice('mist-steady',check.checked?'on':'off');
+    window.dispatchEvent(new Event('mist-comfort-change'));
+  };
+  label.append('舒适镜头 · 减缓转向，关闭晃动和变焦',check);
   container.append(label);
 }

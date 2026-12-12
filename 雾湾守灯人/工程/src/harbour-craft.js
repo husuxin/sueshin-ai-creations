@@ -6,8 +6,19 @@ export const TAU = Math.PI * 2;
 const upright = new T.Vector3(0, 1, 0);
 const finish = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
 finish.onBeforeCompile = shader => {
-  shader.fragmentShader = shader.fragmentShader.replace('#include <opaque_fragment>',
-    'outgoingLight += diffuseColor.rgb * vec3(0.37, 0.42, 0.48);\n#include <opaque_fragment>');
+  shader.vertexShader='varying vec3 timber;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+    '#include <begin_vertex>\n timber=position;');
+  shader.fragmentShader='varying vec3 timber;\n'+shader.fragmentShader.replace('#include <opaque_fragment>', `
+    // A continuous grain across the wooden boards and salt-streaked plaster.
+    vec2 plane=vec2(timber.x+timber.z,timber.y+.31*timber.z);
+    float veins=sin(plane.x*7.7+sin(plane.y*2.)*.65);
+    float bands=sin(plane.y*148.+veins*3.7);
+    float wear=sin(plane.x*26.+plane.y*15.)*sin(plane.y*11.-plane.x*7.);
+    float grain=1.+.095*wear+.06*bands*(1.-smoothstep(.012,.043,fwidth(plane.y)));
+    vec3 shade=mix(vec3(.17,.23,.28),vec3(.29,.35,.41),smoothstep(-.1,1.,timber.y));
+    outgoingLight=(outgoingLight+diffuseColor.rgb*shade)*grain;
+    #include <opaque_fragment>
+  `);
 };
 
 export function craft() {

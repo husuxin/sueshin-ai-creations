@@ -47,7 +47,18 @@ export function createSpells({ scene, world, air, fx, fire, staff, beam, ruin, b
     dom.addEventListener('mousedown', (e) => { if (e.button === 0 && document.pointerLockElement === dom) down = true; });
     addEventListener('mouseup', (e) => { if (e.button === 0) down = false; });
     addEventListener('keydown', (e) => { if(e.repeat||e.ctrlKey||e.metaKey||e.altKey||document.querySelector('dialog[open]')||e.target?.tagName==='SELECT')return; const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'KeyX', 'KeyC', 'KeyV'].indexOf(e.code); if (n >= 0 && n < SPELLS.length) select(n); });
-    dom.addEventListener('wheel', (e) => select(selected + Math.sign(e.deltaY)));
+    let wheelDistance=0, lastScroll=-Infinity;
+    dom.addEventListener('wheel', e=>{
+      if(e.ctrlKey || !e.deltaY || document.querySelector('dialog[open]'))return;
+      if(e.timeStamp-lastScroll>180 || Math.sign(wheelDistance)!==Math.sign(e.deltaY))wheelDistance=0;
+      const quiet=e.timeStamp-lastScroll>105;
+      lastScroll=e.timeStamp;
+      // Trackpad inertia must not run through the entire spell bar.
+      if(!quiet && Math.abs(wheelDistance)>=38)return;
+      if(quiet)wheelDistance=0;
+      wheelDistance+=e.deltaY*(e.deltaMode===0?1:40);
+      if(Math.abs(wheelDistance)>=38)select(selected+Math.sign(wheelDistance));
+    });
   }
   let lit = false;
   // What is being cast, for whoever makes the sound of it: which spell; whether one is being gathered to throw and how far;

@@ -70,6 +70,16 @@ function buildQuayside(scene,world) {
         const zOff=.21+r*.41;
         p.box(r%2?'#577574':tile,0,2.91-zOff*.50,side*zOff,4.22,.105,.24,[pitch,0,0]);
       }
+      // Purlins and bracketed eaves, baked into the house's existing mesh.
+      for(const xx of [-1.82,-1.42,-.56,.56,1.42,1.82]){
+        p.spar(frame,[xx,1.69,side*1.3],[xx,2.08,side*1.87],.048);
+        p.spar(tile,[xx,2.95,0],[xx,2.02,side*1.8],.058);
+      }
+      for(const xx of [-1.5,1.5]){
+        p.spar(iron,[xx,2.1,side*1.73],[xx,1.67,side*1.73],.014);
+        glass.lathe('#ffbc59',xx,1.51,side*1.73,[[.055,0],[.101,.06],[.101,.24],[.055,.3]],8);
+        for(const dy of [1.51,1.81])p.lathe(iron,xx,dy,side*1.73,[[.096,0],[.096,.035]],8);
+      }
       p.box(frame,0,1.96,side*1.36,3.66,.12,.13);
       p.box(frame,-.12,1.05,side*1.34,.62,1.2,.09);
       p.box('#55716c',-.12,1.05,side*1.40,.47,1.05,.05);

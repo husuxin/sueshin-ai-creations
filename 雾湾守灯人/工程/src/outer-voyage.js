@@ -163,5 +163,11 @@ export function createOuterVoyage({scene,world,walker,camera,spells,harbour,soun
     const cue=task(zone(),step())[2];
     label('lead',clock<hintUntil&&hint?hint:done()?cue:distance>16?'前往'+region().name+'，或按 Q 循标':!aiming?'对准光标，或按 Q 校准':cue);
   }
-  return {start,reset,update,focus,intersect};
+  function chartPins(){
+    return sites.map((site,i)=>{
+      const p=site.point(state.steps[i]);
+      return {name:regions[i].name,x:p.x,z:p.z,lit:state.steps[i]===regions[i].total,active:i===zone()&&!done()};
+    });
+  }
+  return {start,reset,update,focus,intersect,chartPins};
 }

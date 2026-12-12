@@ -1,24 +1,75 @@
 // Each part of the flock, including its frozen status, is drawn in a shared batch.
 import * as T from 'three';
-const TYPE_COLORS=[0x49364e,0x38606f,0x5f3a64], EYES=[0xffad69,0x7de8fa,0xff89cc];
+import {craft} from './harbour-craft.js';
+
+function crownOfTides(scene){
+  const group=new T.Group(), metal=craft();
+  // The tide king's coronet turns independently of its face.
+  for(let i=0;i<10;i++){
+    const a=i*Math.PI/5,x=.63*Math.sin(a),z=.63*Math.cos(a);
+    const height=i%2?.24:.47;
+    metal.add(new T.OctahedronGeometry(1),i%2?'#72dce5':'#f9bb63',x,1.18,z,
+      [.15*Math.cos(a),a,0],[.095,height,.075]);
+  }
+  metal.add(new T.TorusGeometry(.63,.045,6,36),'#feb771',0,1.02,0,[Math.PI/2,0,0]);
+  const halo=metal.build(group);
+  const charge=new T.Mesh(new T.TorusGeometry(1,.031,7,64),new T.MeshBasicMaterial({color:0xff9756}));
+  group.add(charge);scene.add(group);
+  return (king,t)=>{
+    group.visible=!!king;
+    if(!king)return;
+    group.position.set(king.x,king.y,king.z);
+    halo.rotation.y=t*.76;
+    charge.visible=king.pulse<=2.8;
+    charge.scale.setScalar(.48+Math.min(1,king.pulse/2.8)*1.2);
+    charge.rotation.set(.18*Math.cos(t*4),king.heading,0);
+  };
+}
+
+const TYPE_COLORS=[0x715762,0x448195,0x826090], EYES=[0xffad69,0x7de8fa,0xff89cc];
+// Fold the hems around the body instead of stretching a flat cape.
 function mantle(){
-  const geometry=new T.LatheGeometry([[0,-.58],[.36,-.54],[.25,-.10],[.34,.13],[.19,.27],[0,.28]].map(p=>new T.Vector2(...p)),12);
+  const profile=[[0,-.62],[.47,-.6],[.4,-.4],[.28,-.15],[.26,.04],[.38,.16],[.19,.27],[0,.28]];
+  const geometry=new T.LatheGeometry(profile.map(p=>new T.Vector2(...p)),48);
   const p=geometry.attributes.position;
-  for(let i=0;i<p.count;i++)if(p.getY(i)<-.32){
+  for(let i=0;i<p.count;i++)if(p.getY(i)<.05){
     const a=Math.atan2(p.getZ(i),p.getX(i));
-    p.setY(i,p.getY(i)-.11*(1+Math.cos(a*6)));
+    const t=.05-p.getY(i),pleat=1+.14*Math.sin(12*a)*t;
+    p.setXYZ(i,p.getX(i)*pleat,p.getY(i)-t*t*.36*(1+Math.cos(8*a)),p.getZ(i)*pleat-.32*t*t);
   }
   geometry.computeVertexNormals();return geometry;
 }
 export function createWispFlight(scene,capacity){
+  const crown=crownOfTides(scene);
   const pose=new T.Object3D(), paint=new T.Color();
   function batch(geo,mat,n){
     const m=new T.InstancedMesh(geo,mat,n);m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.frustumCulled=false;m.count=0;scene.add(m);return m;
   }
-  const fabric=new T.MeshStandardMaterial({roughness:.74,flatShading:true,side:T.DoubleSide,emissive:0x26182d,emissiveIntensity:.64});
-  const robe=batch(mantle(),fabric,capacity), hood=batch(new T.OctahedronGeometry(1,0),fabric,capacity);
+  const fabric=new T.ShaderMaterial({
+    side:T.DoubleSide,
+    vertexShader:`varying vec3 tint,p,n,eye;void main(){
+      p=position;tint=instanceColor;
+      vec4 v=modelViewMatrix*instanceMatrix*vec4(position,1.);
+      n=normalMatrix*mat3(instanceMatrix)*normal;eye=-v.xyz;
+      gl_Position=projectionMatrix*v;
+    }`,
+    fragmentShader:`varying vec3 tint,p,n,eye;void main(){
+      vec3 N=normalize(n);
+      float rim=pow(1.-abs(dot(N,normalize(eye))),2.);
+      float facing=max(0.,dot(N,normalize(vec3(-.7,1.,.29))));
+      float folds=.7+.3*sin(atan(p.x,p.z)*12.+p.y*2.);
+      vec3 col=tint*(.26+.68*facing+.15*folds)+rim*vec3(.125,.21,.26);
+      float thread=1.-smoothstep(.003,.014,abs(p.y+.44+.023*sin(atan(p.x,p.z)*8.)));
+      col+=vec3(.67,.34,.1)*thread*smoothstep(.25,.4,length(p.xz));
+      gl_FragColor=vec4(col,1.);
+    }`
+  });
+  const robe=batch(mantle(),fabric,capacity), hood=batch(new T.SphereGeometry(1,10,8,0,Math.PI*2,0,Math.PI*.74),fabric,capacity);
   const fins=batch(new T.OctahedronGeometry(1,0),fabric,capacity*2);
-  const lens=batch(new T.OctahedronGeometry(1,0),new T.MeshBasicMaterial({color:0xffffff}),capacity);
+  const mask=batch(new T.SphereGeometry(1,12,8),new T.MeshBasicMaterial({color:0x0a101c}),capacity);
+  const trim=batch(new T.TorusGeometry(.389,.016,6,32),new T.MeshBasicMaterial({color:0xffffff}),capacity);
+  const lens=batch(new T.OctahedronGeometry(1,0),new T.MeshBasicMaterial({color:new T.Color(2.1,1.85,1.6)}),capacity);
+  const crest=batch(new T.OctahedronGeometry(1),new T.MeshBasicMaterial({color:new T.Color(1.8,1.55,1.2)}),capacity);
   const ice=batch(new T.OctahedronGeometry(1),new T.MeshStandardMaterial({
     color:0xffffff,emissive:0x38627f,roughness:.24,flatShading:true
   }),capacity*4);
@@ -27,12 +78,13 @@ export function createWispFlight(scene,capacity){
     mesh.setMatrixAt(index,pose.matrix);mesh.setColorAt(index,paint.setHex(col));
   }
   return function render(enemies,t){
-    let i=0, crystals=0;
+    let i=0, crystals=0,king=null;
     for(const e of enemies){
       if(e.dead)continue;
       const yaw=e.heading,s=Math.sin(yaw),c=Math.cos(yaw),scale=e.size;
       const frozen=e.frozen>0;
-      const body=e.flash>0?0xd5cce3:frozen?0x98cfec:e.slow>0?0x64c4d6:e.wet>0?0x387879:TYPE_COLORS[e.kind];
+      if(e.king)king=e;
+      const body=e.flash>0?0xd5cce3:frozen?0x98cfec:e.slow>0?0x64c4d6:e.wet>0?0x229595:e.king?0x693887:TYPE_COLORS[e.kind];
       const face=e.flash>0?0xffffee:e.wet>0?0x78ffed:EYES[e.kind];
       const y=e.y+(frozen?0:Math.sin(3*t+e.seed)*.09);
       const flap=frozen?0:Math.sin(t*(e.kind===1?8:4)+e.seed);
@@ -44,29 +96,33 @@ export function createWispFlight(scene,capacity){
         }
       }
       stamp(robe,i,e.x,y,e.z,scale,scale,scale,0,yaw,.08*flap,body);
+      stamp(trim,i,e.x,y+.12*scale,e.z,scale,scale,scale,1.57,yaw,0,frozen?0xc2f5ff:face);
       stamp(hood,i,e.x,y+.39*scale,e.z,.30*scale,.41*scale,.33*scale,.11,yaw,0,body);
-      stamp(lens,i,e.x+s*.255*scale,y+.37*scale,e.z+c*.255*scale,.205*scale,.10*scale,.106*scale,0,yaw,0,face);
+      stamp(mask,i,e.x+s*.23*scale,y+.38*scale,e.z+c*.23*scale,.237*scale,.245*scale,.14*scale,0,yaw,0,0xffffff);
+      stamp(crest,i,e.x+s*.34*scale,y+.046*scale,e.z+c*.34*scale,.062*scale,.114*scale,.044*scale,0,yaw,0,face);
+      stamp(lens,i,e.x+s*.366*scale,y+.37*scale,e.z+c*.366*scale,.138*scale,.062*scale,.076*scale,0,yaw,0,face);
       for(let side=-1;side<=1;side+=2){
         const width=(e.kind===1?.53:.35)*scale;
         stamp(fins,2*i+(side+1)/2,e.x+side*c*width,y+.18*scale,e.z-side*s*width,.13*scale,(e.kind===2?.66:.50)*scale,.12*scale,.13,yaw,side*(.6+flap*.21),e.kind===2?0xb68788:body);
       }
       i++;
     }
+    crown(king,t);
     ice.count=crystals;ice.visible=crystals>0;
     if(crystals){ice.instanceMatrix.needsUpdate=true;ice.instanceColor.needsUpdate=true;}
-    for(const m of [robe,hood,fins,lens]){m.count=m===fins?i*2:i;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;}
+    for(const m of [robe,hood,fins,lens,trim,mask,crest]){m.count=m===fins?i*2:i;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;}
   };
 }
 
 // Short-lived electric filaments are drawn together, including branches across several wet enemies.
 export function createChainLight(scene){
-  const paths=[],positions=new Float32Array(8*12*2*3),g=new T.BufferGeometry();
+  const paths=[],positions=new Float32Array(12*6*2*3),g=new T.BufferGeometry();
   g.setAttribute('position',new T.BufferAttribute(positions,3).setUsage(T.DynamicDrawUsage));
   const mesh=new T.LineSegments(g,new T.LineBasicMaterial({color:0xcffaff,transparent:true,depthWrite:false}));
   mesh.frustumCulled=false;mesh.renderOrder=5;mesh.visible=false;scene.add(mesh);
   return {
     clear(){paths.length=0;mesh.visible=false;},
-    add(a,b){if(paths.length>=8)paths.shift();paths.push({a:[a.x,a.y,a.z],b:[b.x,b.y,b.z],life:.24});},
+    add(a,b){if(paths.length>=12)paths.shift();paths.push({a:[a.x,a.y,a.z],b:[b.x,b.y,b.z],life:.24});},
     update(dt){
       let i=0,alpha=0;
       for(let j=paths.length-1;j>=0;j--){
