@@ -21,7 +21,7 @@
     }
     load();
     const starts={ski:terrain.peaks[0],snowboard:{x:0,z:879,heading:0},bike:terrain.park.forestSpawn,
-      skate:{x:38,z:-722,heading:0},wingsuit:terrain.peaks[1]};
+      skate:{x:14.5,z:-724,heading:0},wingsuit:terrain.peaks[1]};
     function stop(){
       active=feedback=null;
       air=attempted=charged=fast=false;elapsed=flareTime=0;
@@ -80,6 +80,7 @@
       }
       if(s._style.bank===active.target)return '松开动作和方向，准备落地';
       if(active.gear==='snowboard')return touch?'按住「花式」同时向左推摇杆':'同时按住 X + A，前手抓脚跟刃';
+      if(active.gear==='skate'&&s.trickId===active.target)return '板在翻转，等砂纸面朝上再落地';
       if(active.gear==='skate')return touch?'轻点「花式」，等板翻满一圈':'轻按 X，让板翻满一圈';
       if(active.gear==='bike')return touch?'按住「花式」甩出后轮':'按住 X，后轮向外甩';
       return touch?'按住「花式」，后手抓板':'只按住 X，后手抓住板刃';
