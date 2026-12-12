@@ -1,4 +1,4 @@
-"""Bundle both Fallline editions with their assets, for local play without a server."""
+"""Bundle the open valley with its assets, for local play without a server."""
 import argparse
 import base64
 import mimetypes
@@ -9,7 +9,6 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parent
 VALLEY = "Sueshin-开放山谷.html"
-PARK = "经典十二项公园.html"
 
 
 def local(parent, ref):
@@ -44,8 +43,6 @@ def bundle(index):
     html = re.sub(r'<link rel="stylesheet" href="([^"]+)">', style, html)
     html = re.sub(r'(<img [^>]*?src=")([^"]+)',
                   lambda m: m[1] + data_url(local(index.parent, m[2])), html)
-    html = html.replace('href="../index.html"', f'href="{PARK}"')
-    html = html.replace('href="valley/index.html"', f'href="{VALLEY}"')
     license_text = (ROOT / "vendor/THREE-LICENSE.txt").read_text(encoding="utf-8")
     return html.replace("<head>", "<head>\n<!--\n" + license_text + "\n-->")
 
@@ -54,14 +51,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, help="New ZIP file to create")
     target = parser.parse_args().output
-    games = {VALLEY: bundle(ROOT / "valley/index.html"), PARK: bundle(ROOT / "index.html")}
     with ZipFile(target, "x", compression=ZIP_DEFLATED, compresslevel=8) as archive:
-        for name, content in games.items():
-            archive.writestr(name, content)
+        archive.writestr(VALLEY, bundle(ROOT / "valley/index.html"))
         archive.writestr("从这里开始.txt", f"""Sueshin · 落差俱乐部
 
 先把整个压缩包解压到同一个文件夹。建议用电脑版 Chrome 或 Edge 打开游戏，启用硬件加速。
-打开「{VALLEY}」进入开放山谷，或打开「{PARK}」体验经典十二项。无需联网。
+打开「{VALLEY}」进入开放山谷。无需联网。
 想发给朋友玩，直接发送原始 ZIP 即可。存档留在各自的浏览器里。
 
 开放山谷
@@ -73,9 +68,6 @@ if __name__ == "__main__":
 8 攀岩　W 上攀，松手或按 Shift 休息，A / D 换线，空格飞跃。登顶后 R 再试。
 选「全山巡回赛」可与阿岚对决、穿环、送胶片、拍街头短片或完成雪镇接力。
 成绩与解锁仅保存在当前浏览器中，部分浏览器在本地文件模式下会限制存档。
-
-经典公园
-打开「公园地图」选项目，点「进入线路」。P 或 Esc 暂停。
 """)
         archive.write(ROOT / "参考与借鉴.md", "参考与借鉴.md")
         for credits in sorted((ROOT / "valley/assets").glob("*/CREDITS.md")):

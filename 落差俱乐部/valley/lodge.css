@@ -165,7 +165,7 @@
   .summit-route { transition:none; }
 }
 
-.classic-link{pointer-events:auto;color:#fff4dc;font-size:12px;text-decoration:none;text-shadow:0 1px 5px #152b36;align-self:center;padding:5px}
+
 .photo-icon{position:relative;display:inline-block;width:17px;height:12px;border:1.4px solid currentColor;border-radius:3px}
 .photo-icon:before{content:'';position:absolute;left:4px;top:-4px;border:1px solid currentColor;width:7px;height:2px}
 .photo-icon:after{content:'';position:absolute;inset:2px 5px;border:1px solid currentColor;border-radius:50%}
@@ -176,4 +176,4 @@
 .photo-weather{border-block:1px solid #a7b8ad55;padding:9px 0;margin-bottom:10px}.photo-weather label{display:grid;font-size:11px;color:#c2d0c7}.photo-weather select{font-size:14px;padding:3px 0}
 .photo-panel p{font-size:11px;color:#c3cdc7}.photo-panel #photo-save{display:block;width:100%;background:#e8d9b8;color:#203238;padding:8px;font-weight:650}
 .photo-signature{position:fixed;bottom:5%;left:3.5%;color:#fff9e8;text-shadow:0 1px 7px #172b32;pointer-events:none}.photo-signature i,.photo-signature small{display:block}.photo-signature i{font:italic 27px Georgia,'Songti SC',serif}.photo-signature small{margin-top:4px;letter-spacing:.08em}
-@media(max-width:620px){.photo-panel{bottom:10px;right:10px;padding:12px 15px}.photo-signature{top:5%;bottom:auto}.classic-link{font-size:10px}.summit-utilities{flex-wrap:wrap;justify-content:flex-end;max-width:51vw}.guide-tabs{gap:4px}.guide-tabs button{font-size:12px}}
+@media(max-width:620px){.photo-panel{bottom:10px;right:10px;padding:12px 15px}.photo-signature{top:5%;bottom:auto}.summit-utilities{flex-wrap:wrap;justify-content:flex-end;max-width:51vw}.guide-tabs{gap:4px}.guide-tabs button{font-size:12px}}

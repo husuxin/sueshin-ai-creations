@@ -1,86 +1,11 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#102c35"><title>Sueshin · 落差俱乐部</title>
-<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="park.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sueshin · 落差俱乐部 · 开放山谷</title>
+  <script>location.replace('valley/index.html'+location.search+location.hash)</script>
+  <noscript><meta http-equiv="refresh" content="0;url=valley/index.html"></noscript>
 </head>
-<body data-mode="preview" data-sport="ski">
-<div class="app">
-<header class="mast">
-  <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><b></b></span><div><strong>Sueshin</strong><span>落差俱乐部</span></div></div>
-  <div class="mast-actions"><button id="sound" type="button" aria-pressed="true"><i class="sound-bars" aria-hidden="true"><b></b><b></b><b></b><b></b></i><span>声音开</span></button><button id="guide" type="button"><i class="help-icon" aria-hidden="true">?</i>操作指南</button><button id="settings-live" type="button" hidden>设置</button><button id="camera" type="button" title="切换视角（C）" hidden>跟随视角</button><button id="pause" type="button" hidden><b aria-hidden="true">Ⅱ</b> 暂停</button></div>
-</header>
-<main class="stage" id="stage" aria-label="比赛场景">
-  <canvas id="world" aria-label="赛道和运动员的实时画面"></canvas>
-  <button id="restore-hud" type="button" title="退出沉浸画面（H）">显示仪表</button>
-  <div class="tint" aria-hidden="true"></div>
-  <section id="hero" class="hero">
-    <p class="ticket-label"><span class="line-tick" aria-hidden="true"></span>线路 <span id="route-id">01</span><span class="hair"></span><span id="discipline">高山绕旗</span></p>
-    <h1 id="route-title">北脊雪线</h1><p id="route-en" class="route-en" lang="en">North Ridge</p>
-    <p id="intro" class="intro"></p>
-    <div class="facts"><span><i class="slope-icon" aria-hidden="true"></i><b id="length"></b><span id="length-unit"> 公里</span></span><span><i class="flag-icon" aria-hidden="true"></i><b id="objective"></b></span><span id="drop-stat"></span></div>
-    <a class="flagship" href="valley/index.html">进入开放山谷 · 三峰八项自由探索（旗舰版）↗</a>
-    <div class="start-actions"><button id="start" class="primary" type="button">单项出发 <span aria-hidden="true">↗</span></button><button id="relay" class="relay" type="button" title="依次挑战雪线、林道和滑板场，合计三段成绩">经典三项连降 <span aria-hidden="true">⇢</span></button></div>
-  </section>
-  <div id="ski-light" class="setup-anchor">
-    <button type="button" id="settings-preview" class="setup-trigger" aria-haspopup="dialog">
-      <span class="setup-symbol" aria-hidden="true">☼</span><span><strong id="setup-title">雪场设置</strong><small id="setup-summary"></small></span><b aria-hidden="true">⌄</b>
-    </button>
-  </div>
-  <section class="route-map" id="map-card" aria-label="立体线路图"><button type="button" id="map-toggle" aria-expanded="true" aria-controls="map"><span class="map-dot"></span>线路图 <span class="map-nr" id="map-id">01 / 03</span></button><canvas id="map" width="408" height="206"></canvas></section>
-  <section class="hud" id="hud" hidden aria-label="比赛数据">
-    <div class="run-top"><div class="run-title"><span class="live-dot"></span><strong id="run-name"></strong></div><div class="course-status"><div><span id="distance">0 m</span><span id="finish-distance"></span></div><div class="course-track"><i id="progress"></i></div></div><div class="time" id="clock">0:00.0</div></div>
-    <div class="score-box"><small>线路得分</small><strong id="score">0</strong><span id="goal-count"></span></div>
-    <div class="speed-box"><span><strong id="speed">0</strong><small>km/h</small></span><b id="move-label"></b></div>
-    <div class="cue" id="cue" aria-live="polite"></div>
-    <div class="tech" id="tech" hidden><strong id="tech-label"></strong><span id="tech-value"></span><i><b id="tech-meter"></b></i></div>
-    <div id="next-feature" class="ahead"></div>
-    <div class="key-hint" id="key-hint"><kbd>←</kbd><kbd>→</kbd> 转向　<kbd>↑</kbd> 加速　<kbd>↓</kbd> 刹车　<kbd>空格</kbd> 按住蓄力 · 松开跳　<kbd>X</kbd> 花式</div>
-  </section>
-  <div id="touch" class="touch" hidden aria-label="触屏控制">
-    <div class="ski-balance"><button data-hold="tip" aria-label="压板头">板头</button><button data-hold="tail" aria-label="压板尾">板尾</button></div>
-    <div><button data-hold="left" aria-label="向左">◀</button><button data-hold="right" aria-label="向右">▶</button></div>
-    <div><button data-hold="brake" id="touch-brake">刹车</button><button data-hold="fast" id="touch-fast">加速</button><button data-act="jump" id="touch-primary" aria-label="按住蓄力，松开起跳">起跳</button><button data-act="trick" id="touch-secondary">花式</button></div>
-  </div>
-  <div id="overlay" class="overlay" hidden>
-    <section id="panel" class="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title" tabindex="-1">
-      <div class="panel-rule"><i></i><span id="panel-label"></span></div>
-      <h2 id="panel-title"></h2><div id="panel-body"></div><div id="panel-buttons" class="panel-buttons"></div>
-    </section>
-  </div>
-</main>
-<footer id="dock" class="dock">
-  <button type="button" class="atlas-open" id="atlas-open"><span>TRAIL ATLAS</span><strong>公园地图 ↗</strong></button>
-  <div id="regions" class="region-list" aria-label="按区域选择线路"></div>
-</footer>
-</div>
-<dialog id="atlas" class="atlas" aria-labelledby="atlas-heading">
-  <header class="atlas-bar"><div><small>Sueshin / FALLLINE CLUB</small><h2 id="atlas-heading">公园地图</h2></div><a class="valley-entry" href="valley/index.html">开放山谷 · 三峰八项探索 ↗</a><button type="button" id="atlas-close" aria-label="关闭公园地图">×</button></header>
-  <div class="atlas-content">
-    <div class="atlas-land"><img id="atlas-paper" src="公园地形图.jpg" alt="公园等高线示意图，东南面向大海"><div id="atlas-points" aria-label="地图选点"></div><div class="map-caption">落差运动公园 <span>FALLLINE PARK</span></div></div>
-    <section class="atlas-menu"><div id="atlas-tabs" aria-label="运动区域"></div><div id="atlas-list" aria-label="可选运动"></div></section>
-  </div>
-  <footer class="atlas-foot"><div><b id="atlas-name"></b><small id="atlas-detail"></small></div><button type="button" id="atlas-choose">进入线路 ↗</button></footer>
-</dialog>
-<dialog id="conditions" class="conditions" aria-labelledby="conditions-title">
-  <header><div><small id="conditions-route">北脊雪线</small><h2 id="conditions-title">雪场设置</h2></div><button type="button" id="settings-close" aria-label="关闭设置">×</button></header>
-  <div class="condition-options">
-    <fieldset id="equipment-options"><legend>雪具</legend><div class="choice-grid two" data-choices="equipment"></div></fieldset>
-    <fieldset id="sky-options"><legend>天空</legend><div class="choice-grid sky-options" data-choices="light"></div></fieldset>
-    <fieldset id="weather-options"><legend>天气</legend><div class="choice-grid" data-choices="weather"></div></fieldset>
-    <fieldset><legend>视角</legend><div class="choice-grid" data-choices="camera"></div></fieldset>
-    <fieldset><legend>画质 <small id="performance-reading"></small></legend><div class="choice-grid" data-choices="quality"></div></fieldset>
-    <label class="immersive-choice"><input id="immersive-option" type="checkbox"> 沉浸画面 · 隐藏比赛仪表 <kbd>H</kbd></label>
-    <p id="look-help">右键拖动画面或按 I J K L 环顾，松开回正。</p>
-  </div>
-  <footer><button id="settings-done" type="button">完成</button></footer>
-</dialog>
-<script src="vendor/three.min.js"></script><script src="park-scans.js"></script>
-<script src="relief.js"></script><script src="alpine-maps.js"></script><script src="alpine.js"></script><script src="rider.js"></script><script src="views.js"></script>
-<script src="atmosphere.js"></script><script src="world.js"></script><script src="lite.js"></script>
-<script src="park-air.js"></script><script src="park-land.js"></script><script src="park-coast.js"></script>
-<script src="park-map.js"></script><script src="park-engine.js"></script><script src="park-profiles.js"></script><script src="park-lite.js"></script>
-<script src="run.js"></script><script src="art.js"></script><script src="audio.js"></script><script src="game.js"></script>
-</body>
+<body><a href="valley/index.html">进入开放山谷</a></body>
 </html>

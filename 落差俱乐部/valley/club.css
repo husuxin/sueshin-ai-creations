@@ -109,7 +109,7 @@
   .summit-route strong { font-size:clamp(11px,3.3vw,14px); }
   .summit-lodge { background:linear-gradient(to top,#102936 0%,#172c37ee 27%,#152b3c77 40%,transparent 55%),radial-gradient(ellipse at top left,#13263477,transparent 40%); }
   .summit-utilities { gap:4px; }
-  .summit-utilities .classic-link { align-self:flex-end; }
+
   #club-book,#pause-sheet { padding:15px 17px; }
   #club-entries button { column-gap:10px; padding:12px 3px; }
   #club-entries strong { font-size:14px; }
