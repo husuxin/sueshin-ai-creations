@@ -1,0 +1,77 @@
+.desk #rain,.night #rain,.phone #rain{display:none}
+.desk #shade{background:linear-gradient(#04182588,#02243d11 75%)}.desk #tools,.night #tools,.phone #tools{top:10px;right:16px;gap:7px}
+.desktop{height:100%;min-height:320px;color:#14202a;font:15px/1.55 Tahoma,"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden;position:relative;color-scheme:light}
+.desktop svg{width:20px;height:20px}
+.shortcuts{position:absolute;top:22px;bottom:54px;left:16px;display:flex;flex-flow:column wrap;gap:12px 4px;align-content:flex-start}
+.shortcuts button{display:flex;flex-direction:column;align-items:center;gap:2px;width:88px;font-size:14px;color:#fff;text-shadow:1px 2px 3px #000;padding:6px 0;border:1px solid transparent}
+.shortcuts svg{width:39px;height:39px;filter:drop-shadow(2px 2px 2px #0006)}
+.shortcuts button:is(:hover,.selected){background:#386caa88;border-color:#c0edff91}
+.taskbar{position:absolute;bottom:0;width:100%;background:linear-gradient(#709eee,#2167cd 15%,#1754b4 83%,#224796);display:flex;align-items:center;gap:3px;height:43px;color:#fff;font-size:14px}
+.taskbar button{height:33px;width:clamp(94px,12vw,150px);background:linear-gradient(#5090ed,#306dc8);box-shadow:inset 1px 1px 2px #c1e8ff66,1px 1px 0 #164296;display:flex;align-items:center;gap:6px;padding:0 7px;border-radius:3px}
+.taskbar button:is(:hover,.selected){background:#134da9;box-shadow:inset 2px 2px 3px #133c82}
+.taskbar .start{height:100%;font-weight:bold;background:linear-gradient(#78c555,#328e2c 34%,#49a13d 80%,#1a7c28);width:90px;margin-right:6px;border-radius:0 11px 11px 0;justify-content:center;font-size:16px}
+.taskbar time{margin-left:auto;background:#308cce;border-left:1px solid #0e4683;padding:0 15px;line-height:41px;white-space:nowrap}
+.window{position:absolute;top:51%;left:48%;transform:translate(-50%,-50%);width:min(690px,100% - 260px);height:min(556px,100% - 116px);display:flex;flex-direction:column;background:#e9e8dc;border:3px solid #1a5bc4;border-top:0;border-radius:8px 8px 1px 1px;box-shadow:0 18px 58px #0007,0 2px 7px #0006;overflow:hidden}
+.window.photo,.window.web{width:min(760px,100% - 255px);height:min(596px,100% - 112px)}
+.window.net{max-width:450px;max-height:340px}
+.titlebar{cursor:move;user-select:none;touch-action:none;flex:none;height:34px;display:flex;align-items:center;gap:4px;background:linear-gradient(#77a9ff,#2069d1 18%,#1660ce 80%,#164eb8);color:#fff;padding:3px 4px 3px 6px;text-shadow:1px 1px #0b397d}
+.titlebar strong{margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.titlebar button{font:bold 19px/20px Arial;border:1px solid white;width:23px;height:23px;border-radius:4px;background:linear-gradient(135deg,#89b6fd,#1559c7);flex:none}
+.titlebar .winClose{background:linear-gradient(135deg,#faab84,#c33c1d)}
+.winbody{flex:1;min-height:0;display:flex;flex-direction:column;overflow:auto}
+.im .winbody{background:linear-gradient(#caeaff,#badefa);padding:0 8px 8px}
+.imhead{display:flex;align-items:center;gap:12px;padding:10px 5px;font-size:14px;flex:none}
+.imhead span,.imhead small,.imoptions small{font-size:13px;color:#355472}
+.imhead i{font-style:normal;font-size:13px;color:#176c50;margin-left:auto;padding-right:8px}
+.avatar{width:48px;height:48px;background:linear-gradient(145deg,#152e41,#68aa9e);outline:2px solid #fff;color:#fff;text-align:center;font:700 26px/48px var(--song)}
+.imbody{display:flex;min-height:120px;flex:1;background:white;border:1px solid #80aed6}
+.log{overflow:auto;flex:1;padding:11px 16px 10px}
+.msg{margin-bottom:9px}.msg span{color:#1947b6;font:13px Tahoma,sans-serif}.msg.me span{color:#0a804e}.msg.friend span{color:#77429b}.msg.warn span,.msg.warn{color:#ac260b}
+.msg div{padding-left:9px}.divider{text-align:center;font-size:12px;color:#577386;background:#f1f6fa;margin-bottom:9px}
+.imbody aside{flex:none;width:146px;background:linear-gradient(#e8f6ff,#badff9);border-left:1px solid #80aed6;padding:10px;font-size:14px}
+.imbody aside p{font-weight:600;margin-bottom:6px}.imbody aside div{margin:11px 0}
+.imbody aside em{display:inline-block;margin-right:7px;width:10px;height:10px;background:#4fae43;border-radius:50%}.imbody .gray{color:#8998a3}.imbody .gray em{background:#a8b2bc}
+.imbody hr{margin:15px 0;border:0;border-top:1px solid #9ec5e0}
+.imoptions{padding-top:7px;flex:none}.imoptions>div,.photoTools,.webtools{display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:7px}
+.imoptions>div{padding:9px 0 0}.classic{background:linear-gradient(#fff,#e4e6e9);border:1px solid #647d9e;box-shadow:inset 0 0 0 1px white;border-radius:3px;padding:5px 13px;font-size:14px;color:#21334a}
+.classic:hover{border-color:#4375a5;box-shadow:inset 0 0 0 2px #efc378}
+.classic:active{background:#d8e4f3}
+.link{text-decoration:underline;color:#144cb2;text-align:left;font-weight:500}.link:hover{color:#b52b18}
+.webtools,.photoTools{flex:none;justify-content:flex-start;font-size:14px}
+.webtools label{margin-left:auto}
+.webtools select,.paper input{background:#fff;color:#222;padding:4px;border:1px solid #7991a6;border-radius:0;max-width:100%}
+.address{background:white;margin:0 7px 6px;padding:3px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none;border:1px solid #a5a7a5;font-size:13px}
+.webpage{flex:1;overflow:auto;background:white;padding:10px}
+.bbsbrand{padding:10px 10px 20px;background:linear-gradient(#fff,#d1e8fa);color:#527790;font-size:14px}.bbsbrand b{font:800 30px var(--song);color:#174b81}
+.board{padding:8px 10px;background:#39628c;color:#fff;font-size:14px}.board button{color:white}
+.post{border-bottom:1px solid #c8d6e2;display:flex;align-items:stretch;min-height:58px;gap:12px}
+.post>span{width:91px;padding:10px;background:#edf4f9;font-size:13px;color:#39597c;flex:none}
+.post div{align-self:center;padding:8px 4px 8px 0;overflow-wrap:anywhere}
+.post small{color:#756536}.post p{margin:6px 0}.webpage>.link{margin:10px}
+.imagePane{background:#161d22;display:grid;align-items:center;min-height:0;flex:1;overflow:auto}
+button.photo{position:relative;width:100%;cursor:zoom-in;line-height:0}
+button.photo img{width:100%}button.photo span{position:absolute;bottom:5%;right:3%;font:bold clamp(14px,1.4vw,21px) var(--mono);color:#ffb855;text-shadow:1px 2px 3px #000,0 0 5px black}
+.photoTools{justify-content:center}.info{font-size:13px;background:#f9f7f3;border-top:1px solid #b8b6a9;padding:6px 9px;text-align:center}
+.sheet,.paper{background:white;flex:1;overflow:auto}.sheetTitle{background:#2d7553;color:white;padding:5px 9px;font-size:14px}
+.sheet table{width:100%;border-collapse:collapse;font-size:14px}.sheet :is(th,td){border:1px solid #b8c5c0;padding:6px;text-align:center}.sheet th{background:#ecf3ef}
+.paper{padding:clamp(15px,3vw,30px)}.paper h3{color:#275e50;font-size:18px}.paper p{margin:10px 0}.paper input{width:150px;padding:6px;margin-right:9px}
+.netbox{text-align:center}.netbox svg{width:55px;height:55px}.netbox .classic{margin:5px}
+@media(max-width:920px){.window,.window.web,.window.photo{width:calc(100% - 140px);left:56%}.window.photo{height:auto;max-height:calc(100% - 110px)}.taskbar button:not(.start){width:auto;min-width:38px}.taskbar time{padding:0 8px}}
+@media(max-width:760px),(max-height:495px){
+  .window,.window.photo,.window.web{width:calc(100% - 12px);height:calc(100% - 104px);max-height:none;left:50%;top:52px;transform:translateX(-50%)}
+  .window.net{top:52px}.imbody aside{display:none}.imoptions>div{gap:5px}
+  .desktop,.msg{font-size:14px}.shortcuts{top:60px}.titlebar{height:31px;font-size:14px}
+  .taskbar button:not(.start){width:12%;justify-content:center;min-width:27px}.taskbar button span{display:none}.taskbar .start{width:68px;font-size:14px;margin-right:1px}.taskbar time{font-size:11px;padding:0 4px}
+  .classic{padding:6px 8px;font-size:13px}.imoptions small{display:none}.log{padding:8px}
+  .post{gap:7px}.post>span{width:67px;padding:6px 3px;font-size:12px}.webtools{gap:4px;padding:5px}.webtools select{max-width:130px;font-size:12px}.webtools label{font-size:12px}
+  .imhead{padding:7px 4px}.avatar{width:36px;height:36px;line-height:36px}.sheet table{font-size:13px}
+  .photoTools{gap:4px}.photoTools b{font-size:12px}
+}
+@media(max-height:495px){.imhead,.imoptions small{display:none}.imoptions{padding:0}.titlebar{height:26px}.window.photo .imagePane{min-height:45vw;flex:none}.shortcuts{gap:2px}.shortcuts button{padding:0}.imbody{min-height:90px}.taskbar button span{display:none}}
+.taskbar small{display:none}
+@media(max-width:760px),(max-height:495px){
+  .hasWindow .shortcuts{display:none}
+  .taskbar button:not(.start),.taskbar .start{padding:2px 0;display:flex;flex-direction:column;flex:1;min-width:0;width:auto;gap:0;height:40px;justify-content:center;margin:0;line-height:15px;white-space:nowrap}
+  .taskbar small,.taskbar .start{display:block;font:11px/15px sans-serif}.taskbar .start{display:flex}
+  .taskbar time{padding:0 6px}.taskbar time span{display:none}.taskbar svg{width:19px;height:19px}
+}
