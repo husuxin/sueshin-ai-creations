@@ -13,6 +13,19 @@ function fixture(gear){
   }
   return {model,s,advance,bone:n=>model.root.getObjectByName(n)};
 }
+// Idle gestures remain visual and the lid centre follows the helmet on all five rigs.
+for(const gear of ['ski','bike','skate','snowboard','wingsuit']){
+  const r=fixture(gear),eye=r.bone('eyelids');
+  r.s.speed=0;r.s.velocity.z=0;
+  const original=JSON.stringify(r.s);
+  r.advance(208);
+  assert.ok(eye.scale.y<.1,'Lids close during a blink');
+  r.advance(8);
+  assert.ok(eye.scale.y>.99,'Lids reopen');
+  const p=r.model.headAnchor.worldToLocal(eye.getWorldPosition(new T.Vector3()));
+  assert.ok(p.distanceTo(new T.Vector3(0,-.018,0))<1e-6);
+  assert.equal(JSON.stringify(r.s),original,'Portrait animation never moves the simulated athlete');
+}
 const {s,advance,bone}=fixture('ski');
 const left=bone('left pole'),right=bone('right pole'),jacket=bone('pelvis / jacket');
 const tip=pole=>v.set(0,1.077,0).applyQuaternion(pole.quaternion).add(pole.position);
@@ -66,8 +79,14 @@ for(const gear of ['ski','bike','skate']){
   }
   if(gear==='skate'){
     const mesh=r.model.root.children.find(o=>o.isSkinnedMesh);
-    const weighted=new Set(Array.from(mesh.geometry.attributes.skinIndex.array).filter((_,i)=>i%4===0));
-    assert.ok(!weighted.has(j.userData.index),'Winter goggles are absent from the skater mesh');
+    // All sports now share a sculpted head. Only the visor has a .94 metal finish.
+    const {skinIndex,kitFinish}=mesh.geometry.attributes;
+    let faceVertices=0;
+    for(let i=0;i<skinIndex.count;i++)if(skinIndex.getX(i)===j.userData.index){
+      faceVertices++;
+      assert.ok(kitFinish.getY(i)<.9,'Winter goggles are absent from the skater mesh');
+    }
+    assert.ok(faceVertices>0,'The skater retains the shared head');
     const trim=new T.Color(0xd5ad72),color=mesh.geometry.attributes.color,indices=mesh.geometry.attributes.skinIndex;
     const torso=r.bone('pelvis / jacket').userData.index;
     for(let i=0;i<indices.count;i++)if(indices.getX(i)===torso){

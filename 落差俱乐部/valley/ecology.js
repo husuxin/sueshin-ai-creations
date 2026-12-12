@@ -14,6 +14,7 @@
     const data=terrain.getMeshData(),row=data.segments+1,stops=ValleyCableway.stations(terrain);
     const key=(a,b)=>a+','+b;
     function plant(x,z,strength){
+      if(ValleyRanch.clearTrees(x,z)||ValleyCrag.contains(x,z))return;
       if(x<=-970||x>=970||z<=(terrain.minZ??terrain.min)+30||z>=(terrain.maxZ??terrain.max)-30)return;
       const y=terrain.getHeight(x,z);
       const localLine=snowline-14*(.5+.5*Math.sin(x*.011+z*.003));
@@ -62,6 +63,8 @@
     for(const [x,z,radius] of [[-123,-785,43],[-109,-859,41],[-129,-934,44],[-57,-961,58],[33,-965,51]]){
       grove(x,z,radius,27);
     }
+    ValleyRanch.groves(grove);
+    globalThis.ValleySurf?.groves?.(grove);
     list.canopyDistance=p=>{
       if(p.y>snowline+30)return Infinity;
       let nearest=Infinity;const bx=Math.floor(p.x/9),bz=Math.floor(p.z/9);
@@ -84,14 +87,20 @@
   }
   function boughGeometry(T,type){
     const rand=randomSequence(491+type*473),p=[],uv=[],index=[],normals=[];
-    const levels=[11,11,13,10][type],width=[.206,.228,.180,.247][type],tilt=(rand()-.5)*.047;
+    const levels=[11,11,13,10][type],width=[.206,.228,.180,.247][type],tilt=(rand()-.5)*.006;
+    const heightGain=[.50,.82,.61,.75][type],eddy=randomSequence(269+type*21);
     function band(angle,r,stem,spread,hang,tile,twist){
+      // Separate the tips of the outer whorl from the heavier hanging inner fans.
       const c=Math.cos(angle),s=Math.sin(angle),first=p.length/3;
+      const bend=(eddy()-.5)*r*.35,lift=eddy()*Math.min(.039,r*.46);
+      const breadth=.61+.44*eddy();
       for(let k=0;k<4;k++){
-        const u=[0,.34,.72,1][k],ww=spread*[.30,.96,.86,.58][k],yy=stem+[.014,.005,-.37*hang,-hang][k],out=r*u;
+        const u=[0,.34,.72,1][k],ww=spread*breadth*[.30,.96,.89,.72][k];
+        const yy=stem+[.014,.009,-.51*hang,-hang+lift][k],out=r*u;
         for(let side=-1;side<=1;side+=2){
           const w=ww*side;
-          p.push(tilt*stem+c*out-s*w,yy+w*twist,s*out+c*w);
+          const cross=w+bend*u*u;
+          p.push(tilt*stem+c*out-s*cross,yy+w*twist,s*out+c*cross);
           // Each curved bough shades independently, including snow facing up and drooping tips.
           const rise=.56+.28*(1-u),length=Math.hypot(c*.58-s*side*.40,rise,s*.58+c*side*.40);
           normals.push((c*.58-s*side*.40)/length,rise/length,(s*.58+c*side*.40)/length);
@@ -108,11 +117,11 @@
       for(let j=0;j<count;j++){
         const a=phase+j*tau/count+(rand()-.5)*.32;
         const radius=width*(.76+rand()*.44)*Math.pow(1-u*.94,.75)*(.75+.26*Math.min(1,l*.63));
-        const down=(.055+.082*(1-u))*(.68+rand()*.68);
-        const stemY=stem+(rand()-.5)*.041;
-        band(a,radius,stemY,radius*(.38+rand()*.12),down,(l+j+type)%4,(rand()-.5)*.38);
+        const down=(.038+.092*(1-u))*(.43+rand()*1.03)*heightGain;
+        const stemY=stem+(rand()-.5)*.072;
+        band(a,radius,stemY,radius*(.29+rand()*.15),down,(l+j+type)%4,(rand()-.5)*.82);
         // Suspended secondary fans fill the inside of a spruce and leave open space at the tips.
-        if(u<.95&&rand()>.16)band(a+.19,radius*(.63+.12*rand()),stemY+.024,radius*.52,down*1.46,(l+j+2)%4,(rand()-.5)*.69);
+        if(u<.95&&rand()>.16)band(a+.19,radius*(.63+.12*rand()),stemY+.024,radius*.48,down*1.84,(l+j+2)%4,(rand()-.5)*1.45);
       }
     }
     for(let i=0;i<4;i++)band(tau*i/4,.021,.995,.012,.067,i,.27);
@@ -136,20 +145,29 @@
   function standMaterial(T,texture,atmosphere,impostor=false){
     const m=new T.MeshStandardMaterial({map:texture,side:T.DoubleSide,roughness:.91,metalness:0,alphaTest:.29});
     m.onBeforeCompile=shader=>{
-      shader.vertexShader='varying float branchSnow, crownHeight;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+      shader.vertexShader='varying float branchSnow, crownHeight, needleTint;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
         crownHeight=position.y;
-        vec2 treeCell=instanceMatrix[3].xz*.019;branchSnow=(.48+.47*sin(treeCell.x*3.83+treeCell.y*4.14))*smoothstep(-360.,-90.,instanceMatrix[3].z);`);
-      if(impostor)shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal*=faceDirection;');
-      shader.fragmentShader='varying float branchSnow, crownHeight;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+        vec2 treeCell=instanceMatrix[3].xz*.019;
+        needleTint=fract(17.34*dot(treeCell,vec2(5.11,1.21)));
+        branchSnow=(.48+.47*sin(treeCell.x*3.83+treeCell.y*4.14))*smoothstep(-360.,-90.,instanceMatrix[3].z);`);
+      // Needle clusters transmit skylight through both sides. Keep the outward
+      // crown normal on the reverse of a card, with a softer response underneath.
+      shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal*=faceDirection;');
+      shader.fragmentShader='varying float branchSnow, crownHeight, needleTint;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
         float frost=smoothstep(.13,.64,dot(diffuseColor.rgb,vec3(.21,.72,.07)));
         float crown=smoothstep(.10,.96,crownHeight);
         float retained=branchSnow*(.74+.26*crown);
-        vec3 pine=vec3(.040,.082,.051)*(.53+.65*crown);
+        float pigment=(.56+.67*clamp(diffuseColor.g*5.,0.,1.))*(.78+.43*needleTint);
+        // Lower stands retain older, warm green needles below the snow line.
+        vec3 needles=mix(vec3(.021,.039,.016),vec3(.075,.11,.042),crown)*pigment;
+        needles*=mix(vec3(.72,.94,1.21),vec3(1.27,1.,.78),needleTint);
+        diffuseColor.rgb=mix(needles,diffuseColor.rgb,.25+.75*min(1.,retained*2.));
+
         diffuseColor.rgb*=mix(vec3(.69,.85,.75),vec3(1.),frost);
-        diffuseColor.rgb=mix(diffuseColor.rgb,pine,frost*(1.-retained)*.94);
+        diffuseColor.rgb=mix(diffuseColor.rgb,needles,frost*(1.-retained)*.94);
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.83,.89,.91),frost*retained*.38);
         // The distant crossed planes cannot cast branch shadows onto each other.
-        ${impostor?'diffuseColor.rgb*=mix(.42,.82,crown);':''}`);
+        ${impostor?'diffuseColor.rgb*=mix(.42,.82,crown);':'diffuseColor.rgb*=gl_FrontFacing?1.:.64;'}`);
     };
     m.customProgramCacheKey=()=>'valley-conifer-'+(impostor?'crown':'branch');
     atmosphere.applyMaterial(m);return m;
@@ -172,7 +190,9 @@
     const matrix=new Float32Array(list.length*16);
     for(let i=0;i<list.length;i++){
       const tree=list[i];dummy.position.set(tree.x,tree.y-.095,tree.z);
-      dummy.rotation.set(0,tree.yaw,0);dummy.scale.set(tree.w,tree.h,tree.w);dummy.updateMatrix();
+      // Lean the whole instance so the spine, branch tips, shadows and LOD stay together.
+      dummy.rotation.set(.024*Math.sin(tree.x*.076),tree.yaw,.021*Math.cos(tree.z*.076),'YXZ');
+      dummy.scale.set(tree.w,tree.h,tree.w);dummy.updateMatrix();
       matrix.set(dummy.matrix.elements,i*16);
     }
     const batch=[trunk,...close,...distant],stats={trees:list.length,snowline,nearTrees:0,farTrees:0,highest:Math.max(...list.map(t=>t.y)),maxSlope:Math.acos(Math.min(...list.map(t=>t.ny)))*180/Math.PI};

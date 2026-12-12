@@ -17,6 +17,7 @@
     {coat:0xe8e3d0,sleeve:0xe8e5d7,shoulder:0xc7d0bf,cuff:0x374e4c,trousers:0x667571,knee:0x7f8a7e,glove:0x50615b,shell:0xf0e8d1,lens:0x8fa7b5,trim:0xb9824c}];
   const skiRects=skiIds.map((_,i)=>[1024+i*256,0,256,1024]),deckRects=skateIds.map((_,i)=>[i*256,0,256,1024]);
   const clothRects=outfitIds.map((_,i)=>[384*i,1024,384,552]);
+  const faceRect=[1120,1584,420,450],fibres=[1556,1584,432,448];
   const gripRect=[0,1584,224,450],white=[2012,1990,20,20];
   const weave=[382,1600,220,408],brush=[614,1600,220,408],knit=[854,1600,240,408];
 
@@ -129,6 +130,67 @@
     c.fillStyle=c.createPattern(tile,'repeat');const span=Math.max(w,h);c.fillRect(-span,-span,span*2,span*2);
     c.restore();
   }
+  function portrait(c,w,h){
+    // Local planar UV follows the cheek surface. Windburn, stubble and eyelid
+    // colour remain on the face as the sky and viewing direction change.
+    const tone=c.createLinearGradient(0,0,w,0);
+    for(const [u,ink] of [[0,'#875840'],[.18,'#bd896a'],[.5,'#c89472'],[.82,'#bd896a'],[1,'#875840']])tone.addColorStop(u,ink);
+    c.fillStyle=tone;c.fillRect(0,0,w,h);
+    const seed=seeded(173);
+    function blush(x,y,r,rgb){
+      const g=c.createRadialGradient(x,y,0,x,y,r);
+      g.addColorStop(0,rgb);g.addColorStop(1,'rgba(178,90,77,0)');
+      c.fillStyle=g;c.fillRect(0,0,w,h);
+    }
+    for(const side of [-1,1]){
+      blush(210+102*side,218,79,'rgba(182,69,47,.40)');
+      blush(210+72*side,150,73,'rgba(70,31,17,.68)');
+      blush(210+72*side,155,40,'rgba(52,29,20,.54)');
+      blush(210+37*side,241,21,'rgba(104,50,27,.37)');
+      c.save();c.translate(210,0);c.scale(side,1);
+      poly(c,[[34,125],[49,117],[75,114],[96,112],[113,116],[132,127],[114,122],[99,121],[74,124],[44,130]],'#493127');
+      for(let n=0;n<70;n++){
+        const x=34+seed()*91,y=118+(x-89)**2*.003+seed()*9;
+        poly(c,[[x,y],[x+9,y-6+seed()*9]],null,'#38281f8b',.75,false);
+      }
+      c.restore();
+    }
+    blush(210,235,42,'rgba(190,71,52,.40)');
+    blush(210,268,28,'rgba(94,43,37,.25)');
+    for(const s of [-1,1]){
+      c.save();c.translate(210,0);c.scale(s,1);
+      ellipse(c,20,262,8,3,'#714234');
+      poly(c,[[12,262],[17,259],[23,259],[27,261],[19,264]],'#563329');
+      c.restore();
+    }
+    blush(210,315,57,'rgba(152,71,48,.29)');
+    poly(c,[[157,312],[193,301],[210,305],[227,301],[263,312],[210,318]],'#965446');
+    poly(c,[[160,313],[181,323],[210,328],[239,323],[260,313],[210,318]],'#b26e59');
+    poly(c,[[157,312],[188,314],[210,317],[232,314],[263,312]],null,'#5d332c',2.25,false);
+    poly(c,[[192,323],[210,325],[228,323]],null,'#d58a6e',1.5,false);
+    const ash=c.createLinearGradient(0,340,0,h);ash.addColorStop(0,'#4e3b3300');ash.addColorStop(1,'#3b2d2a73');
+    c.fillStyle=ash;c.fillRect(0,330,w,h-330);
+    for(let i=0;i<8700;i++){
+      const x=seed()*w,y=seed()*h,t=Math.abs(x-210)/210;
+      if(y<363-t*125&&(y<278||y>296||t>.235))continue;
+      c.fillStyle=seed()<.48?'#7347364b':'#3b302935';
+      c.fillRect(x,y,.7+seed(),1+seed()*1.5);
+    }
+    // Freckles cluster below the eye rather than reading as uniform grain.
+    for(let i=0;i<158;i++){
+      const x=109+(seed()+seed()-1)*62;
+      ellipse(c,210+x*(i%2?1:-1),189+seed()*41+.15*x,.6+seed()*1.8,.5+seed()*1.35,seed()<.55?'#9149344f':'#873d292b');
+    }
+    for(const d of [-1,1]){
+      c.save();c.translate(210,0);c.scale(d,1);
+      poly(c,[[33,163],[57,172],[94,170],[112,160],[91,177],[52,176]],'#8141335b');
+      poly(c,[[42,180],[69,185],[102,180]],null,'#f9b49b4c',2,false);
+      poly(c,[[29,263],[38,269],[53,292],[56,309]],null,'#773f313b',3,false);
+      c.restore();
+    }
+    blush(210,340,27,'rgba(91,50,38,.35)');
+    grain(c,w,h,553,23700,.076);
+  }
   function garment(c,i){
     const colors=[['#b46a43','#2e5047','#dcc195'],['#ae9877','#706b55','#484d41'],['#e5b48c','#485977','#7e3c52'],
       ['#303740','#20292f','#78ada9'],['#e8e4d3','#bbc6b8','#576a61']][i];
@@ -152,11 +214,35 @@
       poly(c,[[180,116],[147,152],[122,140]],null,line,i===3?3:2,false);
       if(!face){
         c.fillStyle=i===3?'#526565':'#454941';c.fillRect(94,0,4,522);
-        c.fillStyle=colors[2];c.fillRect(98,202,4,22);
+
         if(i!==1)for(const x of [31,158])poly(c,[[x,277],[x+(x<60?-7:7),365]],null,line,4,false);
         summit(c,135,215,.24,colors[2]);
-      }else if(i===4){summit(c,96,229,.41,colors[2]);word(c,'SUMMIT CLUB',96,259,11,colors[2])}
-      c.fillStyle=colors[1];c.fillRect(0,526,192,26);grain(c,192,552,i+face+17,2900,.065);
+      }else{
+        const ink=i===1?'#4c483c':i===3?'#8ebebc':'#efe3c7';
+        c.save();c.translate(96,215);
+        summit(c,0,0,i===4?.42:.22,ink);
+        word(c,i===4?'SUMMIT CLUB':'S U E S H I N',0,23,i===4?11:9,ink);
+        c.restore();
+      }
+      // Flatlocked raglan seams, underarm gussets and zip welts.
+      for(const side of [-1,1]){
+        c.save();if(side>0){c.translate(192,0);c.scale(-1,1)}
+        const seam=[[41,21],[29,67],[26,126],[21,185],[15,253],[24,328],[20,422],[19,545]];
+        poly(c,seam,null,'rgba(13,24,20,.32)',2,false);
+        c.setLineDash([2,3]);poly(c,seam.map(([x,y])=>[x+1.8,y]),null,'rgba(251,242,212,.55)',.8,false);
+        c.setLineDash([]);
+        if(!face&&i!==1){
+          poly(c,[[31,271],[20,371]],null,'rgba(24,28,24,.62)',5,false);
+          c.fillStyle=colors[2];c.fillRect(29,272,4,16);
+        }
+        c.restore();
+      }
+      c.fillStyle=colors[1];c.fillRect(0,534,192,18);
+      if(!face&&i!==1){
+        c.fillStyle='#21352e';c.fillRect(116,156,44,4);
+        c.fillStyle=colors[2];c.fillRect(151,155,5,13);
+      }
+      grain(c,192,552,i+face+17,2900,.065);
       c.restore();
     }
   }
@@ -192,6 +278,18 @@
     function proof(rect,draw){const [x,y,w,h]=rect;ctx.save();ctx.translate(x,y);ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();draw(ctx,w,h);ctx.restore()}
     snowRects.forEach((r,i)=>{proof(r,c=>snowPrint(c,i,true));proof([r[0]+1024,r[1],r[2],r[3]],c=>snowPrint(c,i,false))});
     deckRects.forEach((r,i)=>proof(r,c=>deck(c,i)));skiRects.forEach((r,i)=>proof(r,c=>skiPrint(c,i)));clothRects.forEach((r,i)=>proof(r,c=>garment(c,i)));
+    proof(faceRect,portrait);
+    // Shared directional fibre swatch in the unused corner beside the face.
+    // Long strands, fine flyaways and short guard hairs mip together at distance.
+    proof(fibres,(c,w,h)=>{
+      const r=seeded(977);c.fillStyle='#e7e5e3';c.fillRect(0,0,w,h);
+      for(let i=0;i<3200;i++){
+        const x=r()*w,y=r()*(h+180)-180,len=12+145*r(),sweep=6*Math.sin(x*.073+y*.012);
+        c.lineWidth=i<290?2.9:.45+r()*1.1;
+        c.strokeStyle=r()>.55?'#ffffffdb':i<290?'#6f655f34':'#382b2344';
+        c.beginPath();c.moveTo(x,y);c.bezierCurveTo(x+sweep,y+len*.3,x-sweep,y+len*.65,x+6*r(),y+len);c.stroke();
+      }
+    });
     proof(gripRect,(c,w,h)=>{c.fillStyle='#353a39';c.fillRect(0,0,w,h);grain(c,w,h,161,17500,.45);
       poly(c,[[-5,h*.68],[w+5,h*.56],[w+5,h*.59],[-5,h*.71]],'#bb9066');poly(c,[[-5,h*.72],[w+5,h*.60],[w+5,h*.608],[-5,h*.728]],'#ad845e');summit(c,w*.5,h*.19,.31,'#a7a893')});
     proof(weave,(c,w,h)=>carbonPrint(c,w,h,true));proof(brush,(c,w,h)=>{c.fillStyle='#f2f3f3';c.fillRect(0,0,w,h);const r=seeded(133);for(let j=0;j<820;j++){c.fillStyle=r()>.6?'#d0d1d0':'#fcfbf8';const x=r()*w;c.fillRect(x,r()*h,.4,15+r()*105)}});
@@ -201,21 +299,23 @@
   function bind(T,geometry,ranges,name){
     const rest=geometry.attributes.position.array.slice(),initial=geometry.attributes.color.array.slice();
     const num=rest.length/3,uv=new T.Float32BufferAttribute(new Float32Array(num*2),2);
-    // x roughness, y metalness, z emission, w horizontal UV offset for a printed back.
+    // x roughness, y metalness, z emission, w back UV offset or negative finish ID (-1 woven, -2 skin, -3 hair, -4 hide).
     const pbr=new T.Float32BufferAttribute(new Float32Array(num*4),4);
     geometry.setAttribute('uv',uv);geometry.setAttribute('kitFinish',pbr);
     const color=geometry.attributes.color,position=geometry.attributes.position,normal=geometry.attributes.normal,ink=new T.Color();
-    const sky={value:new T.Color(0xaebfcd)},fittingBounce={value:0},tex=atlas(T);
+    const sky={value:new T.Color(0xaebfcd)},fittingBounce={value:0},day={value:0},tex=atlas(T);
     const material=new T.MeshStandardMaterial({vertexColors:true,map:tex,roughness:1,metalness:1});
-    material.name=name;material.customProgramCacheKey=()=>'sueshin-print-v2';
+    material.name=name;material.customProgramCacheKey=()=>'sueshin-print-v4';
     material.onBeforeCompile=shader=>{
-      shader.uniforms.kitSky=sky;shader.uniforms.kitFittingBounce=fittingBounce;
+      shader.uniforms.kitSky=sky;shader.uniforms.kitDay=day;shader.uniforms.kitFittingBounce=fittingBounce;
       shader.vertexShader='attribute vec4 kitFinish; varying vec4 vKitFinish; varying vec2 vKitCloth; varying float vKitBack;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvKitFinish=kitFinish;vKitBack=normal.z;vKitCloth=(position.xy+vec2(.53,.17)*position.z)*162.;');
-      shader.fragmentShader='uniform vec3 kitSky; uniform float kitFittingBounce; varying vec4 vKitFinish; varying vec2 vKitCloth; varying float vKitBack;\n'+shader.fragmentShader
+      shader.fragmentShader='uniform vec3 kitSky; uniform float kitDay; uniform float kitFittingBounce; varying vec4 vKitFinish; varying vec2 vKitCloth; varying float vKitBack;\n'+shader.fragmentShader
         .replace('#include <map_fragment>',`
           #ifdef USE_MAP
-            vec2 printUV=vMapUv+vec2(step(.0,vKitBack)*vKitFinish.w,0.);
-            diffuseColor*=texture2D(map,printUV);
+            vec2 printUV=vMapUv+vec2(step(.0,vKitBack)*max(0.,vKitFinish.w),0.);
+            vec4 pigment=texture2D(map,printUV);
+            if(vKitFinish.w< -3.5)pigment.rgb=mix(vec3(.72),pigment.rgb,.36);
+            diffuseColor*=pigment;
           #endif
         `)
         .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=vKitFinish.x;')
@@ -225,23 +325,75 @@
           vec2 thread=(1.-smoothstep(vec2(.04),vec2(.04)+footprint,abs(fract(vKitCloth)-.5)))*(1.-smoothstep(vec2(.28),vec2(.8),footprint));
           diffuseColor.rgb*=1.+.042*(thread.x+thread.y)*smoothstep(.57,.81,vKitFinish.x);
         `)
+        .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+          // Compressed folds follow the rest surface, including a turned sleeve.
+          // Perturb only its shading normal, preserving the animated silhouette.
+          if(vKitFinish.w!=0.&&vKitFinish.w> -1.5){
+            vec2 p=vKitCloth;
+            float tension=vKitFinish.w>0.?1.-smoothstep(20.,62.,p.y):.72;
+            float bias=sin(.19*p.x+.12*p.y);
+            float phase=.81*p.y+.28*p.x+2.95*bias+1.35*cos(.21*p.x-.46*p.y);
+            float fold=.5+.5*cos(phase);
+            float cut=smoothstep(.3,.93,fold);
+            float bump=.0028*cut*tension*(.6+.36*sin(.42*p.x+.18*p.y));
+            vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);
+            vec3 q=cross(dy,normal),r=cross(normal,dx);
+            float det=dot(dx,q);
+            vec3 gradient=(q*dFdx(bump)+r*dFdy(bump))*sign(det);
+            float mask=1.-smoothstep(1.,4.,max(footprint.x,footprint.y));
+            normal=normalize(normal-mask*gradient/max(abs(det),1e-8));
+            diffuseColor.rgb*=1.-.09*mask*cut*tension;
+          }
+        `)
         .replace('#include <opaque_fragment>',`
           vec3 kitReflectionRay=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
-          float grazing=pow(1.-max(0.,dot(normal,normalize(vViewPosition))),2.);
+          float grazing=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.);
           outgoingLight+=kitSky*(.045+.32*grazing)*vKitFinish.y*smoothstep(-.15,.27,kitReflectionRay.y);
+          if(vKitFinish.y>.90){
+            // A curved dielectric/metal film catches an alpine horizon. The
+            // reflection is evaluated in world space so it slides as you turn.
+            vec3 r=kitReflectionRay;
+            float a=r.x*.8+r.z*.58;
+            float peaks=.065+.091*sin(a*8.)+.037*sin(a*27.)+.018*cos(a*73.);
+            float mountain=smoothstep(peaks-.024,peaks+.006,r.y);
+            float snow=1.-smoothstep(-.18,-.055,r.y+.044*sin(a*19.));
+            vec3 mirror=mix(vec3(.011,.049,.132),vec3(.21,.63,1.)*(1.-.78*smoothstep(.08,.61,r.y)),mountain);
+            mirror+=vec3(.18,.36,.64)*snow;
+            mirror+=.47*exp(-abs(r.y-.16)*10.)*mountain;
+            float skyGain=.14+dot(kitSky,vec3(.34,.57,.34));
+            outgoingLight+=skyGain*mirror*mix(diffuseColor.rgb,vec3(.85,.92,.98),grazing*.72);
+          }
           float piping=vKitFinish.z>=0.?vKitFinish.z:-vKitFinish.z*smoothstep(.011,.075,diffuseColor.g-diffuseColor.r);
           outgoingLight+=diffuseColor.rgb*piping;
+          // Diffuse skylight returned by the snow. Only lift unlit faces,
+          // leaving direct sun and the dark midnight preset untouched.
+          vec3 bankN=inverseTransformDirection(normal,viewMatrix);
+          float indirect=kitDay*(1.-.83*kitFittingBounce);
+          float shade=1.-smoothstep(.17,.63,dot(outgoingLight,vec3(.21,.72,.07)));
+          vec3 flood=mix(vec3(.72,.79,.94),kitSky,.26);
+          outgoingLight+=indirect*shade*diffuseColor.rgb*flood*(.19-.083*bankN.y)*(1.-vKitFinish.y);
+          if(vKitFinish.w< -1.5){
+            if(vKitFinish.w> -2.5){
+              // Warm transmission at the cheek and a softer specular response.
+              outgoingLight-=reflectedLight.directSpecular*.38;
+              outgoingLight+=diffuseColor.rgb*vec3(.142,.073,.043)*(.33+grazing)*max(indirect,kitFittingBounce);
+            }else{
+              float velvet=vKitFinish.w> -3.5?.041:.021;
+              outgoingLight+=kitSky*(.025+velvet)*grazing*(.66+.34*bankN.y);
+            }
+          }
           if(kitFittingBounce>0.){
             // A broad snowy bank just outside the fitting camera bounces cool sky
             // onto the cheek and front yoke. Smooth falloff preserves folds at the sides.
             vec3 kitBankDir=vec3(-.35,-.24,.905);
             float kitBank=smoothstep(-.47,.93,dot(normal,kitBankDir));
             vec3 kitFillColor=vec3(.85,.95,1.);
-            outgoingLight+=kitFittingBounce*kitFillColor*diffuseColor.rgb*(.19+.59*kitBank);
+            if(vKitFinish.y<.90)
+              outgoingLight+=kitFittingBounce*kitFillColor*diffuseColor.rgb*(.10+.51*kitBank);
             float kitPolish=vKitFinish.y*(1.-smoothstep(.22,.64,vKitFinish.x));
             vec3 kitLobe=reflect(-normalize(vViewPosition),normal);
             float kitPanel=pow(max(0.,dot(kitLobe,vec3(-.24,.54,.806))),4.);
-            outgoingLight+=kitFittingBounce*kitPolish*(.035+.47*kitPanel)*mix(kitFillColor,diffuseColor.rgb,.53);
+            outgoingLight+=kitFittingBounce*kitPolish*(.019+.19*kitPanel)*mix(kitFillColor,diffuseColor.rgb,.53);
           }
           #include <opaque_fragment>
         `);
@@ -256,22 +408,27 @@
       for(const range of ranges){
         const {start,end,role,metal}=range;
         let shade=k[role],rect=white,kind='solid',rough=metal?.38:.82,metalness=metal?.44:.02,emission=0,hide=false;
-        const isCloth=role==='jacket'||role==='sleeve'||role==='trousers'||role==='knee';
+        const isCloth=role==='jacket'||role==='sleeve'||role==='trousers'||role==='knee'||role==='armBand';
         switch(role){
           case 'jacket': rect=clothRects[oi];kind='jacket';shade=0xffffff;rough=[.81,.92,.72,.58,.78][oi];if(oi===3)emission=-.32;break;
           case 'sleeve': if(oi===3){rect=weave;kind='tube';rough=.60}break;
           case 'shell': rough=oi===1?.93:oi===3?.48:.74;metalness=oi===3?.24:.06;if(oi===1){rect=knit;kind='helmet'}break;
-          case 'lens': hide=oi===1;rough=.12;metalness=.68;break;
-          case 'glasses': hide=oi===1;shade=k.cuff;break;
+          case 'lens': hide=oi===1;rough=.11;metalness=.94;break;
+          case 'glasses': hide=oi===1;break;
           case 'winterStrap': hide=oi===1;shade=k.cuff;break;
-          case 'helmVent': hide=oi===1;shade=k.cuff;break;
+          case 'helmVent': hide=oi===1;shade=0x283131;break;
           case 'lampPart': hide=oi===1;break;
-          case 'streetPatch': hide=oi!==1;shade=0xcaba96;rough=.94;break;
+          case 'streetPatch': hide=oi!==1;rough=.94;break;
           case 'streetRib': hide=oi!==1;rect=knit;kind='helmet';shade=0x667369;break;
           case 'clubEar': hide=oi!==4||!accessory;shade=0xc5b498;rough=.91;break;
           case 'clubPin': hide=oi!==4||!accessory;shade=0xcb955e;rough=.34;metalness=.54;break;
-          case 'face': shade=0xbc9073;break;
-          case 'eye': shade=0x342e2a;break;
+          case 'horseHide': rect=fibres;kind='bay';rough=.58;break;
+          case 'horseHair':case 'hair': rect=fibres;kind=role;rough=.59;break;
+          case 'neoprene': rough=.38;metalness=.11;break;
+          case 'surfTrim': shade=[0x50dacf,0xeabc64,0xf18157,0x85cbe9,0xfce9ca][oi];rough=.4;emission=.12;break;
+          case 'skin': shade=0xffffff;rect=faceRect;kind='skin';rough=.68;metalness=0;break;
+
+          case 'armBand':case 'hood':case 'collar': shade=k.shoulder;break;
           case 'helmetGuard': shade=k.shoulder;hide=oi===1;break;
           case 'vestPocket': hide=oi!==1;shade=0xa38e6c;rough=.94;break;
           case 'vestFlap': hide=oi!==1;shade=0x87765f;rough=.92;break;
@@ -298,15 +455,24 @@
         for(let i=start;i<end;i++){
           const j=i*3,x=rest[j],y=rest[j+1],z=rest[j+2];
           let sx=1,sy=1,sz=1,dy=0;
-          if(isCloth&&oi===2){sx=1.095;sz=1.09;dy=role==='jacket'?-.015:0}
-          if(isCloth&&oi===1){sx=1.04;sz=1.06}
-          if(role==='shell'&&oi===1){sx=.97;sz=.95;sy=1.12;dy=.008}
+          if((isCloth||role==='zip')&&oi===2){sx=1.065;sz=1.065;dy=role==='jacket'||role==='zip'?-.008:0}
+          if((isCloth||role==='zip')&&oi===1){sx=1.025;sz=1.03}
+          if(role==='shell'&&oi===1){sx=.99;sz=.97;sy=1.13;dy=.007}
           if(role==='ski'&&si===3&&z>.48)dy+=.072*clamp((z-.48)/.29)**2;
           position.setXYZ(i,hide?0:x*sx,hide?0:y*sy+dy,hide?0:z*sz);
           if(shade!==undefined)color.setXYZ(i,ink.r,ink.g,ink.b);
           else color.setXYZ(i,initial[j],initial[j+1],initial[j+2]);
           let u=.5,v=.5;
-          if(kind==='jacket'){u=clamp(x/.402+.5);v=clamp((.493-y)/.46)}
+          if(kind==='jacket'){u=clamp(x/.415+.5);v=clamp((.493-y)/.523)}
+          if(kind==='skin'){u=clamp(x/.18+.5);v=clamp((.05-y)/.19)}
+          if(kind==='hair'){u=clamp(.5+x*3.47-z*1.36);v=clamp(.4-y*5.5)}
+          if(kind==='horseHair'){u=clamp(.52+x*1.18+z*.28);v=clamp(.49-y*.49)}
+          if(kind==='bay'){
+            u=clamp(.54+x*.55+z*.37);v=clamp(.87-y*.48);
+            // Bay coat pigmentation varies along the flank and lower legs.
+            const f=1.25+.048*Math.sin(23*x+9*y-12*z)+.023*Math.sin(45*y+16*z);
+            color.setXYZ(i,initial[j]*f,initial[j+1]*f,initial[j+2]*f);
+          }
           if(kind==='snowboard'){u=clamp((role==='snowBase'?-x:x)/.323+.5);v=clamp((z+.805)/1.61)}
           if(kind==='deck'){u=clamp((role==='deck'?-x:x)/.216+.5);v=clamp((z+.42)/.84)}
           if(kind==='ski'){u=clamp(x/.13+.5);v=clamp((z+.92)/1.695)}
@@ -319,7 +485,8 @@
           }
           const w=kind==='jacket'?rect[2]/2:rect[2];
           uv.setXY(i,(rect[0]+3+u*(w-6))/W,1-(rect[1]+3+v*(rect[3]-6))/H);
-          pbr.setXYZW(i,rough,metalness,emission,kind==='jacket'?w/W:0);
+          const finish=kind==='skin'?-2:kind==='bay'?-4:rect===fibres?-3:kind==='jacket'?w/W:isCloth&&role!=='armBand'?-1:0;
+          pbr.setXYZW(i,rough,metalness,emission,finish);
         }
       }
       position.needsUpdate=color.needsUpdate=uv.needsUpdate=pbr.needsUpdate=true;
@@ -333,7 +500,7 @@
       }
       material.opacity=opacity;
     }
-    function setAtmosphere(info){sky.value.copy(info.fogColor).lerp(info.skyColor,.32)}
+    function setAtmosphere(info){day.value=clamp(info.daylight??1)**2;sky.value.copy(info.fogColor).lerp(info.skyColor,.32)}
     apply(defaults);
     return {material,apply,setGhost,setAtmosphere,setFittingLighting(strength){fittingBounce.value=clamp(strength||0)}};
   }

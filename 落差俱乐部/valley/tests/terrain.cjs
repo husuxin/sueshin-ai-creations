@@ -81,7 +81,7 @@ for (const lip of lips) {
 for (const x of [-190,0,25,125,210]) assert.ok(getHeight(x,min)>getHeight(x,-800)+16);
 assert.ok(Math.acos(getNormal(25,-800).y)<Math.PI/180);
 const floor=getHeight(terrain.park.bowl.x,terrain.park.bowl.z);
-assert.equal(terrain.peaks.length,2);
+assert.equal(terrain.peaks.length,3);
 for(const peak of terrain.peaks){
   const relief=getHeight(peak.x,peak.z)-floor;
   assert.ok(relief>900&&relief<1100);assert.ok(peak.z-spawn.z>1600);
@@ -89,6 +89,10 @@ for(const peak of terrain.peaks){
 for(const route of terrain.trails){
   assert.ok(route.points.length>145);
   assert.ok(route.points.every(p=>Number.isFinite(getHeight(p.x,p.z))));
-  assert.ok(route.points.some(p=>Math.abs(p.x-terrain.mainX(p.z))<32&&Math.abs(p.z-1680)<25));
+  if(route.id==='gorge'){
+    assert.ok(route.points.some(p=>p.x< -600&&p.z>2200));
+    assert.ok(route.points.some(p=>Math.abs(p.x-terrain.mainX(p.z))<32&&p.z<905));
+    assert.ok(getHeight(-668,2640)-getHeight(0,848)>590);
+  }else assert.ok(route.points.some(p=>Math.abs(p.x-terrain.mainX(p.z))<32&&Math.abs(p.z-1680)<25));
 }
-console.log('4 × 2 km continuous terrain, two high peaks, three connected arms, all five surfaces and both triangle orientations passed.');
+console.log('4 × 2 km continuous terrain, three high peaks, four connected arms, all five surfaces and both triangle orientations passed.');

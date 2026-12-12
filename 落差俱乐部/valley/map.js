@@ -1,12 +1,15 @@
 /* The field guide uses the collision height field, downsampled solely for this relief. */
 (() => {
   'use strict';
+  if(typeof require==='function'&&!globalThis.ValleyAdventure)require('./adventure.js');
   const byId=id=>document.getElementById(id),clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
-  const gearLabels={ski:'双板',snowboard:'单板',bike:'山地车',skate:'滑板',wingsuit:'翼装'};
+  const gearLabels={ski:'双板',snowboard:'单板',bike:'山地车',skate:'滑板',horse:'骑马',surf:'冲浪',climb:'攀岩',wingsuit:'翼装'};
   const terrainLabels={groomed:'压雪道',powder:'粉雪',rock:'岩坡',dirt:'林道',concrete:'街区'};
   function departure(item,gear,terrain){
     const point=item.spawn,surface=terrain.getSurfaceType(point.x,point.z);
     // Snow challenges accept either stance. Never silently carry a wingsuit down to a street or a station.
+    if(!item.route&&ValleySurf.water(point.x,point.z))return {...ValleySurf.spawn};
+    if(!item.route&&ValleyCrag.contains(point.x,point.z))return {...ValleyCrag.spawn};
     let next=point.gear;
     if(!next&&!item.route){
       if(surface==='concrete')next='skate';
@@ -17,6 +20,7 @@
   }
   function itinerary(item,gear,terrain){
     const point=departure(item,gear,terrain),route=item.route;
+    if(ValleyAdventure.locations[point.gear])return [gearLabels[point.gear],ValleyAdventure.tours[point.gear].label];
     if(!route){
       const normal=terrain.getNormal(point.x,point.z);
       const grade=Math.round(Math.acos(clamp(normal.y,0,1))*180/Math.PI);
@@ -42,6 +46,9 @@
           base=mix(base,vec3(.91,.88,.73),.60*smoothstep(380.,850.,pos.y)*smoothstep(.59,.94,n.y));
           float sun=dot(n,normalize(vec3(-.62,.70,-.47)));base*=.67+.39*sun;
           base*=1.-.10*line(20.)-.22*line(100.);
+          vec2 lake=(pos.xz-vec2(672.,-580.))/vec2(192.,239.);
+          float shore=length(lake)+.025*sin(.04*pos.x+.045*pos.z);
+          base=mix(base,mix(vec3(.20,.48,.53),vec3(.39,.73,.74),smoothstep(.68,.98,shore)),1.-smoothstep(.973,1.008,shore));
           gl_FragColor=vec4(base,1.);
         }`
     });
@@ -64,12 +71,16 @@
     function site(id,name,x,z,heading,detail,gear='ski'){return {id,name,color:'#6c7662',spawn:{x,z,heading,gear},detail}}
     function downhill(x,z){const n=terrain.getNormal(x,z);return Math.atan2(n.x,-n.z)}
     const park=terrain.park,zMin=terrain.minZ??terrain.min,zMax=terrain.maxZ??terrain.max;
-    const peaks=terrain.peaks.map((p,i)=>site(p.id,p.name,p.x,p.z,p.heading,i?'横切入冰斗，沿支线重新汇入主谷。':'从最高出发点经三条互通滑线一路下到镇底。'));
+    const peaks=terrain.peaks.map((p,i)=>site(p.id,p.name,p.x,p.z,p.heading,['沿雪冠大道穿过山鞍，一路下到镇底。','横切入冰斗，沿支线重新汇入主谷。','沿风切峡下行，在旧双台前汇入雪冠大道。'][i]));
     const features=[
+      ...ValleyAdventure.ids.map(id=>({id,name:gearLabels[id]+' · '+ValleyAdventure.tours[id].place,
+        color:'#258880',spawn:ValleyAdventure.locations[id].spawn,detail:ValleyAdventure.tours[id].keys})),
+      site('clock','时钟车站',28,-851,-.08,'锯木场老站的钟楼和沿街店铺。','skate'),
+      site('quay','东埠客运街',208,-884,-.11,'沿东埠散步街滑向车站。','skate'),
       site('ridge','旧雪脊双台',terrain.spawn.x,terrain.spawn.z,terrain.spawn.heading,'青线标出两座桌台的坡唇。'),
       site('bowl','东侧雪碗',terrain.cirqueSpawn.x,terrain.cirqueSpawn.z,terrain.cirqueSpawn.heading,'从碗壁切入野雪，顺落坡方向出弯。'),
       ...terrain.trails.map(trail=>{
-        const z={boulevard:2180,cirques:1950,freestyle:1280}[trail.id];
+        const z={boulevard:2180,cirques:1950,freestyle:1280,gorge:2210}[trail.id];
         const i=trail.points.reduce((best,p,i,list)=>Math.abs(p.z-z)<Math.abs(list[best].z-z)?i:best,0);
         const p=trail.points[i],next=trail.points[Math.min(i+1,trail.points.length-1)];
         return {...site('branch-'+trail.id,trail.name,p.x,p.z,Math.atan2(next.x-p.x,p.z-next.z),'沿图上的支线下坡，可在鞍部换线。'),color:trail.color,path:trail.points.slice(i)};
@@ -78,7 +89,7 @@
       site('halfpipe','U 型雪槽',park.halfpipe.x,park.halfpipe.z+park.halfpipe.length*.45,0,'横切槽壁起跳，松开翻转键收平，再落回槽内。'),
       {id:'trailhead',name:'栈桥长林道',color:'#b26743',spawn:{...park.forestSpawn,gear:'bike'},path:park.forestGuide.filter(p=>p.z<=park.forestSpawn.z),detail:'沿林道压过护墙、木飞包与栈桥。'},
       {id:'bowl-west',name:'站前浅碗',color:'#977042',spawn:{x:park.bowl.x,z:park.bowl.z+park.bowl.rz+3,heading:0,gear:'skate'},detail:'从碗口滑下，顺弧面加速，在对侧碗唇起跳。'},
-      {id:'eastplaza',name:'东埠双层广场',color:'#aa7c59',spawn:{x:168,z:-727,heading:0,gear:'skate'},detail:'磨过东埠连续扶手，再转向东侧深碗。'},
+      {id:'eastplaza',name:'东埠双层广场',color:'#aa7c59',spawn:{x:185,z:-748,heading:0,gear:'skate'},detail:'磨过东埠连续扶手，再转向东侧深碗。'},
       {id:'eastbowl',name:'东埠深碗',color:'#997156',spawn:{x:park.secondBowl.x,z:park.secondBowl.z+park.secondBowl.rz+3,heading:0,gear:'skate'},detail:'从碗唇滑入，借对侧弧面起跳。'},
       {id:'plaza',name:'山脚街区',color:'#af8939',spawn:{...park.skateSpawn,gear:'skate'},detail:'连接台阶、磨杆和碗池，落地轻点 S 用 Manual 接下一招。'}
     ];
@@ -147,14 +158,15 @@
     const customPin=document.createElement('button');customPin.type='button';customPin.className='map-pin peak selected';customPin.setAttribute('aria-label','自选出发点');customPin.style.setProperty('--color','#ba5b37');
     customPin.innerHTML='<span>自选出发点</span>';customPin.hidden=true;pins.append(customPin);
     function select(item,reframe=true){
+      guide.disabled=!!ValleyAdventure.locations[gear];
       selected=item;
       for(const [key,node] of buttons)node.setAttribute('aria-pressed',String(key===item.id));
       for(const [key,node] of pinButtons)node.classList.toggle('selected',key===item.id);
       customPin.hidden=item!==custom;
-      guide.textContent=guiding(item)?'取消导航':'导航';
+      guide.textContent=guide.disabled?'场地模式':guiding(item)?'取消导航':'导航';
       guide.title=guiding(item)?'清除小地图上的目的地':'在小地图上显示直线方向和距离，继续当前滑行';
       byId('destination-name').textContent=item.name;
-      byId('destination-height').textContent=Math.round(terrain.getHeight(item.spawn.x,item.spawn.z))+' m';
+      byId('destination-height').textContent=Math.round(item.spawn.gear==='surf'?ValleySurf.level:terrain.getHeight(item.spawn.x,item.spawn.z))+' m';
       profile.replaceChildren(...itinerary(item,gear,terrain).map(label=>{
         const value=document.createElement('span');value.textContent=label;return value;
       }));
@@ -252,7 +264,7 @@
       const current=byId('map-current'),pos=project(current,{spawn:player},w,h);
       current.removeAttribute('tabindex');
       const taken=[{x:pos.x+(pos.x>w*.62?-9:-61),y:pos.y-11,w:70,h:22}];
-      const anchors=['crown','needle','branch-boulevard','halfpipe','ridge','lift-snowline-lift','eastplaza'];
+      const anchors=['crown','needle','west','branch-boulevard','halfpipe','ridge','lift-snowline-lift','eastplaza'];
       const ordered=[selected,...all.filter(item=>item!==selected)];
       for(const item of ordered){
         const pin=item===custom?customPin:pinButtons.get(item.id);
@@ -284,7 +296,7 @@
       open=true;lastFocus=document.activeElement;player=Object.assign({},state.position);dialog.hidden=false;
       gear=state.gear;
       // Lessons reserve the chart area for step-by-step instruction.
-      guide.hidden=byId('lesson-hud')?.hidden===false;
+      guide.hidden=byId('lesson-hud')?.hidden===false||!!drop?.invitation;
       const lastLine=game.info.active||game.info.result?.route;
       const restart=lastLine&&routes.find(r=>r.id===lastLine.id);
       retryPoint=restart?departure(restart,gear,terrain):drop;

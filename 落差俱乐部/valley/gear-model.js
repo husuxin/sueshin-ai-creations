@@ -34,12 +34,7 @@
       }
       let role=tag||'fixed';
       if(!tag){
-        if(b.name==='helmet'){
-          if(color===paint.shell||color===0x455d58)role='shell';
-          else if(color===0x768e94)role='lens';
-          else if(color===0x253331)role='glasses';
-          else if(color===paint.teal||color===0x424945)role='helmetGuard';
-        }else if(b.name==='Skateboard'){
+        if(b.name==='Skateboard'){
           if(color===paint.cream)role='wheel';
         }else if(color===paint.frame)role='frame';
         else if(color===paint.teal)role='frameAccent';
@@ -76,41 +71,8 @@
     return {bone,piece,oval,block,bar,pipe,finish,treatment};
   }
 
-  function helmetAndShoes(T,f,head,sides,bike,winter){
+  function shoes(f,sides,bike,winter){
     const p=paint;
-    f.oval(head,p.skin,[0,-.040,-.012],[.098,.125,.097]);
-    f.oval(head,0x382f29,[0,-.035,.052],[.097,.092,.062]);
-    f.oval(head,p.skin,[0,-.048,-.101],[.026,.032,.027]);
-    f.oval(head,p.carbon,[0,.020,.008],[.123,.106,.128]);
-    f.oval(head,bike?p.shell:0x455d58,[0,.038,.007],[.125,.117,.133]);
-    f.treatment('streetRib',()=>f.oval(head,p.shell,[0,.022,.008],[.128,.044,.137]));
-    for(const side of [-1,1]){
-      f.treatment('clubEar',()=>f.oval(head,p.shell,[side*.109,-.035,.01],[.035,.060,.050]));
-      f.treatment('clubPin',()=>f.oval(head,p.gold,[side*.139,-.031,.007],[.008,.022,.023],null,true));
-      f.oval(head,p.skin,[side*.094,-.03,.011],[.013,.032,.021]);
-      f.treatment('helmVent',()=>{
-        f.oval(head,p.carbon,[side*.045,.141,.007],[.010,.006,.045],[.08,0,-side*.4]);
-        f.oval(head,p.carbon,[side*.091,.110,.033],[.008,.006,.037],[.07,0,-side*.80]);
-      });
-      f.pipe(head,p.carbon,[[side*.113,.008,-.032],[side*.091,-.070,.001],[side*.065,-.115,-.027]],.008);
-      f.oval(head,p.carbon,[side*.039,-.008,-.102],[.013,.007,.005]);
-    }
-    if(winter){
-      f.treatment('winterStrap',()=>f.oval(head,p.carbon,[0,.016,.012],[.124,.027,.130]));
-      f.oval(head,0x253331,[0,.008,-.091],[.117,.049,.057]);
-      f.oval(head,0x768e94,[0,.011,-.111],[.108,.041,.049],null,true);
-    }
-    if(bike){
-      f.oval(head,0x424945,[0,.076,-.109],[.129,.017,.083],[-.10,0,0]);
-      f.oval(head,0x253331,[0,.014,-.097],[.112,.043,.045]);
-      f.oval(head,0x768e94,[0,.016,-.110],[.102,.034,.043],null,true);
-      for(const s of [-1,1])f.bar(head,p.teal,[s*.106,.002,-.066],[s*.070,-.111,-.130],.017);
-      f.oval(head,p.teal,[0,-.101,-.126],[.089,.027,.027]);
-    }
-    f.treatment('lampPart',()=>{
-      f.oval(head,p.carbon,[0,.087,-.121],[.032,.022,.018]);f.oval(head,0xe0e8d6,[0,.089,-.138],[.020,.012,.004],null,true);
-    });
-    f.treatment('streetPatch',()=>f.block(head,p.cream,[.042,.021,-.12],[.038,.025,.007],[0,-.28,0]));
     for(const {foot} of sides){
       if(winter){
         f.oval(foot,p.carbon,[0,.012,-.034],[.059,.024,.137]);
@@ -123,9 +85,15 @@
         continue;
       }
       f.oval(foot,bike?p.carbon:0xccb89c,[0,.011,-.034],[.058,.023,.133]);
+      f.oval(foot,p.grip,[0,.001,-.034],[.057,.011,.132]);
       f.oval(foot,bike?0x5d5946:0x47504b,[0,.045,-.041],[.054,.043,.116]);
       f.oval(foot,p.leather,[0,.081,.014],[.048,.051,.063]);
-      for(let i=0;i<4;i++)f.bar(foot,bike?p.carbon:0xd9ccaf,[-.024,.081+i*.002,-.083+i*.020],[.023,.082+i*.002,-.077+i*.020],.003);
+      for(const s of [-1,1]){
+        f.pipe(foot,bike?0x8a8a73:0xc7b593,[[s*.053,.046,-.069],[s*.056,.040,-.035],[s*.047,.060,.016]],.003);
+        for(let i=0;i<4;i++){
+          f.bar(foot,bike?p.carbon:0xd9ccaf,[-s*.024,.079+i*.003,-.087+i*.021],[s*.023,.082+i*.003,-.071+i*.021],.0025);
+        }
+      }
     }
   }
 
@@ -286,7 +254,7 @@
     const limbs=[-1,1].map(s=>{
       const n=s<0?'left ':'right ';return {s,foot:named(n+'ski and boot'),thigh:named(n+'thigh'),shin:named(n+'shin'),arm:named(n+'upper arm'),forearm:named(n+'forearm')};
     });
-    const f=workshop(T,skin);helmetAndShoes(T,f,head,limbs,bike,snow||wing);
+    const f=workshop(T,skin);shoes(f,limbs,bike,snow||wing);
     const wings=wing?makeSuit(T,f):null;
     if(wing)root.userData.wingTips=wings.map(panel=>panel.tip);
     const cycle=bike?makeBike(T,f):null,board=bike||wing?null:makeBoard(T,f,snow);
@@ -409,6 +377,7 @@
       if(board&&!handCarry)settle.apply(body,s,dt);
       body.position.x-=fallSide*.12*down;body.position.y-=.24*down;body.position.z+=.10*down;
       body.rotation.x-=.40*down;body.rotation.y-=fallSide*.21*down;
+      rider.breathe(s,dt);
       body.updateMatrix();head.position.set(0,.624,-.01).applyMatrix4(body.matrix);
       head.rotation.set((bike?-.14-.11*load:-.07-.12*load)-.30*down,
         (bike?.20*whip:.12+.13*bank)-fallSide*.18*down,-.21*bank,'YXZ');
@@ -421,6 +390,7 @@
         head.rotation.set(1.08-.12*trim,-.26*bank,.12*bank,'YXZ');
         head.position.z+=.064;
       }
+      rider.blinkEyes(s);
       for(let i=0;i<limbs.length;i++){
         const l=limbs[i],side=l.s;
         h.set(side*.096,.013,0).applyMatrix4(body.matrix);
@@ -504,7 +474,7 @@
       }
       ready=true;
     }
-    return {...rider,update,reset(){ready=false;wheelAngle=0;tumble.reset();settle.reset()},
+    return {...rider,update,reset(){rider.reset();ready=false;wheelAngle=0;tumble.reset();settle.reset()},
       applyAppearance(look){rider.applyAppearance(look);finish.apply(look)},
       setAtmosphere(info){rider.setAtmosphere(info);finish.setAtmosphere(info)},
       setFittingLighting(strength){rider.setFittingLighting(strength);finish.setFittingLighting(strength)},
@@ -517,5 +487,5 @@
       }};
 
   }
-  globalThis.ValleyGearModel={create};
+  globalThis.ValleyGearModel={create,workshop};
 })();

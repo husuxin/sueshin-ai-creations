@@ -55,7 +55,15 @@
       apply.textContent = !status.unlocked ? '达成里程碑后可装备' : equipped ? '已装备' : changedAccessory && active[category] === selection ? '保存配饰' : '装备此款';
     }
 
+    const shots=stage.querySelectorAll('[data-frame]');
+    function setShot(key){
+      callbacks.frame(key);
+      for(const button of shots)button.setAttribute('aria-pressed',String(button.dataset.frame===key));
+    }
+    for(const button of shots)button.onclick=()=>setShot(button.dataset.frame);
     function selectCategory(next) {
+      setShot('');
+      stage.querySelector('.fitting-frames').hidden=next!=='outfit';
       category = next;
       selection = closet.equipped[category];
       accessoryDraft = closet.equipped.accessory;

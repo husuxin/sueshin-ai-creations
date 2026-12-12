@@ -307,7 +307,7 @@
     varying vec4 snowSurface;
     varying float snowGroom;
     uniform sampler2D weatheringMap,stoneColour,stoneRelief,trackPages,trackHeight,trailColour,trailRelief,needleCover,tyreMap,jointedRock,canopyMap;
-    uniform vec3 crystalSun,crystalColour,wetHorizon;
+    uniform vec3 crystalSun,crystalColour,wetHorizon;uniform vec4 skiFootprint;uniform vec2 skiAxis;
     uniform float crystalStrength;uniform vec2 mapTiles,mapMin;
     float flNoise(vec2 p){return texture2D(weatheringMap,p/128.).r;}
     vec3 flHash3(vec2 cell){
@@ -327,7 +327,7 @@
     const grey=texture(T,new Uint8Array([28,28,28,255]),1,1,T.RGBAFormat,T.LinearFilter);
     const flat=texture(T,new Uint8Array([128,128,255,255]),1,1,T.RGBAFormat,T.LinearFilter);
     const uniforms={
-      weatheringMap:{value:noise},stoneColour:{value:grey},
+      skiFootprint:{value:new T.Vector4()},skiAxis:{value:new T.Vector2()},weatheringMap:{value:noise},stoneColour:{value:grey},
       canopyMap:{value:canopyCover(T,terrain,trees,renderer.capabilities.isWebGL2)},
       stoneRelief:{value:flat},trailColour:{value:grey},trailRelief:{value:flat},needleCover:{value:forestLitter(T)},trackPages:{value:tracks.table},trackHeight:{value:tracks.atlas},
       crystalSun:{value:new T.Vector3(-.5,.24,-.72).normalize()},crystalColour:{value:new T.Color(0xffdba5)},
@@ -353,7 +353,7 @@
       return 'float '+name+'(float z){float x='+guide[0].x.toFixed(1)+';'+curves.join('')+'return x;}\n';
     }
     const trailFunction=centrelineShader('serviceTrack',terrain.park.guide)+
-      centrelineShader('forestTrack',terrain.park.forestGuide);
+      centrelineShader('forestTrack',terrain.park.forestGuide)+ValleyRanch.trackGLSL();
     material.name='风蚀积雪与层理岩壁';
     material.customProgramCacheKey=()=>'valley-wind-slab-and-ice-7';
     material.onBeforeCompile=shader=>{
@@ -369,7 +369,10 @@
         float strike=pos.x*.37+pos.z*.64;
         vec2 fallLine=vec2(strike,pos.y+strike*.11);
         float foldNoise=flNoise(fallLine*vec2(.042,.018)+macro);
-        float windCatch=.058*(macro-.5)+.067*(foldNoise-.5)+.034*(flNoise(pos.xz*.13)-.5);
+        vec2 stratumUV=vec2(.8*pos.x+.56*pos.z,.29*pos.x+pos.y-.17*pos.z);
+        vec3 deposition=texture2D(weatheringMap,stratumUV*vec2(.0017,.0036)+.026*vec2(macro,foldNoise)).rgb;
+        float ledge=(deposition.g-.5)*.22+(deposition.r-.5)*.17;
+        float windCatch=ledge+.058*(macro-.5)+.067*(foldNoise-.5)+.034*(flNoise(pos.xz*.13)-.5);
         float rock=1.-smoothstep(.792,.864,wn.y+windCatch);
         // Keep a powder floor in the sheltered bowl, bounded by the same
         // surface classification that drives the board's contact and spray.
@@ -377,6 +380,9 @@
         rock*=1.-.95*basin*snowSurface.y;
         float concrete=clamp(1.-dot(snowSurface,vec4(1.)),0.,1.);
         float dirt=snowSurface.w;
+        // The bridleway is cut into a cliff. Keep its steep perimeter on
+        // triplanar rock instead of stretching grass up the canyon walls.
+        if(pos.x< -290.&&pos.z< -180.&&pos.z> -890.)dirt*=smoothstep(.65,.86,wn.y);
         rock*=1.-max(dirt,concrete);
         float cover=clamp(1.-rock-dirt-concrete,0.,1.);
         float close=1.-smoothstep(35.,130.,dist);
@@ -384,10 +390,14 @@
         albedo*=.987+.013*snowGroom;
         vec3 weights=layerWeights(wn),cliffGradient=vec3(0.);
         float dampPaving=0.;
+        vec2 paddockGradient=vec2(0.);
         if(rock>.002){
           // Offset the bedding by two independent fault fields. Fixed sine
           // waves turn into a regular ladder on the steep east cirque.
           vec2 slopeUV=vec2(pos.x*.79+pos.z*.54,pos.y+pos.x*.23-pos.z*.068);
+          vec2 crossUV=vec2(.56*pos.x-.81*pos.z,.65*pos.y-.36*pos.z-.29*pos.x);
+          vec3 split=texture2D(weatheringMap,crossUV*vec2(.00126,.00038)).rgb;
+          slopeUV+=vec2(12.,18.)*(split.gr-.5);
           vec3 fault=texture2D(weatheringMap,(slopeUV*vec2(.032,.056)+vec2(foldNoise,macro))/128.).rgb;
           vec2 seam=slopeUV*vec2(.071,.129)+fault.rg*1.18;
           vec3 fractures=texture2D(weatheringMap,seam/128.).rgb;
@@ -406,9 +416,23 @@
           cliff=mix(cliff,vec3(.62,.68,.73),snowShelf*smoothstep(.43,.82,wn.y)*.73);
           vec3 stone=stoneSample(stoneColour,pos*.245+fault*.46,weights);
           float tonal=clamp(dot(stone,vec3(.2126,.7152,.0722))/.12,.35,2.);
-          cliff*=mix(1.,.58+.42*tonal,close);
+          // Match the physical rock scan to a larger outcrop and retain shelves
+          // at a distance where the four-metre sample is smaller than one pixel.
+          vec3 blocks=stoneSample(stoneColour,pos*.025+fractures*.12,weights);
+          vec3 beds=stoneSample(stoneColour,(pos+vec3(0.,pos.x*.2,0.))*.0061+fault*.09,weights);
+          vec3 rifts=stoneSample(stoneRelief,pos*.023+fault*.13,weights)*2.-1.;
+          float facies=dot(mix(blocks,beds,.47),vec3(.2126,.7152,.0722));
+          cliff*=clamp(.40+4.6*facies,.41,1.62)*mix(1.,.46+.54*tonal,close);
+          float ledgeSnow=smoothstep(.63,.89,wn.y+.23*rifts.g+.18*(bedding-.5)+ledge);
+          cliff=mix(cliff,vec3(.61,.70,.79),ledgeSnow*.79);
           vec2 edge=crag.rg*2.-1.;
-          cliffGradient=vec3(.79,0.,.54)*(edge.x+fractures.r-.5)
+          vec2 splitUV=crossUV*vec2(.0041,.0027)+.095*split.gb;
+          vec3 faults=texture2D(stoneColour,splitUV).rgb;
+          float erosion=smoothstep(.14,.63,split.g*.62+split.b*.23+.92*faults.g);
+          cliff*=mix(.41,1.16,erosion);
+          float chute=smoothstep(.61,.79,.45*split.r+.21*split.g+.28*erosion+.53*faults.r);
+          cliff=mix(cliff,vec3(.67,.74,.83),chute*smoothstep(.32,.8,wn.y)*.63);
+          cliffGradient=-.55*rifts+vec3(1.,.33,-.7)*(split.r-.47)+vec3(.79,0.,.54)*(edge.x+fractures.r-.5)
             +vec3(.23,1.,-.068)*(edge.y+.84*(fractures.b-.5));
           albedo=mix(albedo,cliff,rock);
         }
@@ -421,11 +445,23 @@
           float road=abs(pos.x-serviceTrack(pos.z))+12.*(smoothstep(-186.,-108.,pos.z)+smoothstep(690.,715.,-pos.z));
           float trailDistance=abs(pos.x-forestTrack(pos.z))+12.*smoothstep(575.,594.,-pos.z);
           float lateral=min(road,trailDistance);
+          float pasture=0.;
+          if(pos.x< -290.&&pos.z< -231.&&pos.z> -825.){
+            pasture=smoothstep(290.,355.,-pos.x)*smoothstep(231.,263.,-pos.z)*(1.-smoothstep(788.,825.,-pos.z));
+            float hoofpath=abs(pos.x-bridleway(pos.z))*.88+10.*smoothstep(776.,796.,-pos.z);
+            hoofpath+=.69*(flNoise(pos.xz*.71)-.5)+.72*(flNoise(pos.xz*2.7)-.5);
+            lateral=min(lateral,hoofpath);
+          }
           float verge=lateral+1.8*(flNoise(pos.xz*.16)-.5);
           float trail=1.-smoothstep(3.25,7.5,verge);
           vec3 forest=mix(soil*.84,vec3(.044,.063,.027),.38+.24*pine);
           float meadow=flNoise(pos.xz*.030+vec2(5.,8.))*.62+pine*.38;
           forest*=mix(vec3(.63,.73,.73),vec3(1.25,1.28,.93),smoothstep(.25,.80,meadow));
+          if(pasture>.001){
+            float heath=flNoise(pos.xz*.33+pine*.56)*.43+flNoise(pos.xz*.108)*.57;
+            vec3 turf=mix(vec3(.043,.073,.026),vec3(.181,.146,.052),smoothstep(.31,.69,heath));
+            forest=mix(forest,turf*(.27+1.24*meadow+.46*pine)*(.75+.50*earth.r),.82*pasture);
+          }
           float talus=(1.-smoothstep(.69,.91,wn.y))*(.45+.55*foldNoise);
           forest=mix(forest,vec3(.17,.15,.123)*(.46+macro+.30*pine),talus);
           vec3 mineral=mix(soil*vec3(1.24,1.13,1.03),vec3(.25,.183,.112),.32);
@@ -436,7 +472,36 @@
             soil+=vec3(.17,.16,.14)*litter.g*(.32+.67*trail)*close;
             float grooves=(lateral-1.15+.32*(pine-.5))/.28;
             float wheelRut=exp(-grooves*grooves);
-            soil*=1.-.21*wheelRut*trail*close;
+            soil*=1.-.21*wheelRut*trail*close*(1.-pasture);
+            if(pasture>.001){
+              // Worn loam, gravel shoulders and shallow hoof impressions.
+              // Both scan layers and the litter masks are already resident.
+              vec2 clayUV=mat2(.84,.54,-.54,.84)*pos.xz*.137+macro*.13;
+              vec3 loam=texture2D(trailColour,clayUV).rgb;
+              vec2 bed=texture2D(trailRelief,clayUV).rg*2.-1.;
+              float churn=flNoise(pos.xz*1.72)*.49+flNoise(pos.xz*.41)*.34+flNoise(pos.xz*6.3)*.17;
+              float damp=smoothstep(.48,.74,churn)*(.41+.59*pine);
+              float chips=texture2D(needleCover,clayUV*1.8).g;
+              float aggregate=flNoise(pos.xz*16.7);
+              vec3 colour=soil*mix(vec3(.78,.79,.71),vec3(1.21,1.10,.96),churn);
+              colour*=.70+.55*smoothstep(.21,.72,aggregate);
+              colour=mix(colour,loam*vec3(.94,.85,.73),.34*trail);
+              colour*=1.-damp*.54;
+              colour+=vec3(.17,.15,.13)*chips*(1.2-trail*.46);
+              vec2 cell=pos.xz*vec2(2.,1.31);
+              vec3 seed=flHash3(floor(cell));
+              vec2 delta=(fract(cell)-.5+(seed.xy-.5)*.51)*vec2(.50,.76);
+              delta.x+=delta.y*(seed.z-.5);
+              float shoe=length(delta*vec2(1.15,.89))*(.91+seed.x*.23)+.031*(aggregate-.5);
+              float worn=(1.-smoothstep(.064,.104,shoe))*smoothstep(.78,.97,seed.z)*trail;
+              worn*=smoothstep(.28,.62,churn)*(1.-smoothstep(.012,.074,delta.y));
+              float rim=smoothstep(.036,.067,shoe)*worn;
+              colour*=1.-worn*.16-rim*.21;
+              colour*=1.-.19*smoothstep(3.1,5.6,verge);
+              soil=mix(soil,colour,pasture*close);
+              paddockGradient=mat2(.84,-.54,.54,.84)*bed*.84+delta*(rim*8.-worn*1.8);
+              paddockGradient*=pasture*close;
+            }
           }
           albedo=mix(albedo,soil,dirt);
         }
@@ -519,6 +584,7 @@
         if(dirt*close>.01){
           vec3 grit=texture2D(trailRelief,parkUV).rgb*2.-1.;
           grad-=vec3(grit.x,0.,grit.y)*.65*close*dirt;
+          grad.xz-=paddockGradient*dirt;
         }
         if(rock*close>.01){
           vec3 nX=texture2D(stoneRelief,pos.zy*.245).rgb*2.-1.;
@@ -556,6 +622,14 @@
           float farShadow=projected*smoothstep(49.,84.,dist)*clamp(crystalStrength,0.,1.);
           outgoingLight*=1.-vec3(.84,.77,.65)*max(canopy*.87,farShadow*.72);
         }
+        if(skiFootprint.w>0.&&dist<55.){
+          vec2 ds=pos.xz-skiFootprint.xz;
+          float along=dot(ds,skiAxis),across=dot(ds,vec2(-skiAxis.y,skiAxis.x));
+          float occluded=exp(-along*along*2.6-across*across*7.3);
+          float edgeDist=abs(across)-.14;
+          float blade=exp(-edgeDist*edgeDist*105.)*(1.-smoothstep(.49,.95,abs(along)));
+          outgoingLight*=1.-skiFootprint.w*(vec3(.21,.18,.14)*occluded+blade*vec3(.36,.33,.28));
+        }
         if(dampPaving>.015){
           float grazing=1.-clamp(dot(wn,normalize(cameraPosition-pos)),0.,1.);
           outgoingLight+=wetHorizon*dampPaving*(.013+.26*grazing*grazing*grazing);
@@ -582,7 +656,11 @@
       if(info.sunColor)uniforms.crystalColour.value.copy(info.sunColor);
       uniforms.crystalStrength.value=Math.min(1.5,Math.max(0,(info.sunStrength??2)/2));
     }
-    return {...pack,material,ready,prime(){for(const u of Object.values(uniforms))if(u.value?.isTexture)renderer.initTexture(u.value)},update:tracks.update,reset(){tracks.reset();pack.resetSink()},setAtmosphere};
+    function contact(foot,s){
+      uniforms.skiFootprint.value.set(foot.x,foot.y,foot.z,s.gear==='ski'&&s.grounded&&!s.grinding?1:0);
+      uniforms.skiAxis.value.set(Math.sin(s.heading),-Math.cos(s.heading));
+    }
+    return {...pack,material,ready,contact,prime(){for(const u of Object.values(uniforms))if(u.value?.isTexture)renderer.initTexture(u.value)},update:tracks.update,reset(){tracks.reset();pack.resetSink()},setAtmosphere};
   }
   globalThis.ValleySnow={create,snowpack};
 })();

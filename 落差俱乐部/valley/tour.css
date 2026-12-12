@@ -1,0 +1,71 @@
+.summit-planner #open-tour { padding:7px 13px; color:#182e34; background:#f8d693; border-radius:2px; text-shadow:none; }
+#open-tour:hover { background:#ffebbf; }
+#tour-total { font:italic 15px Georgia,serif; margin-inline:4px; }
+#tour-book { color:#183535; padding:0; border:0; width:min(715px,94vw); background:#f2f1e7; border-radius:4px; max-height:92dvh; }
+#tour-book::backdrop { background:#112d39a8; }
+#tour-book button { border:0; background:none; }
+#tour-book header { padding:19px 25px; display:flex; align-items:center; gap:15px; }
+#tour-book header h2 { font:600 28px/1.25 "Songti SC",serif; margin:0; }
+#tour-track { font-size:12px; color:#517070; }
+#tour-close { margin-left:auto; font-size:25px; }
+#tour-sheet { display:grid; grid-template-columns:38% 1fr; }
+#tour-list { padding:3px 0 20px 19px; }
+#tour-list button { display:flex; width:100%; align-items:center; text-align:left; gap:13px; padding:16px 18px 16px 9px; border-top:1px solid #d0d6cb; }
+#tour-list button:hover { background:#e3e7dd; }
+#tour-list [aria-pressed=true] { background:#d5dfd4; box-shadow:inset 3px 0 #1f4d47; }
+#tour-list i { font:italic 16px Georgia,serif; color:#547572; }
+#tour-list span { font-weight:600; font-size:15px; }
+#tour-list small { margin-left:auto; font-size:12px; }
+#tour-sheet article { background:linear-gradient(116deg,#244c48,#102c34); color:#f8f3e0; padding:24px 29px; display:flex; flex-direction:column; }
+#tour-title { font:600 31px/1.35 "Songti SC",serif; margin:6px 0 0; }
+#tour-region,#tour-best,#tour-spec,#tour-medals { font-size:12px; line-height:1.65; color:#bad7cf; }
+#tour-elevation { width:100%; height:64px; margin:15px 0 7px; }
+#tour-rule { font-size:14px; line-height:1.7; margin:8px 0; }
+#tour-best { color:#f2daab; margin-top:auto; padding-top:13px; }
+#tour-sheet #tour-start { margin-top:10px; padding:12px 17px; color:#193530; background:#ffdfa0; text-align:left; font-weight:650; }
+#tour-start b { float:right; }
+#tour-clock,#tour-banner,#tour-report { position:absolute; left:50%; transform:translateX(-50%); }
+#tour-clock { top:31%; font:italic 90px Georgia,serif; text-shadow:0 2px 22px #0b262b8c; }
+#tour-banner,#tour-report { top:max(61px,9%); padding:11px 18px 15px; color:white; background:#122c36de; text-shadow:none; text-align:center; border-radius:2px; }
+#tour-banner { min-width:240px; max-width:375px; }
+#tour-banner strong,#tour-report strong { font-size:13px; color:#ffe2a7; letter-spacing:.07em; }
+#tour-tip,#tour-result { display:block; font-size:13px; margin-top:4px; line-height:1.55; }
+#tour-fill { position:absolute; left:0; bottom:0; height:3px; background:#ffd98b; width:100%; transform-origin:left; }
+#tour-report div { display:flex; gap:7px; margin-top:12px; justify-content:center; }
+#tour-report button { background:#e3e6d9; color:#193835; border:0; pointer-events:auto; padding:8px 11px; font-size:13px; }
+#tour-report #tour-next { background:#f9da99; }
+.hud:has(#tour-banner:not([hidden])) #ride-notice,.hud:has(#tour-report:not([hidden])) #ride-notice { display:none; }
+@media(max-width:750px){
+  .summit-planner { gap:12px; }
+  .summit-planner button { font-size:12px; }
+  #tour-total { display:none; }
+  .summit-planner #open-tour { padding:6px 9px; }
+  #tour-book header { padding:12px 17px; gap:9px; }
+  #tour-book header h2 { font-size:23px; }
+  #tour-sheet { display:block; }
+  #tour-list { display:grid; grid-template-columns:1fr 1fr; padding:0; }
+  #tour-list button { gap:6px; padding:11px 9px; }
+  #tour-list span { font-size:13px; }
+  #tour-sheet article { padding:15px 18px; }
+  #tour-title { font-size:23px; }
+  #tour-elevation { height:37px; margin:8px 0 1px; }
+  #tour-banner,#tour-report { width:min(92vw,360px); }
+  #tour-report button { padding:9px 6px; font-size:12px; }
+}
+@media(max-width:630px) and (orientation:portrait){
+  .hud:has(#tour-banner:not([hidden])) .local-chart { top:165px; }
+  #tour-banner { top:55px; padding:7px 13px 11px; }
+  #tour-clock { top:35%; }
+}
+@media(orientation:landscape) and (max-height:560px) {
+  #tour-sheet { display:grid; grid-template-columns:36% 1fr; }
+  #tour-sheet article { padding:10px 16px; }
+  #tour-list { display:block; }
+  #tour-list button { padding:9px 12px; }
+  #tour-elevation { display:none; }
+  #tour-book header { padding:8px 14px; }
+  #tour-title { font-size:19px; margin:0; }
+  #tour-banner,#tour-report { top:52px; padding:6px 10px 8px; }
+  #tour-banner { max-width:37vw; min-width:0; }
+  #tour-rule,#tour-tip { font-size:12px; }
+}

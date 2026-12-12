@@ -160,7 +160,9 @@
       smooth(steel.rate,.78+speed*.48,.055);
       slabJoints(s,!bike&&ground&&s.surface==='concrete');
     }
+    let footBeat=-1;
     function reset(){
+      footBeat=-1;
       lastGround=null;lastLanding=-1;lastGear='';tick=0;
       for(const seam of seams){seam.x=seam.z=NaN}
       if(ctx)for(const bed of [room,wind,edge,scrape,pawls,steel])smooth(bed.level,0,.022);
@@ -197,6 +199,24 @@
       smooth(room.frequency,180+speed*250,.15);
       if(flying){
         for(const bed of [edge,scrape,pawls,steel])smooth(bed.level,0,.025);
+        return;
+      }
+      if(s.activity){
+        const surf=gear==='surf',horse=gear==='horse';
+        smooth(edge.level,surf?.085+.23*moving+.16*load:0,.085);
+        smooth(edge.frequency,590+speed*1340+load*530,.15);
+        smooth(edge.rate,.55+speed*.8,.14);
+        smooth(scrape.level,surf?moving*.13:horse?.025*moving:s.speed*.016,.07);
+        smooth(scrape.frequency,surf?1950:780,.07);
+        if(horse&&s.grounded&&s.speed>.4){
+          const beat=Math.floor(4*s.cadence/(2*Math.PI));
+          if(beat!==footBeat)clack(beat%2?.39:.58,beat%2?.44:.33);
+          footBeat=beat;
+        }else if(s.ascent){
+          const beat=s.ascent.station.row;
+          if(footBeat!==-1&&footBeat!==beat)clack(.26,1.13);
+          footBeat=beat;
+        }
         return;
       }
       if(gear!=='ski'&&gear!=='snowboard'){wheelContact(s,gear);return}

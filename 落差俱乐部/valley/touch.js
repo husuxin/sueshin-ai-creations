@@ -14,10 +14,13 @@
     function update(s){
       if(pad.hidden)return;
       const flight=s.gear==='wingsuit';
-      if(flying!==flight){
-        flying=flight;
+      if(flying!==s.gear){
+        flying=s.gear;
+        const labels={climb:['换线','休息','飞跃'],horse:['冲刺','急停','跃障'],surf:['斜切','制动','蓄力']}[s.gear]||['花式','刹车','蓄力'];
+        buttons.forEach((b,i)=>{if(i<3)b.textContent=labels[i]});
         for(const button of buttons)button.hidden=(button.dataset.action==='fold')!==flight;
-        stick.querySelector('span').textContent=flight?'下拉抬头':'上推加速';
+        if(s.gear==='climb')buttons[0].hidden=true;
+        stick.querySelector('span').textContent=s.gear==='climb'?'上推攀爬':s.gear==='surf'?'上推划水':flight?'下拉抬头':'上推加速';
       }
     }
     function center(){steering=null;thumb.style.transform='translate(-50%,-50%)'}

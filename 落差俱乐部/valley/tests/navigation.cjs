@@ -17,6 +17,12 @@ for(const route of routes){
   assert.equal(withBoard.gear,route.spawn.gear||'snowboard');
   assert.equal(ValleyMap.departure(item,'wingsuit',terrain).gear,route.spawn.gear||'ski');
 }
+for(const gear of ValleyAdventure.ids){
+  const spawn=ValleyAdventure.locations[gear].spawn;
+  assert.equal(ValleyMap.departure({spawn},'ski',terrain).gear,gear);
+  assert.equal(ValleyMap.itinerary({spawn},'ski',terrain)[0],{horse:'骑马',surf:'冲浪',climb:'攀岩'}[gear]);
+}
+assert.equal(ValleyMap.departure({spawn:{x:660,z:-580}},'skate',terrain).gear,'surf');
 const onPlaza={spawn:{x:8,z:-712,heading:0}};
 assert.equal(ValleyMap.departure(onPlaza,'wingsuit',terrain).gear,'skate');
 assert.equal(ValleyMap.departure({spawn:{x:-5,z:-201}},'ski',terrain).gear,'bike');

@@ -54,18 +54,20 @@
     }
     return {update};
   }
-  function create(canvas,terrain){
+  function create(canvas,terrain,season){
     const T=globalThis.THREE;
     const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,stencil:false,powerPreference:'high-performance'});
     renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.11;renderer.outputColorSpace=T.SRGBColorSpace;
     renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
     const scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.12,6200);
+    const optics=ValleyOptics.create(T,renderer);
     const atmosphere=ValleyAtmosphere.create(T,scene,renderer,camera,terrain);
     ValleyRanges.create(T,terrain,scene,atmosphere);
     const snow=ValleySnow.create(T,terrain,scene,renderer);
     atmosphere.applyMaterial(snow.material);
     const land=mountain(T,terrain,scene,snow);
     const models={wingsuit:ValleyGearModel.create(T,'wingsuit'),snowboard:ValleyGearModel.create(T,'snowboard'),ski:ValleySkier.create(T),bike:ValleyGearModel.create(T,'bike'),skate:ValleyGearModel.create(T,'skate')};
+    for(const id of ValleyAdventure.ids)models[id]=ValleyAdventureModel.create(T,id);
     const film=ValleyReplay.recorder(T,models);
     const effects=new T.Group();scene.add(effects);
     const riderMaterials=new Set();
@@ -77,6 +79,11 @@
     }
     const park=ValleyParkland.create(T,terrain,scene,atmosphere),gearFX=ValleyGearFX.create(T,effects);
     const ecology=ValleyEcology.create(T,terrain,scene,atmosphere,snow.relief);
+    const festival=ValleyFestivalView.create(T,terrain,scene,atmosphere,snow.relief,season);
+    const town=ValleyTown.create(T,terrain,scene,atmosphere,snow.relief);
+    const locals=ValleyLocals.create(T,terrain,scene,atmosphere,snow.relief);
+    const sites=Object.values(ValleyAdventure.locations).map(site=>site.create(T,terrain,scene,atmosphere));
+    function scenery(s,dt,away=false){for(const site of sites)site.update(s,dt);festival.update(s,dt,away);town.update(s,dt);locals.update(s,dt)}
     const opticalTerrain={...terrain,getHeight:(x,z)=>terrain.getHeight(x,z)+snow.relief(x,z),
       park:{...terrain.park,rideHeight:(x,z)=>terrain.park.rideHeight(x,z)+snow.relief(x,z)}};
     const flurries=ValleyFlurries.create(T,scene),breath=ValleyBreath.create(T,effects),chase=ValleyCamera.create(T,opticalTerrain,camera);
@@ -127,13 +134,13 @@
       const w=canvas.clientWidth,h=canvas.clientHeight,narrow=w/h<.9;
       if(!quietLens.matches)orbit+=dt*.095;
       // Look down the main piste. A shallower arc keeps the cabins in the portrait frame.
-      const angle=(narrow?.065:.055)+(narrow?.064:.17)*Math.sin(orbit),radius=narrow?4.65:4.55;
+      const angle=(narrow?.075:.08)+(narrow?.08:.26)*Math.sin(orbit),radius=narrow?4.55:4.0;
       camera.position.set(p.x+radius*Math.sin(angle),p.y+.76+.045*Math.sin(orbit*.57),p.z+radius*Math.cos(angle));
       camera.position.y=Math.max(camera.position.y,opticalTerrain.getHeight(camera.position.x,camera.position.z)+.72);
-      camera.up.set(0,1,0);camera.lookAt(centre.set(p.x,p.y+1.14,p.z));
+      camera.up.set(0,1,0);camera.lookAt(centre.set(p.x,p.y+(narrow?1.14:1.015),p.z));
       if(!wasIdle||stageWidth!==w||stageHeight!==h){
-        stageWidth=w;stageHeight=h;camera.fov=narrow?56:52;camera.near=.12;
-        camera.setViewOffset(w,h,-w*(narrow?.13:.18),h*(narrow?.12:.02),w,h);
+        stageWidth=w;stageHeight=h;camera.fov=narrow?55:49;camera.near=.12;
+        camera.setViewOffset(w,h,-w*(narrow?.13:.18),h*(narrow?.12:.023),w,h);
       }
     }
     let replayPose=null;
@@ -152,16 +159,26 @@
     function draw(s,dt,transition=0,idle=false){
       inCabin=false;showGear(s.gear||'ski');
       const model=models[current];
-      model.setFittingLighting(fitting.active ? .34 + .66 * atmosphere.info.daylight : 0);
+      model.setFittingLighting(fitting.active ? .34 + .66 * atmosphere.info.daylight : idle?.25*atmosphere.info.daylight:0);
       if(!idle&&wasIdle)camera.clearViewOffset();
       const zoom=1+(quietLens.matches?0:transition*.055);
       if(Math.abs(camera.zoom-zoom)>.0001){camera.zoom=zoom;camera.updateProjectionMatrix()}
       foot.copy(s.position);
-      if(!s.grinding&&!s.underDeck){
+      if(!s.activity&&!s.grinding&&!s.underDeck){
         const contact=s.grounded?1:Math.max(0,1-Math.max(0,foot.y-terrain.getHeight(foot.x,foot.z))/.65);
         foot.y+=snow.relief(foot.x,foot.z)*contact;
       }
-      foot.y+=snow.visualOffset(s,dt);
+      if(!s.activity)foot.y+=snow.visualOffset(s,dt);
+      if(idle&&s.gear==='ski'){
+        // The ski base touches the rendered triangles, including the two metres
+        // either side of a tile interpolation seam on the lodge shoulder.
+        const z=foot.z,x=foot.x,step=.63,ground=opticalTerrain.getHeight;
+        const dx=(ground(x-step,z)-ground(x+step,z))/(2*step);
+        const dz=(ground(x,z-step)-ground(x,z+step))/(2*step);
+        const k=1/Math.hypot(dx,1,dz);
+        Object.assign(s.normal,{x:k*dx,y:k,z:k*dz});foot.y-=.014;
+      }
+      snow.contact(foot,s);
       Object.assign(pose,s);pose.position=foot;
       land.update(foot);model.update(pose,terrain,dt);
       if(!idle)film.record(pose,dt);
@@ -176,13 +193,13 @@
       }
       atmosphere.update(pose,dt,model);
       if(atmosphere.info.dynamic)syncAtmosphere();
-      if(!idle)snow.update(s,dt);
+      if(!idle&&!s.activity)snow.update(s,dt);
       trails.update(pose,model.root,idle?0:dt);ecology.update(pose,dt);flurries.update(dt,camera,canvas.height);breath.update(pose,dt,model,camera,canvas.height);
-      powder.update(pose,dt,model,camera,canvas.height,atmosphere.info);
+      if(!s.activity)powder.update(pose,dt,model,camera,canvas.height,atmosphere.info);
       gearFX.update(pose,dt,model,camera,canvas.height,atmosphere.info);
-      park.update?.(s,dt);
+      park.update?.(s,dt);scenery(pose,dt,idle);
       if(course)course.update(s,game,dt,idle,snow);
-      renderer.render(scene,camera);
+      optics.render(scene,camera);
     }
     // While aboard, the haul rope remains the sole clock and position source for the
     // passenger. The three sports simulations stay parked at the boarding station.
@@ -200,10 +217,10 @@
       ecology.passengerCamera(camera);
       passenger.position.copy(camera.position);land.update(passenger.position);ecology.trees(passenger.position);
       atmosphere.update(passenger,dt,null);if(atmosphere.info.dynamic)syncAtmosphere();
-      flurries.update(dt,camera,canvas.height);park.update?.(passenger,dt);
+      flurries.update(dt,camera,canvas.height);park.update?.(passenger,dt);scenery(passenger,dt,true);
       course?.update(passenger,game,dt,true,snow);
       models[current].root.visible=false;
-      try{renderer.render(scene,camera)}finally{models[current].root.visible=true}
+      try{optics.render(scene,camera)}finally{models[current].root.visible=true}
       return null;
     }
     function reset(keepTracks=false){
@@ -229,9 +246,9 @@
       });
       try{
         for(const texture of textures)renderer.initTexture(texture);
-        renderer.compile(scene,camera);
+        if(optics.compile)optics.compile(scene,camera);else renderer.compile(scene,camera);
         // Exercise the real output format, shadow pass and skinned vertex arrays while parked.
-        renderer.setScissor(0,0,1,1);renderer.setScissorTest(true);renderer.render(scene,camera);
+        renderer.setScissor(0,0,1,1);renderer.setScissorTest(true);optics.render(scene,camera);
       }finally{renderer.setScissorTest(false);for(const undo of seedRanges)undo();for(const o of hidden)o.visible=false}
       // Metal/ANGLE can finish pipeline creation after WebGLRenderer.compile returns.
       const gl=renderer.getContext();
@@ -249,8 +266,8 @@
     }
     function drawPhoto(lens){
       const subject=replayPose||pose;
-      flurries.update(0,lens,canvas.height);
-      atmosphere.update(subject,0,models[subject.gear],lens);renderer.render(scene,lens);
+      flurries.update(0,lens,canvas.height);scenery(subject,0,!!replayPose);
+      atmosphere.update(subject,0,models[subject.gear],lens);optics.render(scene,lens);
     }
     function capturePhoto(lens){
       const w=canvas.clientWidth,h=canvas.clientHeight;
@@ -263,8 +280,8 @@
       return out;
     }
     function endPhoto(){if(replayPose)return;for(const m of riderMaterials)m.colorWrite=m.depthWrite=!hiddenRider}
-    resize();return {warm,film,drawReplay,endReplay,photoLens,drawPhoto,capturePhoto,endPhoto,photoFloor:opticalTerrain.getHeight,draw,drawCabin,cableway:ecology.cableway,resize,setScale,reset,setPreset,setConditions,setGame,switchGear,cameraInfo:chase.info,climate:atmosphere.info,
-      setAppearance,previewAppearance,openFitting:fitting.open,rotateFitting:fitting.rotate,
+    resize();return {ready:snow.ready,warm,film,drawReplay,endReplay,photoLens,drawPhoto,capturePhoto,endPhoto,photoFloor:(x,z)=>ValleySurf.water(x,z)?ValleySurf.level:opticalTerrain.getHeight(x,z),draw,drawCabin,cableway:ecology.cableway,resize,setScale,reset,setPreset,setConditions,setGame,switchGear,cameraInfo:chase.info,climate:atmosphere.info,
+      setAppearance,previewAppearance,openFitting:fitting.open,rotateFitting:fitting.rotate,frameFitting:fitting.frame,
       closeFitting(){fitting.close();wasIdle=false;stageWidth=stageHeight=0;},
       look:chase.look,crash:gearFX.crash,railTap:gearFX.tap,
       cycleCamera:chase.cycle,setCamera:chase.setMode,drawMap:atlas=>atlas.render(renderer)};

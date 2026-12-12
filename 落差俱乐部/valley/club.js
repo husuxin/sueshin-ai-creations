@@ -49,7 +49,7 @@
     for(const tab of tabs)tab.onclick=()=>list(tab.dataset.page);
     function pauseRide(s){
       if(pause.open)return;
-      const active=game.info.active;
+      const active=game.info.active||actions.tour();
       id('pause-route').textContent=school.active?.name||active?.name||id('trail-name').textContent;
       id('stat-length').textContent=distance>=1000?(distance/1000).toFixed(2)+' km':Math.round(distance)+' m';
       id('stat-top').textContent=Math.round(peak*3.6)+' km/h';
@@ -57,7 +57,7 @@
       id('pause-sound').firstChild.textContent=id('sound-control').getAttribute('aria-pressed')==='true'?'关闭声音 ':'开启声音 ';
       id('pause-replay').disabled=!actions.canReplay();
       id('pause-exit').hidden=!active&&!school.active;
-      id('pause-exit').textContent=school.active?'结束训练':'退出挑战';
+      id('pause-exit').textContent=school.active?'结束训练':actions.tour()?'退出巡回赛':'退出挑战';
       actions.suspend();pause.showModal();id('pause-continue').focus();
     }
     function resume(){
@@ -65,7 +65,7 @@
       pause.close();actions.resume();
     }
     const options={close:resume,continue:resume,retry:actions.retry,replay:actions.replay,home:actions.home,map:actions.map,
-      guide:actions.guide,sound:actions.sound,exit:()=>{school.stop();game.cancel()}};
+      adventure:actions.adventure,guide:actions.guide,sound:actions.sound,exit:()=>{school.stop();game.cancel();actions.leaveTour()}};
     for(const [name,action] of Object.entries(options)){
       id('pause-'+name).onclick=()=>{resume();if(action!==resume)action()};
     }

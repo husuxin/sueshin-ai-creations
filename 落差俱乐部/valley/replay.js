@@ -3,7 +3,7 @@
 (() => {
   'use strict';
   const capacity=361,interval=1/30;
-  const names={ski:'双板',snowboard:'单板',bike:'山地车',skate:'滑板',wingsuit:'翼装'};
+  const names={ski:'双板',snowboard:'单板',bike:'山地车',skate:'滑板',horse:'骑马',surf:'冲浪',climb:'攀岩',wingsuit:'翼装'};
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
   function recorder(T,models){
     const joints={};
@@ -23,7 +23,7 @@
       time+=dt;
       if(count&&time<due&&frame(count-1).gear===s.gear)return;
       const sample=frames[next];
-      sample.gear=s.gear;sample.time=time;
+      sample.gear=s.gear;sample.time=time;sample.surfTime=s.surfTime;
       sample.position.copy(s.position);sample.velocity.copy(s.velocity);sample.speed=s.speed;
       sample.heading=s.heading;sample.grounded=s.grounded;sample.airFlip=s.airFlip;
       sample.trickId=s.trickPose>.1?s.trickId:0;sample.grinding=s.grinding;sample.proximity=s.proximity;
@@ -60,7 +60,7 @@
       }
       out.position.lerpVectors(a.position,b.position,mix);out.velocity.lerpVectors(a.velocity,b.velocity,mix);
       out.speed=a.speed+(b.speed-a.speed)*mix;
-      for(const field of ['gear','heading','grounded','airFlip','trickId','grinding','proximity'])out[field]=sample[field];
+      for(const field of ['gear','surfTime','heading','grounded','airFlip','trickId','grinding','proximity'])out[field]=sample[field];
       return out;
     }
     return {clear,record,read,get duration(){return count?frame(count-1).time-frame(0).time:0},
@@ -83,7 +83,8 @@
         if(cursor>=film.duration)play(false);
       }
       sample=film.read(cursor);
-      const p=sample.position,height=sample.gear==='wingsuit'?0:.85;
+      const p=sample.position,height=sample.gear==='wingsuit'?0:sample.gear==='horse'?1.35:.85;
+      if(sample.gear==='climb')angle=Math.PI+clamp(Math.atan2(Math.sin(angle-Math.PI),Math.cos(angle-Math.PI)),-1.32,1.32);
       const d=radius*Math.cos(elevation);
       lens.position.set(p.x+d*Math.sin(angle),p.y+height+radius*Math.sin(elevation),p.z+d*Math.cos(angle));
       lens.position.y=Math.max(lens.position.y,view.photoFloor(lens.position.x,lens.position.z)+.22);
@@ -102,7 +103,7 @@
       // Allow for the full ski length when vertical FOV leaves a narrow phone crop.
       radius=Math.max(4.4,3.2*canvas.clientHeight/canvas.clientWidth);elevation=.23;
       cursor=Math.max(0,film.highlight>0?film.highlight-1.45:film.duration-4);
-      sample=film.read(cursor);angle=(sample.gear==='ski'?-1.78:1.28)-Math.atan2(sample.velocity.x,-sample.velocity.z);
+      sample=film.read(cursor);angle=sample.gear==='climb'?Math.PI+.45:(sample.gear==='ski'?-1.78:1.28)-Math.atan2(sample.velocity.x,-sample.velocity.z);
       scrub.max=film.duration;panel.hidden=false;play(true);draw(0);canvas.focus({preventScroll:true});return true;
     }
     function close(){

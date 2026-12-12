@@ -196,21 +196,37 @@
       {id:'summit-downrail',kind:'rail',width:.18,top:.91,points:[[66,1175],[66,1168],[66,1160],[66,1152]]}
     ].map(({id,kind,width,top,points})=>({...rail(id,points.map(([x,z])=>({x,z,y:terrain.getHeight(x,z)+top}))),kind,width}));
     function clearTrees(x,z){
+      if(globalThis.ValleySurf?.water(x,z))return true;
       return (z<240&&z>-576&&Math.abs(x-forestX(z))<11)||(z< -660&&z>-960&&x>98&&x<342)||(z< -120&&z> -699&&Math.abs(x-trailX(z))<10)||(z< -660&&z> -933&&x> -78&&x<150);
     }
+    // A single footprint plan drives the new shop meshes and collision. Keep
+    // the road, stair approach, both bowls and the east transfer lane open.
+    const townLots=[
+      [43,-878,17,15,14],[103,-871,21,16,17],[128,-871,22,17,12],
+      [153,-916,20,15,13],[177,-916,23,16,17],[210,-917,36,17,22],
+      [245,-915,23,17,14],[272,-916,28,18,18],[300,-915,22,17,12],
+      [304,-709,16,17,12],[282,-710,23,18,16],[252,-702,26,14,13],
+      [221,-701,24,16,10],[198,-700,19,14,14],[145,-697,20,14,16],
+      [117,-695,28,17,12],[88,-698,24,16,16],[65,-698,19,12,12],
+      [-45,-715,21,19,12],[-71,-751,16,24,19],[-72,-784,16,28,18],
+      [-66,-829,13,22,14],[-64,-865,13,21,19],[-20,-879,21,14,15],
+      [-37,-909,18,10,12],[-12,-913,17,10,14],[12,-917,16,10,13],
+      [63,-916,21,10,11],[86,-910,14,10,14]
+    ].map(([x,z,w,d,h])=>({x,z,w,d,h,base:terrain.getHeight(x,z)}));
+    const buildings=blocks.concat(townLots);
     function obstacles(s,from){
-      if(s.position.z> -708||s.position.z< -909)return;
+      if(s.position.z> -682||s.position.z< -932)return;
       const p=s.position,v=s.velocity,pad=.45;
-      for(const b of blocks){
+      for(const b of buildings){
         const dx=p.x-b.x,dz=p.z-b.z,wx=b.w/2+pad,wz=b.d/2+pad;
-        if(Math.abs(dx)>=wx||Math.abs(dz)>=wz||p.y>floor(p.z)+b.h+2.2)continue;
+        if(Math.abs(dx)>=wx||Math.abs(dz)>=wz||p.y>(b.base??floor(p.z))+b.h+2.2)continue;
         if(Math.abs(from.x-b.x)>=wx||wx-Math.abs(dx)<wz-Math.abs(dz)){
           const sign=Math.sign(from.x-b.x)||1;p.x=b.x+sign*wx;if(v.x*sign<0)v.x*= -.12;
         }else{const sign=Math.sign(from.z-b.z)||1;p.z=b.z+sign*wz;if(v.z*sign<0)v.z*= -.12;}
         if(s.grounded)p.y=rideHeight(p.x,p.z);
       }
     }
-    return {bikeSpawn,skateSpawn,forestSpawn,forestGuide,forestX,trailX,guide,bowl,secondBowl,rails,snowRails,jumps,bridge,halfpipe:terrain.halfpipe,stairs,rideHeight,rideNormal,
+    return {townLots,bikeSpawn,skateSpawn,forestSpawn,forestGuide,forestX,trailX,guide,bowl,secondBowl,rails,snowRails,jumps,bridge,halfpipe:terrain.halfpipe,stairs,rideHeight,rideNormal,
       resolveObstacle:obstacles,clearTrees,isFord:(x,z)=>Math.abs(z+372+(x+12)*.28)<3.0&&Math.abs(x+12)<18};
   }
   function create(T,terrain,scene,atmosphere){
@@ -410,6 +426,7 @@
         const tint=new T.Color(c);gableVertices.push(...pos);
         for(let j=0;j<3;j++)gableColors.push(tint.r,tint.g,tint.b);
         box(metal,frame,x,y+h-.20,gz,w+.25,.3,.26);
+        if(face===1&&(x===13||x===71))continue; // station and cafe use full glazed fronts
         for(let i=-1;i<=1;i++){
           box(metal,frame,x+i*w*.27,y+h*.69,gz+face*.08,w*.18,1.5,.15);
           box(glass,'#526861',x+i*w*.27,y+h*.69,gz+face*.17,w*.167,1.29,.07);
@@ -463,7 +480,6 @@
     }
     place(rodGeo,metal,'#8c9787',tank.x,tank.y+11.3,tank.z,3.6,4.1,3.6);
     for(const h of [9.25,11.4,13.32])place(rodGeo,metal,'#65796d',tank.x,tank.y+h,tank.z,3.68,.13,3.68);
-    sign('SUESHIN',13,floor(-870)+6.9,-869.85,16,3.6,'#aaab91','#343f36','SAWMILL  /  SKATE YARD');
     // Board-formed concrete stairs with separate tread noses at their measured heights.
     for(let i=0;i<stairs.count;i++){
       const z=stairs.z+(i+.5)*stairs.going,top=(i+1)*stairs.rise;

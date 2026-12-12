@@ -1,16 +1,46 @@
 # 落差俱乐部
 
-Sueshin 原创浏览器 3D 极限运动游戏。开放山谷支持五项空地接力，经典公园保留四个分区、十二条线路。
+Sueshin 原创浏览器 3D 极限运动游戏。开放山谷有三座山峰、五项空地接力和骑马、冲浪、攀岩三处专属场地，经典公园保留四个分区、十二条线路。
 
 从赤岩峡谷的风环飞向灯塔岛，在白桦林骑马跨栏，或潜入海湾采集声标。每条线路有自己的运动模型、操作、目标和完赛记录。雪场可另选双板或单板。
 
 [开始游戏](index.html) · [在线试玩](https://husuxin.github.io/sueshin-ai-creations/fallline/) · [十二项实机图鉴](公园实机图鉴.jpg) · [材质近景对照](材质近景对照.jpg) · [雪场视角对照](雪场实机对照.jpg) · [参考作品与数据出处](参考与借鉴.md)
 
-## 开放山谷 · 五项无缝自由探索
+## 开放山谷 · 三峰八项
 
 [从雪冠峰开滑](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/) · [从林道骑车](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?gear=bike) · [从小镇玩滑板](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?gear=skate) · [离线入口](valley/index.html)
 
-首次进入山顶时是晴朗正午。可在环绕镜头里预览运动员和索道，选择自由滑行、公园跳台、极速速降、林道山地车、街区滑板或翼装峡谷掠飞，再点「出发」。[桌面山顶实拍](valley/shots/summit-stage10.jpg) · [手机触屏训练](valley/shots/touch-stage10.jpg)
+首次进入山顶时是晴朗正午。可在环绕镜头里预览运动员和索道，选择自由滑行、公园跳台、极速速降、林道山地车、街区滑板或翼装峡谷掠飞，再点「出发」。[桌面山顶实拍](valley/shots/summit-stage11.jpg) · [手机触屏训练](valley/shots/touch-stage10.jpg)
+
+![西麓牧场跃障，游戏实机](valley/shots/horse-stage11.jpg)
+
+### 骑马、冲浪、攀岩
+
+[打开山野探索](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?adventure=1)　·　[西麓牧场](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?play=1&gear=horse)　·　[东麓冰湖](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?play=1&gear=surf)　·　[云隙岩壁](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?play=1&gear=climb)
+
+山顶点「骑马 · 冲浪 · 攀岩」，局内用 E 轮盘、Esc 暂停页或 M 山图也能进场。三处都在原有的 2 × 4 公里山谷中，按 6–8 会结束当前一趟并从对应场地出发。从专属场地按 1–5 返回相应运动的起点。自由探索时落进冰湖也能在入水位置换成冲浪板。
+
+| 场地 | 第一次怎么玩 | 挑战与得分 |
+| --- | --- | --- |
+| [6 西麓牧场](valley/shots/horse-stage11.jpg) | 按住 W，A / D 调方向，S 收缰。接近横杆按住空格，看距离提示松手跃障 | 穿过起点开表，X 用马匹体力冲刺。干净越过一栏加 500 分，碰杆罚 3 秒，漏栏罚 6 秒，到终点按用时加分 |
+| [7 东麓冰湖](valley/shots/surf-stage11.jpg) | 按住 W 划水，迎浪起身后用 A / D 转向。S 或 Shift 制动 | 累计站板乘浪 260 米。切过成对浮标，按 X 配合转向回切，空格蓄力松开腾跃。完成后可自由冲浪 |
+| [8 云隙岩壁](valley/shots/climb-stage11.jpg) | 按 W 向上爬，S 下撤，松开方向键或按 Shift 回体力。A / D 横移 | 30 步攀升 21.6 米。橙线加分且更费体力，空格跨两级。每 6 级有一个保护点，脱手会扣分，登顶按用时加分 |
+
+三处各自记录本机最佳成绩。H 查看场地操作，V 切换四个机位，P 定格，Q 回看动作，R 重试。手机上推摇杆可前进或攀升，右手按钮随项目变化。
+
+### 全山巡回赛
+
+[打开赛事册](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?tour=1) · [赛程实拍](valley/shots/season-stage11.jpg) · [对决实拍](valley/shots/pursuit-stage11.jpg)
+
+西岚峰通往风切峡，再接回旧双台。**西岚追风**与阿岚同时出发，对手使用同一套滑雪模拟，独立选线。**蓝门回旋**要求单板交替过门。**峡谷穿环**从峰顶展翼，末环位于吊桥下。**松针快递**骑车护送胶片，摔车或漏门会损伤货物。**街头短片**在东埠滑板场限时 60 秒，每种新动作奖励 200 分。**雪镇大接力**从雪冠峰出发，在林道换车、进镇换滑板。各站独立保留本机奖牌和最佳成绩。
+
+[六站可完成性测试](valley/tests/season.cjs)使用游戏的固定时间步和操控输入。计时、花式、门线与完赛条件由正式比赛逻辑判定。山上的其他游客和小镇接驳车属于环境动画，巡回赛对手由电脑操控，当前为单机游戏。
+
+### 近景与光影
+
+按 B 进入换装间，选择全身、服装或肖像，拖动查看织物、镜片和头饰。[人物实拍](valley/shots/portrait-stage11.jpg)。角色使用原创程序化骨架，服装与装备采用共享纹理图集。冰湖倒影从周围地形采样近似，攀岩手脚根据岩点解算。山体使用已有的高程数据与岩石扫描纹理，画面保留风格化造型。
+
+支持浮点颜色缓冲的 WebGL 2 设备会使用 HDR 中间画面、基于深度的接触阴影和 ACES 色调映射。若显卡负载过高，可用[简化后处理入口](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?fx=0)直接渲染。旧设备及私密浏览模式可能限制本地成绩保存。
 
 ### 第一趟，试试抓板
 
@@ -31,11 +61,11 @@ Sueshin 原创浏览器 3D 极限运动游戏。开放山谷支持五项空地�
 
 按 **H** 查看五项运动的图解键位，再按 H 或 Esc 继续。[操作指南实拍](valley/shots/guide-stage6.jpg)
 
-首次滑行的前 30 秒会根据装备、起跳和腾空状态显示单行提示。接近岔口、旗门或跳台时，右上角小图显示当前位置和方向。上部双峰和下部谷地共五处分岔立有木质路牌，跳台来向设有距离牌。
+首次滑行的前 30 秒会根据装备、起跳和腾空状态显示单行提示。接近岔口、旗门或跳台时，右上角小图显示当前位置和方向。上部雪山和下部谷地共五处分岔立有木质路牌，跳台来向设有距离牌。
 
-### 双峰与回山索道
+### 三峰与回山索道
 
-山谷宽 2 公里、纵深 4 公里。雪冠峰的雪冠大道、冰针峰一侧的冰斗与云杉猫跳、东侧技巧公园在山鞍间相通。技巧公园设有连排雪箱、下倾铁杆和 136 米 U 型雪槽。雪线以下可骑长林道，经过栈桥和双连木飞包，再进镇换滑板。东埠新增上下层广场、相连扶手和第二座深碗。[全山地图实拍](valley/shots/atlas-stage10.jpg) · [练雪箱](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?drop=snowpark) · [进雪槽](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?drop=halfpipe) · [东埠滑板](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?drop=eastplaza&gear=skate)
+山谷宽 2 公里、纵深 4 公里。雪冠峰的雪冠大道、冰针峰一侧的冰斗与云杉猫跳、东侧技巧公园在山鞍间相通。技巧公园设有连排雪箱、下倾铁杆和 136 米 U 型雪槽。雪线以下可骑长林道，经过栈桥和双连木飞包，再进镇换滑板。东埠新增上下层广场、相连扶手和第二座深碗。[全山地图实拍](valley/shots/atlas-stage11.jpg) · [练雪箱](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?drop=snowpark) · [进雪槽](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?drop=halfpipe) · [东埠滑板](https://husuxin.github.io/sueshin-ai-creations/fallline/valley/?drop=eastplaza&gear=skate)
 
 一条从雪冠峰经旧双台、泥土林道进镇的路线，以普通操控输入和游戏固定步长跑完 3.81 公里，净落差 985 米，用时 2 分 59 秒。另一次从新林道入口出发的山地车测试经过了栈桥与两座连续飞包。街区可滑混凝土面积约 10.2 万平方米，是此前的 2.05 倍。[全程回归](valley/tests/ridge-to-bowl.cjs) · [场地回归](valley/tests/parkland.cjs)
 
@@ -59,7 +89,42 @@ Sueshin 原创浏览器 3D 极限运动游戏。开放山谷支持五项空地�
 
 按 **P** 或工具栏相机定格。鼠标拖动或 IJKL 绕人物取景，滚轮、双指或 W / S 推近拉远，A / D 横移。可以调整视角、时段与天气，选择是否印入海拔、动作和时速。点「保存高清剧照 PNG」下载当前构图，导出时独立提高渲染分辨率。再按 P 或 Esc 从同一动作继续。[摄影界面实拍](valley/shots/photomode-stage9.jpg) · [游戏内导出的翼装原片](valley/shots/flight-stage9.png) · [粉雪双轨实拍](valley/shots/tracks-stage9.jpg)
 
-### 训练与回看版 · 五项实机性能
+### 三峰八项版实测
+
+在 Apple M5、Chrome 158 无头模式、Metal 硬件加速下，每项新开页面，视口 1440 × 900，像素比 1。在出发页停留 2.4 秒，通过键鼠操作出发。统计进入运动后前 12 秒的连续渲染间隔，点击至首帧延迟另记。内部渲染分辨率由游戏动态调节。两轮分别采自调整 HDR 着色器预热前后，机器负载会波动，不能把差值全部归因于预热。
+
+| 项目与环境 | 首轮 FPS | 复测 FPS | 复测 P95 毫秒 | 最长帧毫秒 | ≥100 毫秒帧数 | 画布宽度像素 |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| 双板 · 正午晴天 | 60.02 | 60.04 | 17.6 | 24.7 | 0 | 1440 |
+| 山地车 · 日落轻雪 | 59.85 | 59.86 | 17.7 | 36.0 | 0 | 1440 |
+| 滑板 · 极光云海 | 59.97 | 59.99 | 17.6 | 22.1 | 0 | 1440 |
+| 单板 · 蓝调大雪 | 60.07 | 60.11 | 18.3 | 22.1 | 0 | 1440 |
+| 翼装 · 日落晴天 | 56.03 | 59.94 | 17.6 | 29.3 | 0 | 1440 |
+| 骑马 · 正午晴天 | 56.45 | 59.87 | 17.5 | 55.9 | 0 | 1440 |
+| 冲浪 · 正午晴天 | 57.84 | 60.03 | 17.7 | 22.6 | 0 | 1440 |
+| 攀岩 · 日落晴天 | 59.03 | 59.68 | 17.7 | 63.0 | 0 | 1440 |
+
+首轮共 8 帧达到 100 毫秒，复测共 0 帧。短时采样未覆盖所有赛道、全天气组合、浏览器下载耗时或手机真机。触控测试使用 Chrome 模拟 390 × 844、320 × 620、844 × 390。
+
+[首轮原始数据](valley/shots/performance-stage11-first.json) · [复测原始数据](valley/shots/performance-stage11.json) · [复测脚本](valley/playtests/performance.cjs)
+
+本地装有 Playwright 与 Chromium 时，从本目录运行 `node valley/playtests/performance.cjs /tmp/fallline-benchmark.json`。用 `CHROME_BIN` 可指定 Chrome 可执行文件。
+
+#### 最终林地和湖岸画面补测
+
+八项复测后，调整了冷杉枝条与针叶透光，并替换了岸石的网格、岩纹和法线。在最终游戏版本上用同一脚本连续两轮检验受影响的三条路线，未改画质或筛除慢帧。
+
+| 运动 | 第一轮 FPS | 第二轮 FPS | 两轮 P95 毫秒 | 两轮最长帧毫秒 | 两轮 ≥100 毫秒帧数 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 山地车 | 50.91 | 59.87 | 22.6 / 17.6 | 624.6 / 38.2 | 5 / 0 |
+| 骑马 | 53.82 | 57.99 | 24.3 / 21.6 | 570.9 / 95.1 | 4 / 0 |
+| 冲浪 | 60.08 | 58.88 | 17.3 / 21.4 | 21.9 / 72.2 | 0 / 0 |
+
+补测出现可感知的停顿，尤其是第一轮的山地车和骑马。系统负载在测试期间有波动，这些数据无法独立确定原因，不能保证全程 60 FPS。复跑时在上述命令末尾加 `bike horse surf` 即可。
+
+[最终版三项第一轮](valley/shots/performance-stage11-shore.json) · [最终版三项第二轮](valley/shots/performance-stage11-repeat.json)
+
+### 上一版存档 · 训练与回看版的五项实测
 
 Apple M5，Chrome 158 的 Metal 后端，1440 × 900，设备像素比 1。每项从新页面进入山顶，记录出发后连续 12 秒的实际游戏渲染间隔，同时独立记录点击至第一帧的延迟。五次测试均保持 1440 像素内部宽度。不同电脑和手机的结果会随 GPU 与分辨率变化。[逐项原始数据](valley/shots/performance-stage10.json)
 
@@ -71,7 +136,7 @@ Apple M5，Chrome 158 的 Metal 后端，1440 × 900，设备像素比 1。每�
 | 单板 · 蓝调大雪 | 60.02 | 17.6 ms | 18.6 ms | 20.3 ms |
 | 翼装 · 日落晴朗 | 59.88 | 17.6 ms | 42.3 ms | 20.6 ms |
 
-本轮五段采样没有超过 100 毫秒的帧。平均帧率接近 60，翼装最慢一帧为 42.3 毫秒。触屏验证使用桌面 Chrome 模拟 390 × 844、320 × 620 和 844 × 390 的操作，未测手机真机帧率。上一版数据见[五项首发版记录](valley/shots/performance-stage9.json)。
+训练与回看版五段采样没有超过 100 毫秒的帧。平均帧率接近 60，翼装最慢一帧为 42.3 毫秒。触屏验证使用桌面 Chrome 模拟 390 × 844、320 × 620 和 844 × 390 的操作，未测手机真机帧率。上一版数据见[五项首发版记录](valley/shots/performance-stage9.json)。
 
 ### 空翻、磨杆与 Manual
 

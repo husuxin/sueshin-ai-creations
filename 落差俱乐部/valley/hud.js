@@ -38,10 +38,10 @@
     function wake(){idle=0;nodes.hud.classList.remove('tools-hidden')}
     function cameraLabel(c){write('camera-name',c.name);cameraToast=c.name;toastLeft=1.55;wake()}
     function sound(enabled,unlocked){write('sound-name',enabled?(unlocked?'声音开':'开启声音'):'已静音');byId('sound-control').setAttribute('aria-pressed',String(enabled&&unlocked))}
-    function reset(s){stopped=0;from=s.position.y;elapsed=1;toastLeft=0;lastZone='';resultStrip(null);navigation.reset();wake()}
-    function update(s,info,cam,dt){
+    function reset(s){byId('metric-name').textContent=s.gear==='climb'?'攀升':s.activity?'海拔':'落差';stopped=0;from=s.position.y;elapsed=1;toastLeft=0;lastZone='';resultStrip(null);navigation.reset();wake()}
+    function update(s,info,cam,dt,run){
       stopped=s.grounded&&s.speed<.38&&!s.held?stopped+dt:0;
-      const tip=navigation.update(s,info,dt);
+      const tip=s.activity?null:navigation.update(s,run?.route.points.length?{active:run.route,gate:run.gate}:info,dt);
       const stalled=stopped>2.5&&stopped<9?(touch?'松开刹车，上推摇杆起步 · 暂停可重新出发':'松开 Shift，按住 W 起步 · R 重新出发'):'';
       resultStrip(s.finishResult||null);
       if(s.speed>1.5)idle+=dt;else idle=0;
@@ -50,8 +50,8 @@
       if(oldStrength!==intensity){nodes['speed-lines'].style.opacity=intensity;oldStrength=intensity}
       toastLeft-=dt;elapsed+=dt;if(elapsed<.065)return;elapsed=0;
       write('camera-name',cam.name);write('speed',Math.round(s.speed*3.6));write('slope-angle',Math.round(s.slope));
-      write('drop-read',Math.round(Math.max(0,from-s.position.y)));write('points-read',info.active?.kind==='tricks'?info.runScore:info.score);
-      write('trail-name',info.active?.name||navigation.trailName||surface[s.surface]||'自由滑行');
+      write('drop-read',Math.round(s.gear==='climb'?s.position.y-from:s.activity?s.position.y:Math.max(0,from-s.position.y)));write('points-read',info.active?.kind==='tricks'?info.runScore:info.score);
+      write('trail-name',ValleyAdventure.tours[s.gear]?.place||info.active?.name||navigation.trailName||surface[s.surface]||'自由滑行');
       const now=info.active?.id||'';if(now!==selectedRoute){selectedRoute=now;nodes.hud.style.setProperty('--route-color',info.active?.color||'#f4cd87')}
       const bar=info.active?info.progress:Math.min(1,s.speed*3.6/140);
       nodes['speed-fill'].style.transform='scaleX('+bar.toFixed(3)+')';
@@ -84,12 +84,12 @@
       if(info.combo>1)air.push('连击 ×'+info.combo+(s.grounded&&!s.grinding&&!manual?' · '+Math.ceil(info.comboLeft)+' s':''));
       nodes['air-detail'].hidden=!air.length;write('air-detail',air.join(' · '));
       const zone=s.surface==='concrete'?'town':s.surface==='dirt'?'woods':'';
-      if(zone&&zone!==lastZone){
+      if(!s.activity&&zone&&zone!==lastZone){
         lastZone=zone;
         if(zone==='town'&&s.gear!=='skate'){cameraToast='街区到了 · 3 换滑板';toastLeft=3.1}
         if(zone==='woods'&&s.gear==='ski'){cameraToast='进入林道 · 2 换山地车';toastLeft=3.1}
       }
-      const note=toastLeft>0?cameraToast:info.notice||(!s.finishResult&&(stalled||tip));nodes['ride-notice'].classList.toggle('shown',!!note);write('ride-notice',note||'');
+      const note=toastLeft>0?cameraToast:s.activity?'':info.notice||(!s.finishResult&&(stalled||tip));nodes['ride-notice'].classList.toggle('shown',!!note);write('ride-notice',note||'');
     }
     function rideButton(action){return e=>{action();if(e.detail)byId('slope').focus({preventScroll:true})}}
     byId('camera-control').onclick=rideButton(actions.camera);byId('map-control').onclick=actions.map;byId('sound-control').onclick=rideButton(actions.sound);

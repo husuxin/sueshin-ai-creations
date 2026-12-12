@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const names={ski:'双板滑雪',bike:'山地车',skate:'滑板',snowboard:'单板滑雪',wingsuit:'高山翼装'};
+  const names={ski:'双板滑雪',bike:'山地车',skate:'滑板',snowboard:'单板滑雪',horse:'骑马',surf:'冲浪',climb:'攀岩',wingsuit:'高山翼装'};
   const gearButton=document.getElementById('gear-control');
   function create(onChange){
     const wheel=document.getElementById('equipment-wheel'),choices=[...wheel.querySelectorAll('[data-gear]')];

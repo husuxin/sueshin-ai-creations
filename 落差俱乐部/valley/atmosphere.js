@@ -15,7 +15,7 @@
       fill:.15,fillTint:0x909cda,sky:0x0d1634,horizon:0x304857,fog:0x415573,cloud:0x596983,shadow:0x26324d,night:1,warmth:0,pink:0,exposure:.97}
   };
   const weathers={
-    clear:{cover:.035,dim:0,wind:.14,snow:0,density:.00011,thickness:.00019,base:110,bank:false},
+    clear:{cover:.085,dim:0,wind:.14,snow:0,density:.00011,thickness:.00019,base:110,bank:false},
     flurries:{cover:.39,dim:.22,wind:.42,snow:.35,density:.00028,thickness:.00063,base:178,bank:false},
     storm:{cover:.97,dim:.91,wind:1,snow:1,density:.00164,thickness:.0028,base:225,bank:false},
     inversion:{cover:.09,dim:.045,wind:.23,snow:0,density:.00022,thickness:.00175,base:167,bank:true}
@@ -144,6 +144,20 @@
         vec2 uv=projection*vec2(.105,.080)+wind;
         float mass=texture2D(skyNoise,uv).r;
         float fibre=texture2D(skyNoise,uv*vec2(1.89,1.18)+mass*.18).g;
+        // Wind shear breaks up the lower cumulus deck. A second sample along
+        // the solar ray gives the upper cloud edge separate illumination.
+        vec2 bankUV=d.xz/max(.09,h+.14)*.33+wind*2.5;
+        vec3 patches=texture2D(skyNoise,bankUV).rgb;
+        vec2 pocket=bankUV*2.13+patches.gb*.087;
+        vec3 clumps=texture2D(skyNoise,pocket).rgb;
+        float wisps=texture2D(skyNoise,pocket*3.4+clumps.rb*.09).g;
+        float bank=.40*patches.r+.34*clumps.r+.16*clumps.g+.10*wisps;
+        float sunward=texture2D(skyNoise,pocket+.027*skySunRay.xz).r;
+        float billow=smoothstep(.54,.645,bank)*smoothstep(.016,.103,h)*(1.-smoothstep(.30,.55,h));
+        float silver=clamp(.74+1.35*(clumps.r-sunward)+.6*(.53-bank)+.16*wisps,0.,1.);
+        vec3 vapour=mix(skyBaseCloud,skyCloud,silver);
+        vapour+=halo*max(0.,.73-bank)*pow(toward,3.)*.9;
+        c=mix(c,vapour,billow*(.64+.23*skyWarmth)*(1.-skyCover)*(1.-skyNight));
         float field=.68*mass+.32*fibre;
         float cover=smoothstep(.68-.43*skyCover,.86-.44*skyCover,field);
         float ceiling=skyCover*mix(.04+.82*cover,.67+.33*cover,skyCover*skyCover);
@@ -267,9 +281,9 @@
     const sun=new T.DirectionalLight(0xffffff,1),fill=new T.DirectionalLight(0xc9daeb,.2),hemi=new T.HemisphereLight(0xaac8e9,0xb9b6af,.34);
     sun.castShadow=true;const resolution=matchMedia('(max-width: 640px)').matches?1024:2048;
     sun.shadow.mapSize.set(resolution,resolution);
-    const extent=74;
+    const extent=58;
     Object.assign(sun.shadow.camera,{left:-extent,right:extent,top:extent,bottom:-extent,near:.7,far:390});
-    sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.00024;sun.shadow.normalBias=.034;
+    sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.000086;sun.shadow.normalBias=.019;
     fill.position.set(13,49,61);scene.add(sun,sun.target,fill,hemi);
     renderer.toneMapping=T.ACESFilmicToneMapping;renderer.outputColorSpace=T.SRGBColorSpace;
     renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;

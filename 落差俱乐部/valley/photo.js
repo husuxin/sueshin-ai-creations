@@ -3,7 +3,7 @@
 (() => {
   'use strict';
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
-  const names={ski:'双板滑雪',bike:'山地速降',skate:'街式滑板',snowboard:'单板滑雪',wingsuit:'翼装飞行'};
+  const names={ski:'双板滑雪',bike:'山地速降',skate:'街式滑板',snowboard:'单板滑雪',horse:'骑马',surf:'冲浪',climb:'攀岩',wingsuit:'翼装飞行'};
   // Orbit and two-finger dolly share the same gesture ownership in both lenses.
   function orbitInput(canvas,active,rotate,zoom){
     const fingers=new Map();
@@ -39,9 +39,9 @@
     const $=id=>document.getElementById(id),panel=$('photo-panel'),caption=$('photo-signature'),lens=$('photo-fov');
     const stamp=$('photo-stamp'),time=$('photo-time'),weather=$('photo-weather'),status=$('photo-status');
     const focus=new THREE.Vector3(),eye=new THREE.Vector3(),keys=new Set();
-    let camera=null,azimuth=0,elevation=.12,radius=5,details='';
+    let rockFace=false,camera=null,azimuth=0,elevation=.12,radius=5,details='';
     function open(s,t,w,fromLens){
-      camera=fromLens?fromLens.clone():view.photoLens();focus.copy(s.position);focus.y+=s.gear==='wingsuit'?.06:.85;
+      camera=fromLens?fromLens.clone():view.photoLens();focus.copy(s.position);focus.y+=s.gear==='wingsuit'?.06:s.gear==='horse'?1.36:.85;rockFace=s.gear==='climb';
       eye.copy(camera.position).sub(focus);
       radius=clamp(eye.length(),2.5,80);azimuth=eye.length()<2?s.heading:Math.atan2(eye.x,eye.z);
       elevation=clamp(Math.asin(clamp(eye.y/Math.max(.01,eye.length()),-1,1)),-.65,1.15);
@@ -63,6 +63,7 @@
       focus.x+=Math.cos(azimuth)*truck;focus.z-=Math.sin(azimuth)*truck;
       const planar=radius*Math.cos(elevation);
       camera.position.set(focus.x+Math.sin(azimuth)*planar,focus.y+radius*Math.sin(elevation),focus.z+Math.cos(azimuth)*planar);
+      if(rockFace)camera.position.z=Math.min(ValleyCrag.spawn.z-.24,camera.position.z);
       camera.position.y=Math.max(view.photoFloor(camera.position.x,camera.position.z)+.14,camera.position.y);
       camera.up.set(0,1,0);camera.lookAt(focus);camera.fov=+lens.value;camera.aspect=canvas.clientWidth/canvas.clientHeight;
       camera.updateProjectionMatrix();$('photo-field').textContent=lens.value+'°';view.drawPhoto(camera);

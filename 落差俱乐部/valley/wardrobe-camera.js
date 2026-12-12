@@ -2,6 +2,8 @@
 (() => {
   'use strict';
   const framing = {
+    portrait: {height: .56, width:.50, azimuth:.19, elevation:.08},
+    shell: {height: 1.08, width:1.00, azimuth:-.16, elevation:.09},
     outfit: {height: 2.22, width: 1.28, azimuth: .26, elevation: .09},
     ski:    {height: 1.25, width: 2.14, azimuth: .99, elevation: .77},
     bike:   {height: 1.32, width: 2.13, azimuth: 1.27, elevation: .13},
@@ -12,7 +14,7 @@
     const stage = document.getElementById('fitting-stage');
     const subject = new T.Vector3(), focus = new T.Vector3(), eye = new T.Vector3();
     const rect = {width: 1, height: 1, shiftX: 0, shiftY: 0};
-    let active = false, category = 'outfit', yaw = 0, pitch = 0, standby = 0;
+    let closeup = '', active = false, category = 'outfit', yaw = 0, pitch = 0, standby = 0;
     let shiftX = 0, shiftY = 0, aimReady = false;
     function measure() {
       if (!active) return;
@@ -25,10 +27,10 @@
     }
     new ResizeObserver(measure).observe(stage);
     function select(next) {
-      if (next !== category) { category = next; yaw = pitch = 0; standby = .8; }
+      if (next !== category) { closeup='';category = next; yaw = pitch = 0; standby = .8; }
     }
     function open() {
-      active = true; category = 'outfit'; yaw = pitch = 0; standby = .85; aimReady = false;
+      active = true; closeup='';category = 'outfit'; yaw = pitch = 0; standby = .85; aimReady = false;
       shiftX = camera.view?.enabled ? camera.view.offsetX : 0;
       shiftY = camera.view?.enabled ? camera.view.offsetY : 0;
       measure();
@@ -42,11 +44,17 @@
       pitch = T.MathUtils.clamp(pitch + dy * .004, -.48, .84);
       standby = 2.4;
     }
+    function frame(next) {
+      closeup=next; yaw=pitch=0; standby=1.6;
+    }
     function update(s, model, dt) {
-      const shot = framing[category], w = canvas.clientWidth, h = canvas.clientHeight;
+      const shot = framing[closeup || category], w = canvas.clientWidth, h = canvas.clientHeight;
       const fov = 37, tangent = Math.tan(T.MathUtils.degToRad(fov / 2));
       const mix = reduced.matches ? 1 : -Math.expm1(-7 * dt);
-      model.focusAnchor(category, subject);
+      if(closeup){
+        model.headAnchor.getWorldPosition(subject);
+        subject.y-=closeup==='portrait'?.095:.32;
+      }else model.focusAnchor(category, subject);
       if (!aimReady) {
         focus.copy(subject);
         // A mid-ride visit starts on the summit without flying through kilometres of terrain.
@@ -73,7 +81,7 @@
       shiftY += (rect.shiftY - shiftY) * mix;
       camera.setViewOffset(w, h, shiftX, shiftY, w, h);
     }
-    return {open, close, select, rotate, update, get active() { return active; }};
+    return {open, close, select, rotate, frame, update, get active() { return active; }};
   }
   globalThis.ValleyWardrobeCamera = {create};
 })();

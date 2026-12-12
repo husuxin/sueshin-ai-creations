@@ -1,0 +1,72 @@
+#open-adventure { color:#fff5d5; }
+#adventure-book { color:#193738; padding:0; border:none; width:min(902px,94vw); background:#f3f1e9; border-radius:4px; max-height:92dvh; }
+#adventure-book::backdrop { background:#081f2c99; backdrop-filter:blur(9px); }
+#adventure-book header { padding:22px 30px 17px; display:flex; align-items:center; justify-content:space-between; }
+#adventure-book h2 { margin:4px 0 0; font:600 30px/1.2 "Songti SC",serif; }
+#adventure-book small { font:600 11px/1.4 system-ui,sans-serif; letter-spacing:.09em; color:#57716a; }
+#adventure-book header small { letter-spacing:.22em; }
+#adventure-book button { border:none; background:transparent; color:inherit; }
+#adventure-book #field-close { font:300 30px/1 system-ui; width:42px; height:42px; }
+#field-trips { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1px; }
+#field-trips button { display:flex; flex-direction:column; text-align:left; align-items:stretch; padding:0 0 17px; }
+#field-trips button:hover,#field-trips button:focus-visible { background:#dfe8dd; }
+#field-trips button>*:not(.field-cover) { margin-inline:clamp(15px,2.5vw,30px); }
+.field-cover { display:block; position:relative; height:clamp(122px,16vw,188px); margin-bottom:18px; background:linear-gradient(150deg,#c7d9d1,#1c4747); overflow:hidden; }
+.field-cover img { width:100%; height:100%; object-fit:cover; transition:transform .42s; }
+#field-trips button:hover img { transform:scale(1.05); }
+.field-cover i { position:absolute; bottom:9px; left:24px; color:white; font:italic 31px/1 Georgia,serif; text-shadow:0 1px 8px #142527bc; }
+#field-trips strong { font:650 22px/1.4 "Songti SC",serif; margin:6px 0 9px; }
+#field-trips button>span:not(.field-cover) { font-size:14px; line-height:1.72; color:#385455; }
+#field-trips em { font:600 13px system-ui; color:#97532e; padding-top:14px; margin-top:auto; }
+#adventure-book footer { border-top:1px solid #c2d1c4; font-size:12px; color:#51665e; padding:17px 30px; line-height:1.7; }
+#field-hud { position:absolute; left:50%; transform:translateX(-50%); top:max(65px,9%); min-width:248px; width:max-content; max-width:91vw; padding:11px 20px 14px; background:linear-gradient(105deg,#102e38df,#102733cc); color:white; text-align:center; font-size:13px; text-shadow:none; }
+#field-hud strong { color:#ffdda1; letter-spacing:.05em; }
+#field-hud span { display:block; margin-top:4px; line-height:1.55; }
+#field-hud i { position:absolute; bottom:0; left:0; width:100%; transform-origin:left; height:3px; background:#ffd694; }
+@media(max-width:960px){ #summit-brief { display:none } }
+@media(max-width:750px){
+  #field-trips { display:flex; flex-direction:column; }
+  #field-trips button { display:grid; grid-template-columns:30% 1fr; padding:10px 0; border-top:1px solid #c4d1c6; }
+  .field-cover { grid-column:1; grid-row:1/5; height:auto; margin:0; }
+  .field-cover img { position:absolute; inset:0; }
+  #field-trips strong { font-size:18px; margin:4px 0; }
+  #field-trips button>span:not(.field-cover) { font-size:12px; line-height:1.6; }
+  #field-trips em { padding-top:6px; }
+  #adventure-book header,#adventure-book footer { padding:12px 16px; }
+  #adventure-book h2 { font-size:23px; }
+  .summit-planner { flex-wrap:wrap; gap:3px 11px; }
+  .summit-planner #open-adventure { letter-spacing:-.03em; }
+  #school-progress { display:none; }
+  #field-hud { top:105px; font-size:12px; padding:7px 11px 9px; }
+}
+@media(max-height:540px) and (orientation:landscape){
+  #field-hud { top:43px; padding:5px 11px 7px; font-size:11px; }
+}
+.gear-wheel #field-wheel { top:calc(100% + 10px); left:50%; transform:translateX(-50%); white-space:nowrap; font-size:13px; background:#193233f7; padding:9px 14px; border-radius:2px; color:#fee1a6; }
+#field-guide { margin:0 0 12px 24px; padding:6px 10px; background:#234846; color:#f9f4e5; border:none; border-radius:3px; font-size:12px; }
+#field-wheel:hover,#field-guide:hover { background:#385750; }
+@media(max-height:340px){ .gear-wheel #field-wheel { top:calc(100% + 4px); padding:5px; } }
+.gear-wheel { z-index:6; }
+@media(max-width:370px){
+  .summit-planner { gap:3px 7px; flex-wrap:nowrap; justify-content:space-between; }
+  .summit-planner button { font-size:11px; white-space:nowrap; }
+  .summit-planner #open-tour { padding:6px; }
+  .summit-planner #open-tour, .summit-planner #open-records, .summit-planner #open-school { font-size:0; }
+  .summit-planner #open-tour:before { content:'巡回赛'; font-size:12px; }
+  .summit-planner #open-school:before { content:'训练'; font-size:12px; }
+  .summit-planner #open-records:before { content:'纪录'; font-size:12px; }
+  #field-hud { min-width:0; }
+}
+@media(max-height:530px) and (orientation:landscape){
+  .gear-wheel { right:calc(var(--right) + 136px); }
+  #adventure-book header { padding:9px 17px; }
+  #adventure-book h2 { font-size:19px; }
+  #adventure-book .field-cover { height:80px; margin-bottom:6px; }
+  #adventure-book #field-trips { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+  #adventure-book #field-trips button { display:flex; padding:0 0 10px; }
+  #field-trips button>*:not(.field-cover) { margin-inline:14px; }
+  #adventure-book #field-trips strong { font-size:17px; margin-block:3px; }
+  #adventure-book #field-trips span:not(.field-cover) { font-size:12px; line-height:1.5; }
+  #field-trips em { font-size:11px; padding-top:4px; }
+  #adventure-book footer { padding:6px 14px; font-size:11px; }
+}

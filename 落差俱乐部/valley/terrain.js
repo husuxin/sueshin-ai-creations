@@ -3,6 +3,7 @@
   'use strict';
 
   if(typeof require==='function'&&!globalThis.ValleyParkland)require('./parkland.js');
+  if(typeof require==='function'){require('./ranch.js');require('./surf.js');require('./crag.js')}
   const parkland=globalThis.ValleyParkland;
   const min = -1000, max = 1000, minZ = -1000, maxZ = 3000, spacing = 4, segments = 500, segmentsZ = 1000;
   const stride = segments + 1, samples = stride * (segmentsZ+1);
@@ -11,7 +12,8 @@
   const cirqueSpawn = Object.freeze({ x: 208, z: 504, heading: 0 });
   const peaks=Object.freeze([
     {id:'crown',name:'雪冠主峰',x:0,z:2776,heading:0},
-    {id:'needle',name:'冰针峰',x:350,z:2540,heading:-.16}
+    {id:'needle',name:'冰针峰',x:350,z:2540,heading:-.16},
+    {id:'west',name:'西岚峰',x:-668,z:2640,heading:0}
   ].map(Object.freeze));
   let mesh;
 
@@ -77,15 +79,29 @@
     const groomedAccess=smooth(880,1025,z)*(1-smooth(1240,1510,z));
     return mix(branchX(z,1),facilities,groomedAccess);
   }
+  // A hanging valley in the western massif. The floor and the wall profiles
+  // join the old terrain before the common run-in to the first tabletop.
+  const westAxis=[
+    [848,0,0],[960,-48,-.61],[1150,-181,-.57],[1370,-272,-.46],
+    [1530,-391,-.59],[1720,-443,-.03],[1910,-532,-.72],[2110,-645,-.12],
+    [2260,-621,0],[2440,-667,-.10],[2520,-668,0],[2640,-668,0],[2860,-703,0]
+  ];
+  const westGrade=[
+    [848,466,.23],[950,498,.30],[1150,570,.38],[1410,656,.35],[1650,729,.30],
+    [1880,812,.37],[2070,869,.23],[2270,919,.30],[2480,1003,.46],
+    [2640,1084,.44],[2690,1095,0],[2880,937,-1]
+  ];
+  const westX=z=>hermite(westAxis,z);
   const traces=[
     {id:'boulevard',name:'雪冠大道',color:'#76bac7',from:peaks[0],centre:mainX,end:430},
     {id:'cirques',name:'裂冰斗 · 云杉猫跳',color:'#c5aaa3',from:peaks[1],centre:z=>z>830?branchX(z,-1):forkX(z),end:-162},
-    {id:'freestyle',name:'刃线雪地公园',color:'#e1ad5e',from:peaks[0],centre:parkX,end:666}
+    {id:'freestyle',name:'刃线雪地公园',color:'#e1ad5e',from:peaks[0],centre:parkX,end:666},
+    {id:'gorge',name:'风切峡',color:'#c9755d',from:peaks[2],centre:westX,end:848}
   ];
   const trails=traces.map(({id,name,color,from,centre,end})=>{
     const points=[];
     for(let z=from.z;z>end;z-=12){
-      const join=smooth(0,from.id==='needle'?785:335,from.z-z);
+      const join=id==='gorge'?1:smooth(0,from.id==='needle'?785:335,from.z-z);
       points.push({x:mix(from.x,centre(z),join),z});
     }
     points.push({x:centre(end),z:end});return {id,name,color,points};
@@ -121,6 +137,8 @@
 
   function rowAt(z) {
     return {
+      gorge:westX(z),altitude:hermite(westGrade,z),width:25+8*bell((z-2170)/124)+7*Math.cos(z/84),
+      apron:smooth(870,1030,z)*(1-smooth(2670,2860,z)),bank:(westX(z-18)-westX(z+18))/36,
       z, floor: hermite(thalweg,z),center:mainX(z),fork:forkX(z),west:branchX(z,-1),east:parkX(z),
       alpine:smooth(870,1220,z),summit:smooth(2020,2660,z),
       mainWidth: 34 + 8*Math.sin((z+200) / 240) + 5*smooth(-240, 480, z),
@@ -151,6 +169,8 @@
         const westRun=(1-smooth(12,34,Math.abs(x-row.west)))*row.alpine;
         const eastRun=(1-smooth(17,41,Math.abs(x-row.east)))*smooth(800,1000,z);
         const trail=Math.max(main,fork,eastRun);
+        const rim=x-row.gorge,reach=Math.abs(rim);
+        const cut=row.apron*(1-smooth(23,105,x+123))*(1-smooth(row.width+13,row.width+125,reach));
         const flanks = smooth(172, 610, side);
         const westWall = row.westHeight * bell((x-row.westSpine)/213);
         const eastWall = row.eastHeight * bell((x-row.eastSpine)/211);
@@ -185,6 +205,17 @@
             -10*westRun+camber*.7;
           h=mix(h,high,row.alpine);
         }
+        if(cut>0){
+          const shoulder=smooth(row.width-9,row.width+38,reach);
+          const rib=bell((reach-row.width-33-12*folded)/27);
+          const cornice=bell((z-1850)/260)+.55*bell((z-2230)/120);
+          const ice=shoulder*((28+16*broad+5*drift)*(1+cornice)+rib*cornice*(24+16*folded));
+          const lip=4.6*bell((rim+9)/7)*bell((z-2065)/8)+3.5*bell((rim-11)/6)*bell((z-1614)/6);
+          // Cant across the fall line so a ski follows the natural banking through a bend.
+          const bank=-clamp(row.bank,-.8,.8)*.24*rim*bell(rim/37);
+          const floor=row.altitude+ice+lip+bank+.0038*rim*rim*bell(rim/45)+.48*folded+.18*drift;
+          h=mix(h,floor,cut);
+        }
         // Staggered rounded mogul fields leave a smooth bypass on either side.
         const mogulZone=(1-smooth(12,28,Math.abs(x-row.fork)))*smooth(-22,55,z)*(1-smooth(210,284,z));
         if(mogulZone>0){
@@ -212,13 +243,22 @@
         h=mix(h,22.8+.008*(z+800),plaza);
 
         const melt=smooth(-335,-80,z+35*broad);
-        grooming[i]=trail*melt;
+        grooming[i]=Math.max(trail,cut*(1-smooth(9,22,reach)))*melt;
         if (plaza>.74) surfaceIds[i]=4;
         else if ((z < -160+52*broad && trail>.19) || (z < -520+92*broad && side<224)) surfaceIds[i]=3;
         else surfaceIds[i]=grooming[i]>.57?0:1;
         if(z<245){
           const land=parkland.shape(x,z,h,parkRow,surfaceIds[i],broad);
           h=land.h;surfaceIds[i]=land.id;
+        }
+        if(z< -180&&x< -290){
+          h=ValleyRanch.shape(x,z,h);
+          if(ValleyRanch.weight(x,z)>.30){surfaceIds[i]=3;grooming[i]=0}
+        }else if(z< -250&&x>405){
+          h=ValleySurf.shape(x,z,h);
+          if(ValleySurf.zone(x,z)){surfaceIds[i]=3;grooming[i]=0}
+        }else if(ValleyCrag.contains(x,z)){
+          h=ValleyCrag.shape(x,z,h);surfaceIds[i]=2;grooming[i]=0;
         }
         heights[i]=h;
       }
@@ -278,7 +318,7 @@
     return surfaceNames[getMeshData().surfaceIds[iz*stride+ix]];
   }
   const terrain = { min,max,minZ,maxZ,peaks,trails,halfpipe,spawn,cirqueSpawn,lips:Object.freeze(lips),
-    mainX, forkX, getMeshData, getHeight, getNormal, getContactNormal, getSurfaceType };
+    mainX, forkX, westX, getMeshData, getHeight, getNormal, getContactNormal, getSurfaceType };
   terrain.park=parkland.bind(terrain);
   globalThis.ValleyTerrain=Object.freeze(terrain);
 })();

@@ -1,0 +1,97 @@
+{
+  "viewport": [
+    1440,
+    900
+  ],
+  "method": "Chrome headless, native GPU, one fresh page per case. Includes all consecutive play renders over first 12 seconds after departure. Wall time after each renderer.render; launch latency measured separately from capture-phase click.",
+  "runs": [
+    {
+      "gear": "bike",
+      "mode": "timber",
+      "time": "sunset",
+      "weather": "flurries",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "seconds": 12.12,
+      "frames": 617,
+      "fps": 50.91,
+      "p95ms": 22.6,
+      "p99ms": 63.6,
+      "maxMs": 624.6,
+      "over100ms": 5,
+      "launchToFirstRenderMs": 711.7,
+      "gears": [
+        "bike"
+      ],
+      "maxDrawCalls": 130,
+      "programCounts": [
+        64
+      ],
+      "bufferWidths": [
+        1440
+      ],
+      "topKmh": 78.5,
+      "longTasksMs": [
+        680
+      ]
+    },
+    {
+      "gear": "horse",
+      "mode": "meadow",
+      "time": "noon",
+      "weather": "clear",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "seconds": 12.263,
+      "frames": 660,
+      "fps": 53.82,
+      "p95ms": 24.3,
+      "p99ms": 53.7,
+      "maxMs": 570.9,
+      "over100ms": 4,
+      "launchToFirstRenderMs": 34.2,
+      "gears": [
+        "horse"
+      ],
+      "maxDrawCalls": 95,
+      "programCounts": [
+        64
+      ],
+      "bufferWidths": [
+        1440
+      ],
+      "topKmh": 53.8,
+      "longTasksMs": [
+        78
+      ]
+    },
+    {
+      "gear": "surf",
+      "mode": "lake",
+      "time": "noon",
+      "weather": "clear",
+      "gpu": "ANGLE (Apple, ANGLE Metal Renderer: Apple M5, Unspecified Version)",
+      "browser": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+      "seconds": 12.001,
+      "frames": 721,
+      "fps": 60.08,
+      "p95ms": 17.3,
+      "p99ms": 18.1,
+      "maxMs": 21.9,
+      "over100ms": 0,
+      "launchToFirstRenderMs": 26.5,
+      "gears": [
+        "surf"
+      ],
+      "maxDrawCalls": 81,
+      "programCounts": [
+        64
+      ],
+      "bufferWidths": [
+        1440
+      ],
+      "topKmh": 21.5,
+      "longTasksMs": []
+    }
+  ]
+}

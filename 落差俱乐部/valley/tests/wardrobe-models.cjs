@@ -15,9 +15,19 @@ for (const gear of ['ski', 'bike', 'skate', 'snowboard', 'wingsuit']) {
     return ['position', 'uv', 'color', 'kitFinish'].map(key => mesh.geometry.getAttribute(key).array.slice());
   }
   const original = meshes.map(channels);
+  const skull=rig.headAnchor.userData.index;
+  const {skinIndex,position,kitFinish}=meshes[0].geometry.attributes;
+  function visibleVisor() {
+    for(let i=0;i<skinIndex.count;i++){
+      if(skinIndex.getX(i)===skull&&kitFinish.getY(i)>.90&&position.getZ(i)<-.10)return true;
+    }
+    return false;
+  }
+  assert.equal(visibleVisor(),gear!=='skate',gear+' visor in the default outfit');
   for (const category of (catalog[gear]?['outfit', gear]:['outfit'])) {
     for (const {id} of catalog[category]) {
       rig.applyAppearance({...defaults, [category]: id});
+      if (category==='outfit')assert.equal(visibleVisor(),gear!=='skate'&&id!=='street',gear+' visor on '+id);
       if (id !== defaults[category]) assert.notDeepEqual(meshes.map(channels), original);
       meshes.forEach((mesh, i) => {
         assert.equal(mesh.geometry, batches[i].geometry);

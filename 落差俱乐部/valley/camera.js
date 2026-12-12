@@ -79,8 +79,9 @@
     function update(s,elapsed,model){
       const dt=clamp(elapsed,0,.15),p=s.position,v=s.velocity,r=rigs[mode],gentle=!!reduced?.matches;
       const chase=mode===0,goggles=mode===1,tips=mode===2,side=mode===3;
-      const surfaceHeight=s.gear&&s.gear!=='ski'&&!s.underDeck&&terrain.park?terrain.park.rideHeight:terrain.getHeight;
-      if(tips)info.name=s.gear==='wingsuit'?'翼尖 GoPro':s.gear==='snowboard'?'单板 GoPro':s.gear==='bike'?'前叉 GoPro':s.gear==='skate'?'板头 GoPro':rigs[mode].name;
+      const horse=s.gear==='horse',surf=s.gear==='surf',climb=s.gear==='climb';
+      const surfaceHeight=surf?(x,z)=>ValleySurf.height(x,z,s.surfTime):s.gear&&s.gear!=='ski'&&!s.underDeck&&terrain.park?terrain.park.rideHeight:terrain.getHeight;
+      if(tips)info.name=horse?'马背机位':surf?'浪尖 GoPro':climb?'岩壁近景':s.gear==='wingsuit'?'翼尖 GoPro':s.gear==='snowboard'?'单板 GoPro':s.gear==='bike'?'前叉 GoPro':s.gear==='skate'?'板头 GoPro':rigs[mode].name;
       const horiz=Math.hypot(v.x,v.z),speed=s.speed??Math.hypot(v.x,v.y,v.z);
       const effect=smoothUnit((speed*3.6-60)/65),motion=gentle?.19:1;
       speedFactor=ready?speedFactor+(effect-speedFactor)*ease(3.5,dt):effect;
@@ -88,7 +89,7 @@
       const travel=horiz>.8?Math.atan2(v.x,-v.z):(ready&&!s.grounded?yaw:s.heading);
       const slip=wrap(s.heading-travel);
       const skiBias=(goggles?.50:tips?.61:.14)*(1-smoothUnit((Math.abs(slip)-.6)/1.7));
-      const orientation=s.grounded?travel+clamp(slip,-1.05,1.05)*skiBias:travel;
+      const orientation=climb?0:horse?s.heading:s.grounded?travel+clamp(slip,-1.05,1.05)*skiBias:travel;
       const turn=wrap(orientation-yaw);
       yaw=ready?yaw+clamp(turn*ease(tips?7.5:6,dt),-2.05*dt,2.05*dt):orientation;
       // A side operator pans from the same shoulder of the valley across short S turns.
@@ -96,7 +97,7 @@
       forward.set(Math.sin(yaw),0,-Math.cos(yaw));right.set(-forward.z,0,forward.x);
       const ground=terrain.getHeight(p.x,p.z),sample=tips?3.6:7;
       const ahead=terrain.getHeight(p.x+forward.x*sample,p.z+forward.z*sample);
-      const nearGrade=clamp((ahead-ground)/sample,-.91,.63);
+      const nearGrade=surf||climb?0:clamp((ahead-ground)/sample,-.91,.63);
       // In the air, keep a soft horizon reference instead of following the ski's spin or pitch.
       const lookGrade=s.grounded?nearGrade:nearGrade*.48;
       grade=ready?grade+(lookGrade-grade)*ease(s.grounded?4.6:2.1,dt):lookGrade;
@@ -109,14 +110,14 @@
       const tremor=age<.65?strike*Math.sin(2*Math.PI*3.0*age)*Math.exp(-age*9)*motion:0;
       const fast=speedFactor*motion;
       if(chase){
-        const length=4.80+.021*Math.min(speed,40);
+        const length=horse?6.3:surf?4.6:4.80+.021*Math.min(speed,40);
         wanted.copy(p).addScaledVector(forward,-length);
         const groundBehind=terrain.getHeight(wanted.x,wanted.z);
-        const mount=2.16-.47*fast;
-        wanted.y=Math.max(p.y+mount+.23,groundBehind+mount+Math.max(0,p.y-ground)*.26);
+        const mount=horse?3.07:surf?1.83:2.16-.47*fast;
+        wanted.y=surf?p.y+mount:Math.max(p.y+mount+.23,groundBehind+mount+Math.max(0,p.y-ground)*.26);
         const lead=3.4+Math.min(horiz,40)*.069;
         subject.copy(p).addScaledVector(forward,lead);
-        subject.y=p.y+1.01+grade*lead*.66;
+        subject.y=p.y+(horse?1.64:surf?.72:1.01)+grade*lead*.66;
       }else if(side){
         const sx=Math.cos(trackYaw),sz=Math.sin(trackYaw);
         wanted.set(p.x+sx*14.5-sz*4,p.y+5.3-.60*fast,p.z+sz*14.5+sx*4);
@@ -129,7 +130,7 @@
           height=1.47-.18*(s.compression||0);
           if(model?.headAnchor){
             model.headAnchor.getWorldPosition(eye);
-            height=clamp(eye.y-p.y,.65,1.68);
+            height=clamp(eye.y-p.y,surf?.4:.65,horse?2.66:1.68);
           }
           wanted.copy(p).addScaledVector(forward,.25);
           if(model?.headAnchor){wanted.x+=(eye.x-p.x)*.7;wanted.z+=(eye.z-p.z)*.7;}
@@ -137,7 +138,7 @@
         }else{
           // Just above the forebody of the right ski. The upturned shovel remains in frame.
           const bike=s.gear==='bike',skate=s.gear==='skate';
-          const mountAhead=bike?.36:skate?.04:.45;
+          const mountAhead=horse?1.13:surf?.84:bike?.36:skate?.04:.45;
           wanted.copy(p).addScaledVector(forward,mountAhead).addScaledVector(right,bike?.24:skate?.09:.13);
           if(s.gear==='wingsuit'&&model?.root){
             const glove=model.root.userData?.wingTips?.[1];
@@ -146,7 +147,7 @@
             model.root.localToWorld(wanted);
           }
           const deckHeight=s.grounded?surfaceHeight(wanted.x,wanted.z):p.y+Math.sin(s.pitch||0)*mountAhead;
-          if(s.gear!=='wingsuit')wanted.y=deckHeight+(bike?.78:skate?.25:.36)-.075*fast;
+          if(s.gear!=='wingsuit')wanted.y=deckHeight+(horse?1.92:bike?.78:skate?.25:.36)-.075*fast;
         }
         subject.copy(wanted).addScaledVector(forward,14);
         subject.y+=14*(grade*(goggles?.78:.86)-(goggles?.032:.061));
@@ -172,6 +173,14 @@
           const planar=distance*Math.cos(elevation);
           subject.set(wanted.x+Math.sin(angle)*planar,wanted.y+Math.sin(elevation)*distance,wanted.z-Math.cos(angle)*planar);
         }
+      }
+      if(climb){
+        // Keep the camera in front of the stone, including when orbiting and looking up.
+        const yawOffset=clamp(lookYaw,-1.24,1.24);
+        const radius=goggles?.35:tips?2.7:side?6.8:4.35;
+        const angle=clamp(yawOffset+(side?1.08:tips?-.55:goggles?0:.36),-1.24,1.24);
+        wanted.set(p.x-Math.sin(angle)*radius,p.y+(goggles?1.62:side?2.72:.97)-Math.sin(lookPitch)*1.7,p.z-Math.cos(angle)*radius);
+        subject.set(p.x-.12*lookYaw,p.y+(goggles?2.16:1.37)+.8*Math.sin(lookPitch),p.z+.3);
       }
       const cut=s.finishShot??-1;
       const finish=cut>=0&&cut<1?smoothUnit(cut/.65)*smoothUnit((1-cut)/.35)*motion:0;

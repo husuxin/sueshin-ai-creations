@@ -136,3 +136,7 @@ body.fitting-open :is(#summit-lodge,#hud,#atlas,#cabin-status,#speed-lines,#swap
   .fitting-detail { margin-top:8px; padding:9px 12px; }
 }
 @media(prefers-reduced-motion:reduce) { #wardrobe-unlock { transition:none; transform:none; } }
+.fitting-frames { position:absolute; top:max(16px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%); display:flex; background:#15312ee0; padding:3px; border-radius:3px; }
+.fitting-frames button { min-width:57px; padding:7px 10px; font-size:13px; }
+.fitting-frames button[aria-pressed=true] { color:#173a32; background:var(--cloth); }
+@media (max-height:480px){ .fitting-frames { top:7px; } .fitting-frames button { padding:4px; } }
